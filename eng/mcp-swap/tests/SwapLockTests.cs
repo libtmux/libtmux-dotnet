@@ -41,13 +41,11 @@ public sealed class SwapLockTests
         {
         }
 
-        string python = ExecutableFinder.Find("python3")
-            ?? throw new InvalidOperationException("python3 is required for the lock interoperability test");
         using System.Diagnostics.Process holder = new()
         {
             StartInfo = new()
             {
-                FileName = python,
+                FileName = "python3",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,
@@ -106,13 +104,11 @@ public sealed class SwapLockTests
                 () => NativeFileSystem.ReadStable(alias, 1024));
             Assert.Contains("aliases the held swap lock", refusal.Message, StringComparison.Ordinal);
 
-            string python = ExecutableFinder.Find("python3")
-                ?? throw new InvalidOperationException("python3 is required for the lock interoperability test");
             using System.Diagnostics.Process contender = new()
             {
                 StartInfo = new()
                 {
-                    FileName = python,
+                    FileName = "python3",
                     RedirectStandardOutput = true,
                     UseShellExecute = false,
                 },
