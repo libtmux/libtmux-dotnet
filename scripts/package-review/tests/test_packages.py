@@ -138,16 +138,50 @@ def test_corrupt_fsharp_packages_fail(
     assert result.stderr
 
 
+def copy_package_source(checkout: pathlib.Path, source: pathlib.Path) -> None:
+    """Keep HEAD for SourceLink and copy the working files used by pack."""
+    subprocess.run(
+        ["git", "clone", "--quiet", "--shared", "--no-checkout", checkout, source],
+        check=True,
+    )
+    files = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate"],
+        cwd=checkout,
+    )
+    for name in os.fsdecode(files).split("\0")[:-1]:
+        original = checkout / name
+        if original.is_symlink() or original.is_file():
+            target = source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(original, target, follow_symlinks=False)
+
+
+def test_package_source_uses_working_files(tmp_path: pathlib.Path) -> None:
+    checkout = tmp_path / "checkout"
+    subprocess.run(["git", "clone", "--quiet", "--shared", ROOT, checkout], check=True)
+    props = checkout / "Directory.Build.props"
+    props.write_bytes(b"staged version\n")
+    subprocess.run(["git", "add", props.name], cwd=checkout, check=True)
+    props.write_bytes(b"working version\n")
+    (checkout / "local release.props").write_bytes(b"new input\n")
+    (checkout / "Directory.Build.targets").unlink()
+    (checkout / "artifacts").mkdir()
+    (checkout / "artifacts" / "pack.log").touch()
+
+    source = tmp_path / "source"
+    copy_package_source(checkout, source)
+
+    assert (source / props.name).read_bytes() == props.read_bytes()
+    assert (source / "local release.props").read_bytes() == b"new input\n"
+    assert not (source / "Directory.Build.targets").exists()
+    assert not (source / "artifacts").exists()
+
+
 def test_matching_source_and_archive_cannot_expand_allowed_dependencies(
     artifacts: pathlib.Path, tmp_path: pathlib.Path
 ) -> None:
     source = tmp_path / "source"
-    subprocess.run(
-        ["git", "clone", "--quiet", "--shared", str(ROOT), str(source)],
-        check=True,
-    )
-    shutil.copy2(ROOT / "docs/public-api.json", source / "docs/public-api.json")
-    shutil.copy2(ROOT / "src/LibTmux.FSharp/README.md", source / "src/LibTmux.FSharp/README.md")
+    copy_package_source(ROOT, source)
     packages = tmp_path / "packages"
     shutil.copytree(artifacts, packages)
     baseline = inspect(packages, source)
