@@ -19,9 +19,13 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
-- `tmux-workspace` ships `System.CommandLine` 2.0.15.
-
 ### Removed
+
+## [0.1.2] — 2026-11-29
+
+### Changed
+
+- `tmux-workspace` ships `System.CommandLine` 2.0.15.
 
 ## [0.1.1] — 2026-11-01
 
@@ -211,7 +215,8 @@ No entries for `LibTmux.Workspace.Cli`.
   or running tmux or Python, since every supported tmux version rejects
   88-color mode. (#26)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
 [0.0.0-alpha.24]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.0.0-alpha.24
