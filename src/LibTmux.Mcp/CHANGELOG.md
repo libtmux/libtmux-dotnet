@@ -21,14 +21,18 @@ changes under each shipped in the release after.
 
 ### Changed
 
+### Removed
+
+## [0.1.2] — 2026-11-29
+
+### Changed
+
 - `libtmux-mcp` ships `ModelContextProtocol` and
   `ModelContextProtocol.Extensions.Tasks` 2.4.0 with
   `Microsoft.Extensions.Hosting` 10.0.15.
 - `run_shell_command` polls the pane list while a blank shell pane finishes
   startup. Once the shell is ready, it checks the current clients, pane group
   and socket before sending input. (#192, #194)
-
-### Removed
 
 ## [0.1.1] — 2026-11-01
 
@@ -496,7 +500,8 @@ No entries for `LibTmux.Mcp`.
 
 - `LibTmux.Mcp` — a Model Context Protocol server, installed as a .NET tool.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
 [0.0.0-alpha.24]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.0.0-alpha.24
