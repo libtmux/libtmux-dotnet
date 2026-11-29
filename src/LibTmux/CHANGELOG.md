@@ -19,6 +19,14 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.1.2] — 2026-11-29
+
+### Fixed
+
 - `Server.ExecuteCommandAsync`, batches and chains reject JSON layouts and
   mirrored presets that the daemon cannot read. On tmux 3.3a this keeps a
   raw `select-layout` from stopping the server. (#112)
@@ -28,8 +36,6 @@ changes under each shipped in the release after.
 - `Pane.RunAsync` waits up to 750 ms for a blank pane started with the
   default shell or a bare POSIX shell to finish startup. The same allowance
   covers a login-profile helper appearing just before dispatch. (#104, #194)
-
-### Removed
 
 ## [0.1.1] — 2026-11-01
 
@@ -687,7 +693,8 @@ No entries for `LibTmux`.
   hooks and buffers, typed and asynchronous, against tmux 3.2a through 3.7b on
   net8.0 and net10.0. One dependency.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
 [0.0.0-alpha.24]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.0.0-alpha.24
