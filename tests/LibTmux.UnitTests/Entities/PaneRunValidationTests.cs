@@ -116,6 +116,7 @@ public sealed class PaneRunValidationTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitStatus);
+        Assert.Equal(3, fixture.ListPanesCount);
         Assert.Equal(1, fixture.PasteCount);
     }
 
@@ -140,11 +141,13 @@ public sealed class PaneRunValidationTests
         Assert.Equal(1, fixture.PasteCount);
     }
 
-    [Fact]
-    public async Task A_startup_helper_that_never_becomes_a_shell_is_not_dispatched_to()
+    [Theory]
+    [InlineData("locale")]
+    [InlineData("tmux")]
+    public async Task Blank_pane_that_never_reaches_a_shell_is_refused(string currentCommand)
     {
         var fixture = new PreExecRunFixture(
-            [new PreExecPaneRow("locale", "0", "0", "0")],
+            [new PreExecPaneRow(currentCommand, "0", "0", "0")],
             new ServerGeneration(99, 909));
 
         TmuxPaneException refusal = await Assert.ThrowsAsync<TmuxPaneException>(() =>
@@ -153,7 +156,9 @@ public sealed class PaneRunValidationTests
                 TestContext.Current.CancellationToken));
 
         Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
-        Assert.True(fixture.ListPanesCount >= 2);
+        Assert.Equal(
+            $"Pane %1 is running '{currentCommand}', not a POSIX-compatible shell.",
+            refusal.Message);
         Assert.Equal(0, fixture.PasteCount);
     }
 
@@ -331,25 +336,6 @@ public sealed class PaneRunValidationTests
         {
             Directory.Delete(directory, recursive: true);
         }
-    }
-
-    [Fact]
-    public async Task Blank_pane_staying_tmux_past_the_bound_is_refused()
-    {
-        var fixture = new PreExecRunFixture(
-            [new PreExecPaneRow("tmux", "0", "0", "0")],
-            new ServerGeneration(94, 904));
-
-        TmuxPaneException refusal = await Assert.ThrowsAsync<TmuxPaneException>(() =>
-            fixture.Pane.RunAsync(
-                "printf 'never\\n'",
-                TimeSpan.FromMilliseconds(50),
-                TestContext.Current.CancellationToken));
-
-        Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
-        Assert.Equal("Pane %1 is running 'tmux', not a POSIX-compatible shell.", refusal.Message);
-        Assert.True(fixture.ListPanesCount >= 2);
-        Assert.Equal(0, fixture.PasteCount);
     }
 
     private static Pane CreatePane(Action onDispatch)
