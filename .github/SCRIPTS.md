@@ -41,22 +41,23 @@ inline (PEP 723) and run scripts with `uv run`.
 
 [`scripts/README.md`](../scripts/README.md) lists the scripts.
 `scripts/run_checks.py` runs the four checks over all of them against a locked
-set of tool versions. From the repository root:
+set of tool versions on Python 3.10. A ty warning fails the type check.
+From the repository root:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py format
+$ uv run --locked --python 3.10 --script scripts/run_checks.py format
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py lint
+$ uv run --locked --python 3.10 --script scripts/run_checks.py lint
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py types
+$ uv run --locked --python 3.10 --script scripts/run_checks.py types
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py tests
+$ uv run --locked --python 3.10 --script scripts/run_checks.py tests
 ```
 
 The tests that read `artifacts/api-inventory.json` skip until a build writes

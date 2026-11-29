@@ -53,13 +53,13 @@ jobs:
         run: uv run --locked --script scripts/checks/verify_workflows.py
 
       - name: Script format
-        run: uv run --locked --script scripts/run_checks.py format
+        run: uv run --locked --python 3.10 --script scripts/run_checks.py format
 
       - name: Script lint
-        run: uv run --locked --script scripts/run_checks.py lint
+        run: uv run --locked --python 3.10 --script scripts/run_checks.py lint
 
       - name: Script types
-        run: uv run --locked --script scripts/run_checks.py types
+        run: uv run --locked --python 3.10 --script scripts/run_checks.py types
 
       - name: Install tmux
         # The examples, the ahead-of-time smoke test and the package consumer
@@ -160,7 +160,7 @@ jobs:
       - name: Package mutation tests
         env:
           LIBTMUX_PACKAGE_ARTIFACTS: artifacts/packages
-        run: uv run --locked --script scripts/run_checks.py tests --quiet -m packaging
+        run: uv run --locked --python 3.10 --script scripts/run_checks.py tests --quiet -m packaging
 
       - name: Read the workspace CLI version
         id: workspace-cli-version
@@ -598,7 +598,7 @@ jobs:
         # released that morning, so an unrelated release could turn this red.
         # The runner declares them in its own PEP 723 header and pins them in
         # the lock beside it; --locked refuses to run against a stale one.
-        run: uv run --locked --script scripts/run_checks.py tests --quiet
+        run: uv run --locked --python 3.10 --script scripts/run_checks.py tests --quiet
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # A run that failed before packing has nothing to upload, and saying so
