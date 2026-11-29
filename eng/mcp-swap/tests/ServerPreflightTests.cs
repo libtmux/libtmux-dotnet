@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 
 namespace LibTmux.McpSwap.Tests;
 
@@ -65,22 +68,68 @@ public sealed class ServerPreflightTests
         Assert.Contains("exited before answering initialize", failure, StringComparison.Ordinal);
     }
 
-    [Fact(Skip = "Intermittent quiet-server deadline assertion: https://github.com/libtmux/libtmux-dotnet/issues/62.")]
-    public void TimeoutTerminatesAQuietServer()
+    [Fact]
+    public async Task TimeoutTerminatesAQuietServerAndItsChild()
     {
         if (OperatingSystem.IsWindows())
         {
             return;
         }
 
-        Stopwatch elapsed = Stopwatch.StartNew();
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        ServerSpec spec = new("python3", ["-c", """
+            import json, os, signal, socket, sys
 
-        string? failure = new ServerPreflight(TimeSpan.FromMilliseconds(100)).Probe(
-            Shell("sleep 30"));
+            signal.alarm(30)
+            if json.loads(sys.stdin.readline())["method"] != "initialize":
+                sys.exit("expected initialize")
+            server = os.getpid()
+            with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=60) as receipt:
+                child = os.fork()
+                if child == 0:
+                    receipt.sendall(f"{server} {os.getpid()}\n".encode())
+                    receipt.recv(1)
+                else:
+                    receipt.close()
+                    os.waitpid(child, 0)
+            """, port.ToString(CultureInfo.InvariantCulture)]);
+        using CancellationTokenSource watchdog =
+            CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        watchdog.CancelAfter(TimeSpan.FromSeconds(15));
+        CancellationToken token = watchdog.Token;
+        TimeSpan timeout = TimeSpan.FromMilliseconds(100);
+        PausedClock clock = new();
+        Task<string?> probe = Task.Run(() => new ServerPreflight(timeout, clock).Probe(spec), token);
 
-        elapsed.Stop();
+        Task<TcpClient> accept = listener.AcceptTcpClientAsync(token).AsTask();
+        if (await Task.WhenAny(accept, probe) == probe)
+        {
+            Assert.Fail($"Preflight ended before the server reported its PIDs: {await probe}");
+        }
+
+        using TcpClient peer = await accept;
+        using StreamReader receipt = new(peer.GetStream());
+        string? line = await receipt.ReadLineAsync(token);
+        Assert.NotNull(line);
+        string[] pids = line.Split(' ');
+        using Process server = Process.GetProcessById(int.Parse(pids[0], CultureInfo.InvariantCulture));
+        Assert.True(clock.Registered.Task.IsCompletedSuccessfully,
+            "Preflight sent initialize without registering its deadline.");
+        (ITimer timer, TimeSpan dueTime) = await clock.Registered.Task.WaitAsync(token);
+        Assert.Equal(timeout, dueTime);
+        Assert.True(timer.Change(dueTime, Timeout.InfiniteTimeSpan));
+
+        string? failure = await probe.WaitAsync(token);
         Assert.Contains("did not answer initialize", failure, StringComparison.Ordinal);
-        Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(3), $"timeout took {elapsed.Elapsed}");
+        Assert.True(server.WaitForExit(TimeSpan.FromSeconds(2)), $"server process {server.Id} survived preflight");
+
+        // Only the child holds this socket. EOF observes its exit even if the
+        // host's init has yet to reap it.
+        Assert.True(peer.Client.Poll(TimeSpan.FromSeconds(2), SelectMode.SelectRead),
+            $"child process {pids[1]} survived preflight");
+        Assert.Null(await receipt.ReadLineAsync(token));
     }
 
     [Fact]
@@ -175,5 +224,18 @@ public sealed class ServerPreflightTests
         }
 
         return false;
+    }
+
+    private sealed class PausedClock : TimeProvider
+    {
+        internal TaskCompletionSource<(ITimer, TimeSpan)> Registered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            ITimer timer = base.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, period);
+            Registered.SetResult((timer, dueTime));
+            return timer;
+        }
     }
 }

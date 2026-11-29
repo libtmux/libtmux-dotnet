@@ -137,7 +137,7 @@ internal interface IServerPreflight
     public string? Probe(ServerSpec spec);
 }
 
-internal sealed class ServerPreflight(TimeSpan? timeout = null) : IServerPreflight
+internal sealed class ServerPreflight(TimeSpan? timeout = null, TimeProvider? timeProvider = null) : IServerPreflight
 {
     internal const int MaximumStdoutCharacters = 1 << 20;
     internal const int MaximumStderrCharacters = 64 << 10;
@@ -208,7 +208,7 @@ internal sealed class ServerPreflight(TimeSpan? timeout = null) : IServerPreflig
 
     private string? ProbeStarted(Process process)
     {
-        using CancellationTokenSource cancellation = new(timeout);
+        using CancellationTokenSource cancellation = new(timeout, timeProvider ?? TimeProvider.System);
         Task<CapturedText> stderr = CaptureAsync(
             process.StandardError,
             MaximumStderrCharacters,
