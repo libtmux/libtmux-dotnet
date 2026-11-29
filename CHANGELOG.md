@@ -26,6 +26,21 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+### Development
+
+## [0.1.2] — 2026-11-29
+
+Raw layout commands now reject layouts the running tmux server cannot read.
+`Pane.RunAsync` and the MCP server wait for shell startup before sending
+input to a new blank shell pane. If you pin the .NET 10 dependencies
+listed under Changed, update them to 10.0.15.
+
+### Fixed
+
 - `eng/mcp-swap` can lock and replace MCP configuration files on Linux ARM64.
   It uses the platform's directory-open flags and reads the owner and link
   count from the native file status.
@@ -74,7 +89,7 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
   `build-version.sh`. It takes tmux builds from `--tmux-root`, reads the tmux
   versions from `eng/tmux/versions.json` and the SDK from `global.json`, and
   recorded matrices accept the pinned SDK. `psmux_smoke.py` replaces
-  `Invoke-PsmuxSmoke.ps1` and `quality/measure.py` replaces `measure.sh`. (#172)
+  `Invoke-PsmuxSmoke.ps1`. (#172)
 - `verify_api_examples.py` runs each complete program with `TMUX`, `TMUX_PANE`,
   `TMUX_TMPDIR` and `LIBTMUX_SOCKET*` pointing at nothing and fails a program
   that does not own its server or leaves a process or file behind. (#170)
@@ -742,7 +757,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
 [0.0.0-alpha.24]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.0.0-alpha.24
