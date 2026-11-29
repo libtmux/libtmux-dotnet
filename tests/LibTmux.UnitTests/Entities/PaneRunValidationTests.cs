@@ -105,6 +105,7 @@ public sealed class PaneRunValidationTests
         var fixture = new PreExecRunFixture(
             [
                 new PreExecPaneRow(helper, "0", "0", "0"),
+                new PreExecPaneRow(helper, "0", "0", "0"),
                 new PreExecPaneRow("sh", "0", "0", "0"),
                 new PreExecPaneRow("sh", "2", "0", "0"),
             ],
@@ -116,7 +117,7 @@ public sealed class PaneRunValidationTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitStatus);
-        Assert.Equal(3, fixture.ListPanesCount);
+        Assert.Equal(4, fixture.ListPanesCount);
         Assert.Equal(1, fixture.PasteCount);
     }
 

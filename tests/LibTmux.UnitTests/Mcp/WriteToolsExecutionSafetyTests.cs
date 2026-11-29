@@ -895,6 +895,7 @@ public sealed class WriteToolsExecutionSafetyTests
             PaneListings =
             [
                 [new PaneListingRow("%1", "0", "0", CurrentCommand: helper)],
+                [new PaneListingRow("%1", "0", "0", CurrentCommand: helper)],
                 [new PaneListingRow("%1", "0", "0", CurrentCommand: "sh")],
             ],
         };
@@ -904,7 +905,7 @@ public sealed class WriteToolsExecutionSafetyTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal((0, false), (result.ExitStatus, result.TimedOut));
-        Assert.Equal(3, fixture.PaneListingCount);
+        Assert.Equal(4, fixture.PaneListingCount);
         Assert.Equal(1, fixture.SuccessfulSends);
         Assert.Equal(2, fixture.ClientListingCount);
     }
