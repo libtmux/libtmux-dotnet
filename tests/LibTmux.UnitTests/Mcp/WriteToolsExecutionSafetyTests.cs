@@ -895,6 +895,7 @@ public sealed class WriteToolsExecutionSafetyTests
             PaneListings =
             [
                 [new PaneListingRow("%1", "0", "0", CurrentCommand: helper)],
+                [new PaneListingRow("%1", "0", "0", CurrentCommand: helper)],
                 [new PaneListingRow("%1", "0", "0", CurrentCommand: "sh")],
             ],
         };
@@ -904,24 +905,30 @@ public sealed class WriteToolsExecutionSafetyTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal((0, false), (result.ExitStatus, result.TimedOut));
+        Assert.Equal(4, fixture.PaneListingCount);
         Assert.Equal(1, fixture.SuccessfulSends);
         Assert.Equal(2, fixture.ClientListingCount);
     }
 
-    [Fact]
-    public async Task Capability_refuses_a_startup_helper_that_never_settles_without_dispatch()
+    [Theory]
+    [InlineData("locale")]
+    [InlineData("tmux")]
+    public async Task Capability_refuses_a_blank_pane_that_never_reaches_a_shell(string currentCommand)
     {
         await using var fixture = new ToolFixture(generation: new ServerGeneration(122, 1_213))
         {
-            PaneListings = [[new PaneListingRow("%1", "0", "0", CurrentCommand: "locale")]],
+            PaneListings = [[new PaneListingRow("%1", "0", "0", CurrentCommand: currentCommand)]],
         };
 
-        await Assert.ThrowsAsync<McpException>(() =>
+        McpException refusal = await Assert.ThrowsAsync<McpException>(() =>
             fixture.Capabilities.RunShellCommandAsync(
                 "echo never", "%1", timeoutSeconds: 0.05,
                 cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.True(fixture.PaneListingCount >= 2);
+        Assert.Contains(
+            $"run_shell_command requires a POSIX-compatible shell in pane %1; it is running '{currentCommand}'",
+            refusal.Message,
+            StringComparison.Ordinal);
         Assert.Equal(0, fixture.SuccessfulSends);
     }
 
@@ -1052,32 +1059,6 @@ public sealed class WriteToolsExecutionSafetyTests
             refusal.Message,
             StringComparison.Ordinal);
         Assert.Equal(1, fixture.PaneListingCount);
-        Assert.Equal(0, fixture.SuccessfulSends);
-    }
-
-    [Fact]
-    public async Task Capability_run_refuses_a_blank_pane_that_stays_tmux_past_the_bound()
-    {
-        await using var fixture = new ToolFixture(generation: new ServerGeneration(121, 1_206))
-        {
-            PaneListings =
-            [
-                [new PaneListingRow("%1", "0", "0", CurrentCommand: "tmux")],
-            ],
-        };
-
-        McpException refusal = await Assert.ThrowsAsync<McpException>(() =>
-            fixture.Capabilities.RunShellCommandAsync(
-                "echo never",
-                "%1",
-                timeoutSeconds: 0.05,
-                cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Contains(
-            "run_shell_command requires a POSIX-compatible shell in pane %1; it is running 'tmux'",
-            refusal.Message,
-            StringComparison.Ordinal);
-        Assert.True(fixture.PaneListingCount >= 2);
         Assert.Equal(0, fixture.SuccessfulSends);
     }
 
