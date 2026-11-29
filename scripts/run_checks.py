@@ -8,10 +8,12 @@
 #     "PyYAML>=6,<7",
 #     "psutil>=6",
 #     "ruff==0.17.6",
-#     "ty==0.0.110",
+#     "ty==0.0.113",
 # ]
 # [tool.uv]
 # exclude-newer = "3 days"
+# [tool.uv.exclude-newer-package]
+# ty = false
 # ///
 """Run the format, lint, type and test checks over ``scripts/``.
 
@@ -29,23 +31,23 @@ $ uv lock --script scripts/run_checks.py
 Check formatting without changing a file:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py format
+$ uv run --locked --python 3.10 --script scripts/run_checks.py format
 ```
 
 Lint, then type check:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py lint
+$ uv run --locked --python 3.10 --script scripts/run_checks.py lint
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py types
+$ uv run --locked --python 3.10 --script scripts/run_checks.py types
 ```
 
 Run the tests and doctests. Arguments after ``tests`` go through to pytest:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py tests -k swap
+$ uv run --locked --python 3.10 --script scripts/run_checks.py tests -k swap
 ```
 """
 
@@ -98,7 +100,7 @@ def static_command(command: str) -> list[str]:
     if command == "lint":
         return tool_command("ruff", "check", ".")
     if command == "types":
-        return tool_command("ty", "check", "--python", sys.executable, ".")
+        return tool_command("ty", "check", "--python", sys.executable, "--error-on-warning", ".")
     message = f"no static check named {command!r}"
     raise ValueError(message)
 

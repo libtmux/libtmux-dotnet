@@ -29,7 +29,7 @@ one through `uv`; a script with dependencies declares them in a PEP 723 header.
 `pytest-asyncio`. Pick one check, `format`, `lint`, `types` or `tests`:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py tests
+$ uv run --locked --python 3.10 --script scripts/run_checks.py tests
 ```
 
 Arguments after `tests` go through to pytest. A checkout with no build has no

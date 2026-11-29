@@ -55,6 +55,8 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Development
 
+- CI type-checks the support scripts and Python test fixtures together on
+  Python 3.10. (#208)
 - `LIBTMUX_TEST_TMUX` selects the `tmux` executable under test across test,
   example, benchmark, matrix-evidence, and CI harnesses, falling back to
   `LIBTMUX_TMUX` when unset or blank while published runtime packages never read

@@ -40,21 +40,21 @@ or ruff on the command line, which resolves whatever released that morning.
 Check formatting, lint and types:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py format
+$ uv run --locked --python 3.10 --script scripts/run_checks.py format
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py lint
+$ uv run --locked --python 3.10 --script scripts/run_checks.py lint
 ```
 
 ```console
-$ uv run --locked --script scripts/run_checks.py types
+$ uv run --locked --python 3.10 --script scripts/run_checks.py types
 ```
 
 Run the tests and doctests:
 
 ```console
-$ uv run --locked --script scripts/run_checks.py tests
+$ uv run --locked --python 3.10 --script scripts/run_checks.py tests
 ```
 
 You also need a real `tmux`, version 3.3a or newer. The suite drives one
@@ -431,7 +431,7 @@ The outer-loop regression suite mutates real packages:
 
 ```console
 $ LIBTMUX_PACKAGE_ARTIFACTS=artifacts/packages mise exec -- \
-    uv run --locked --script scripts/run_checks.py tests --quiet -m packaging
+    uv run --locked --python 3.10 --script scripts/run_checks.py tests --quiet -m packaging
 ```
 
 Use a fresh package cache for each standalone consumer run. Source mapping in
