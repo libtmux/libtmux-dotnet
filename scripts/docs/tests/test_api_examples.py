@@ -136,7 +136,7 @@ def test_target_must_be_a_public_explicit_fsharp_declaration(example_tree, field
             "displayed entrypoint",
         ),
         ("net8.0;net10.0", "net10.0", "both supported frameworks"),
-        ("[0.1.1]", "[0.1.0]", "exact library"),
+        ("[0.1.2]", "[0.1.1]", "exact library"),
         ("</Project>", '<Import Project="hidden.props" /></Project>', "hidden source"),
         (
             "</Project>",
@@ -470,7 +470,7 @@ def test_csharp_targets_must_belong_to_the_core_package(example_tree):
         ),
         ("<ImplicitUsings>disable", "<ImplicitUsings>enable", "declare nullability, imports"),
         ("<EnableDefaultCompileItems>false", "<EnableDefaultCompileItems>true", "sole entrypoint"),
-        ("[0.1.1]", "[0.1.0]", "exact library"),
+        ("[0.1.2]", "[0.1.1]", "exact library"),
         ("</Project>", '<Import Project="hidden.props" /></Project>', "hidden source"),
     ],
 )
