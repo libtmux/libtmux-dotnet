@@ -23,6 +23,10 @@ the release after.
 
 ### Removed
 
+## [0.1.2] — 2026-11-29
+
+No entries for `LibTmux.Extensions.DependencyInjection`.
+
 ## [0.1.1] — 2026-11-01
 
 No entries for `LibTmux.Extensions.DependencyInjection`.
@@ -83,7 +87,8 @@ No entries for `LibTmux.Extensions.DependencyInjection`.
   registering a lazy server handle and configuring its connection through .NET
   options. (#28)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
 [0.0.0-alpha.24]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.0.0-alpha.24
