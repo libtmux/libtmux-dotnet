@@ -338,3 +338,90 @@ module Chain =
     let add (command: TmuxCommand) (chain: TmuxChain) = chain.Then(command)
 
     let run (cancellationToken: CancellationToken) (chain: TmuxChain) = chain.ExecuteAsync(cancellationToken)
+
+type ProgramSpec =
+    {
+        Executable: string
+        Arguments: string list
+        Directory: string option
+        Environment: Map<string, string>
+        Width: int
+        Height: int
+    }
+
+[<RequireQualifiedAccess>]
+module ProgramSpec =
+    let create executable =
+        {
+            Executable = executable
+            Arguments = []
+            Directory = None
+            Environment = Map.empty
+            Width = 80
+            Height = 24
+        }
+
+[<RequireQualifiedAccess>]
+type ProgramExit =
+    | Exited of status: int
+    | Signaled of signal: string
+    | SetupFailed
+    | ExecFailed
+
+type ProgramOutcome =
+    {
+        Exit: ProgramExit
+        Screen: string list
+    }
+
+[<RequireQualifiedAccess>]
+module Program =
+    let private options (spec: ProgramSpec) =
+        LibTmux.ProgramOptions(
+            spec.Executable,
+            spec.Arguments,
+            Option.toObj spec.Directory,
+            spec.Environment,
+            spec.Width,
+            spec.Height
+        )
+
+    let private outcome (result: ProgramResult) =
+        let ending =
+            match result.Kind with
+            | ProgramExitKind.Exited -> ProgramExit.Exited result.ExitCode.Value
+            | ProgramExitKind.Signaled -> ProgramExit.Signaled result.Signal
+            | ProgramExitKind.SetupFailed -> ProgramExit.SetupFailed
+            | ProgramExitKind.ExecFailed -> ProgramExit.ExecFailed
+            | _ -> invalidOp "tmux reported an unknown terminal program exit."
+
+        {
+            Exit = ending
+            Screen = List.ofSeq result.Screen
+        }
+
+    let spawn (cancellationToken: CancellationToken) (spec: ProgramSpec) (server: LibTmux.Server) =
+        server.RunProgramAsync(options spec, cancellationToken)
+
+    let wait (cancellationToken: CancellationToken) (program: LibTmux.Program) =
+        backgroundTask {
+            let! result = program.WaitAsync cancellationToken
+            return outcome result
+        }
+
+    let withProgram
+        (cancellationToken: CancellationToken)
+        (timeout: TimeSpan option)
+        (spec: ProgramSpec)
+        (work: CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>)
+        (server: LibTmux.Server)
+        =
+        server.WithProgramAsync(
+            options spec,
+            Func<_, _, _>(fun program token -> work token program),
+            Option.toNullable timeout,
+            cancellationToken
+        )
+
+    let run cancellationToken timeout spec server =
+        withProgram cancellationToken timeout spec wait server

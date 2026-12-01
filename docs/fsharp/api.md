@@ -26,6 +26,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Split panes and find the active one | [`Pane.split`](#pane), [`Session.activePane`](#session), [`Window.activePane`](#window) | [Session](#session), [Window](#window), [WindowPlacementKey](#windowplacementkey) |
 | Type into a pane | [`Pane.sendLine`](#pane), [`Pane.sendKeys`](#pane), [`Pane.pressKey`](#pane) | [Pane](#pane), [Chain](#chain) |
 | Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane) | [PaneWait](#panewait), [PaneRun](#panerun) |
+| Own a terminal application | [`Program.spawn`](#program), [`Program.wait`](#program), [`Program.withProgram`](#program), [`Program.run`](#program) | [Program](#program), [ProgramSpec](#programspec), [ProgramOutcome](#programoutcome), [ProgramExit](#programexit) |
 | Stream events | [`Control.withSession`](#control), [`Control.watchPane`](#control), [`Control.watchPanes`](#control), [`Control.foldWhile`](#control) | [Control](#control), [StreamStep](#streamstep), [PaneWatch](#panewatch) |
 | Live state and snapshots | [`Mirror.start`](#mirror), [`Mirror.tryWaitUntil`](#mirror), [`Server.capture`](#server) | [Mirror](#mirror), [Snapshot](#snapshot), [CaptureState](#capturestate) |
 | Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
@@ -221,6 +222,48 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 |---|---|
 | `module PaneWatch` | Recognises what a pane watch yields. |
 | `val (|Output|Paused|Continued|Dropped|Gone|Exited|) : event: TmuxEvent -> Choice<TmuxOutputEvent,PaneId,PaneId,TmuxEventsDroppedEvent,PaneId,string option>` | Tells what Control.watchPane or Control.watchPanes yielded, one case per kind of event, so a match that leaves one out draws a warning. |
+
+## Program
+
+| Signature | Summary |
+|---|---|
+| `module Program` | Runs terminal applications on an already running tmux 3.7 or newer. |
+| `val run: cancellationToken: CancellationToken -> timeout: TimeSpan option -> spec: ProgramSpec -> server: LibTmux.Server -> Task<ProgramOutcome>` | Waits for the program's exit and then removes its private session. |
+| `val spawn: cancellationToken: CancellationToken -> spec: ProgramSpec -> server: LibTmux.Server -> Task<LibTmux.Program>` | Starts a program in a private session and gives the caller ownership. |
+| `val wait: cancellationToken: CancellationToken -> program: LibTmux.Program -> Task<ProgramOutcome>` | Waits for a settled result while keeping ownership with the caller. |
+| `val withProgram: cancellationToken: CancellationToken -> timeout: TimeSpan option -> spec: ProgramSpec -> work: (CancellationToken -> LibTmux.Program -> Task<'T>) -> server: LibTmux.Server -> Task<'T>` | Runs work with a private program and awaits teardown before returning. |
+
+## ProgramExit
+
+| Signature | Summary |
+|---|---|
+| `ExecFailed` | Reports that the launcher could not execute the application. |
+| `Exited of status: int` | Reports the application's exit status. |
+| `ProgramExit` | Describes how a terminal program ended. |
+| `SetupFailed` | Reports that the launcher could not prepare the application. |
+| `Signaled of signal: string` | Reports the signal as tmux spelled it. |
+
+## ProgramOutcome
+
+| Signature | Summary |
+|---|---|
+| `Exit: ProgramExit` | Gets the recorded exit. |
+| `ProgramOutcome` | Represents a settled exit and its final terminal screen. |
+| `Screen: string list` | Gets the final rendered lines with a bounded history tail. |
+
+## ProgramSpec
+
+| Signature | Summary |
+|---|---|
+| `Arguments: string list` | Gets the literal arguments after the executable. |
+| `Directory: string option` | Gets the absolute working directory when supplied. |
+| `Environment: Map<string,string>` | Gets the added environment assignments. |
+| `Executable: string` | Gets the absolute executable path. |
+| `Height: int` | Gets the terminal height in cells. |
+| `ProgramSpec` | Describes a terminal application with literal arguments and initial geometry. |
+| `Width: int` | Gets the terminal width in cells. |
+| `module ProgramSpec` | Provides defaults for a terminal program. |
+| `val create: executable: string -> ProgramSpec` | Creates a program with no arguments and an 80 by 24 terminal. |
 
 ## Query
 

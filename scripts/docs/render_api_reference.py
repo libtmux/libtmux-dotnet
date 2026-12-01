@@ -193,6 +193,11 @@ FSHARP_TASKS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         ("PaneWait", "PaneRun"),
     ),
     (
+        "Own a terminal application",
+        ("Program.spawn", "Program.wait", "Program.withProgram", "Program.run"),
+        ("Program", "ProgramSpec", "ProgramOutcome", "ProgramExit"),
+    ),
+    (
         "Stream events",
         ("Control.withSession", "Control.watchPane", "Control.watchPanes", "Control.foldWhile"),
         ("Control", "StreamStep", "PaneWatch"),
