@@ -374,6 +374,49 @@ Default options choose no socket, so tmux picks the server;
 gives the order. Code running inside a tmux pane can use
 `Server.FromEnvironment()` to find that pane's server.
 
+### [`Server.tryFindCapability`][api-fs-server-tryfindcapability]: report support for an optional feature
+
+`Server.tryFindCapability` returns the first tmux release that LibTmux
+supports for a feature and its support on the recorded daemon version. An
+unknown ID returns `None`.
+
+<!-- fsharp-snippet: CapabilityLookup -->
+```fsharp
+open System.IO
+open System.Threading
+open LibTmux
+open LibTmux.FSharp
+
+let showControlModeAsync (ct: CancellationToken) =
+    task {
+        let root = Directory.CreateTempSubdirectory()
+
+        try
+            let options =
+                ServerConnectionOptions(
+                    SocketPath = Path.Combine(root.FullName, "tmux"),
+                    ConfigurationFile = "/dev/null"
+                )
+
+            use! owned = options |> Server.createOwned ct
+            let request = NewSessionRequest(Name = "demo")
+            let! _ = owned.Value.CreateSessionAsync(request, ct)
+            let! connected = options |> Server.connect ct
+
+            match connected |> Server.tryFindCapability "control-mode" with
+            | Some control ->
+                let state = control.State
+                printfn "Control mode %A, since tmux %O" state control.Since
+            | None -> invalidOp "Missing control-mode capability."
+        finally
+            root.Delete true
+    }
+```
+<!-- endfsharp-snippet -->
+
+Calling `showControlModeAsync` prints `Control mode Supported, since tmux 3.7`
+on tmux 3.7 or newer.
+
 ## What it leaves out
 
 - **Its own handle types.** Captured sessions, windows, panes, and IDs are the
@@ -482,6 +525,7 @@ gives the order. Code running inside a tmux pane can use
 [api-fs-selection-exactlyone]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-selection-exactlyone/
 [api-fs-server-capture]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-capture/
 [api-fs-server-connect]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-connect/
+[api-fs-server-tryfindcapability]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-tryfindcapability/
 [api-fs-server-createowned]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-createowned/
 [api-fs-server-newsession]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-newsession/
 [api-fs-server-panes]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-panes/

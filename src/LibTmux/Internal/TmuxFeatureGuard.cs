@@ -221,8 +221,7 @@ internal static class TmuxFeatureGuard
             && TmuxLayoutSyntax.IsNamedLayout(layout, mirrored: true))
         {
             capability = "layout-mirrored-main";
-            supported = TmuxCapabilities.GetState(version, "layout_mirrors", inferPrerelease: true)
-                == TmuxCapabilityState.Supported;
+            supported = Capabilities.Get(capability).GetState(version) == TmuxCapabilityState.Supported;
         }
         else
         {
@@ -233,7 +232,7 @@ internal static class TmuxFeatureGuard
 
         if (!supported)
         {
-            CapabilityClaim claim = Capabilities.All.Single(item => item.Id == capability);
+            CapabilityClaim claim = Capabilities.Get(capability);
             throw new TmuxUnsupportedOnReleaseException(
                 $"Layout '{layout}' is not supported by tmux {version}; use tmux {claim.SafeReleases}.",
                 version,

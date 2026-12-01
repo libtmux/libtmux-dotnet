@@ -1020,6 +1020,7 @@ LibTmux.SendKeysRequest.ToCommands(LibTmux.Pane! pane) -> System.Collections.Gen
 LibTmux.Server
 LibTmux.Server.AttachSessionAsync(LibTmux.AttachSessionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Server.Buffers.get -> LibTmux.TmuxBuffers!
+LibTmux.Server.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, LibTmux.TmuxCapability!>!
 LibTmux.Server.CaptureSnapshotAsync(LibTmux.SnapshotDepth depth = LibTmux.SnapshotDepth.Panes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Server!>!
 LibTmux.Server.Chain() -> LibTmux.TmuxChain!
 LibTmux.Server.ClearPromptHistoryAsync(LibTmux.PromptType? type = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -1361,6 +1362,13 @@ LibTmux.TmuxBuffers.GetLinesAsync(LibTmux.ListBuffersRequest? request = null, Sy
 LibTmux.TmuxBuffers.LoadAsync(string! path, string? name = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.TmuxBuffers.SaveAsync(string! path, string? name = null, bool append = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.TmuxBuffers.SetAsync(string! data, string? name = null, bool append = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.TmuxCapability
+LibTmux.TmuxCapability.Since.get -> LibTmux.TmuxVersion
+LibTmux.TmuxCapability.State.get -> LibTmux.TmuxCapabilityState
+LibTmux.TmuxCapabilityState
+LibTmux.TmuxCapabilityState.Supported = 2 -> LibTmux.TmuxCapabilityState
+LibTmux.TmuxCapabilityState.Unknown = 0 -> LibTmux.TmuxCapabilityState
+LibTmux.TmuxCapabilityState.Unsupported = 1 -> LibTmux.TmuxCapabilityState
 LibTmux.TmuxChain
 LibTmux.TmuxChain.Commands.get -> System.Collections.Generic.IReadOnlyList<LibTmux.TmuxCommand!>!
 LibTmux.TmuxChain.ExecuteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.TmuxCommandResult!>!

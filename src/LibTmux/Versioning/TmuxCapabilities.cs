@@ -2,13 +2,6 @@ using System.Collections.Frozen;
 
 namespace LibTmux.Internal;
 
-internal enum TmuxCapabilityState
-{
-    Unknown,
-    Unsupported,
-    Supported,
-}
-
 internal static class TmuxCapabilities
 {
     private static readonly string[] Baseline =

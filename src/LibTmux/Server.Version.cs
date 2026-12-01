@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Runtime.Versioning;
 using LibTmux.Internal;
 
@@ -6,8 +7,23 @@ namespace LibTmux;
 // Provides captured tmux version metadata.
 public sealed partial class Server
 {
+    private FrozenDictionary<string, TmuxCapability>? _capabilities;
+
     /// <summary>Gets the daemon version read by inspection, or null when it was not acquired.</summary>
     public TmuxVersion? DaemonVersion { get; }
+
+    /// <summary>Gets the first supported release and LibTmux support for each manifest feature.</summary>
+    /// <remarks>
+    /// The keys match the case-sensitive capability IDs in the manifest.
+    /// Support describes the daemon version recorded when the handle was
+    /// connected or inspected. A handle without a recorded daemon version
+    /// reports <see cref="TmuxCapabilityState.Unknown" /> for each capability.
+    /// Reading this property runs no tmux command.
+    /// </remarks>
+    public IReadOnlyDictionary<string, TmuxCapability> Capabilities =>
+        LazyInitializer.EnsureInitialized(
+            ref _capabilities,
+            () => Support.Capabilities.ForVersion(IsMaterialized ? DaemonVersion ?? Version ?? default : default));
 
     /// <summary>Reads the version this handle was checked on, asking the daemon when it has none.</summary>
     [UnsupportedOSPlatform("windows")]

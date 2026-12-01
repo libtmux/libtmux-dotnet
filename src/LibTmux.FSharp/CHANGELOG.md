@@ -15,6 +15,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Server.tryFindCapability` looks up an optional tmux feature and reports
+  its first stable release and support on the connected daemon. (#169)
+
 ### Fixed
 
 ### Changed

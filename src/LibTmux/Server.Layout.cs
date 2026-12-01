@@ -96,7 +96,8 @@ public sealed partial class Server
         }
 
         TmuxVersion version = await ReadLayoutVersionAsync(generation, cancellationToken).ConfigureAwait(false);
-        TmuxCapabilityState mirrors = TmuxCapabilities.GetState(version, "layout_mirrors", inferPrerelease: true);
+        CapabilityClaim mirroredLayout = Support.Capabilities.Get("layout-mirrored-main");
+        TmuxCapabilityState mirrors = mirroredLayout.GetState(version);
         foreach (string layout in sensitive)
         {
             if (layout.StartsWith('{')
@@ -115,8 +116,9 @@ public sealed partial class Server
                     throw Invalid(message, named);
                 }
 
-                CapabilityClaim claim = Capabilities.All.Single(
-                    item => item.Id == (layout.StartsWith('{') ? "layout-json" : "layout-mirrored-main"));
+                CapabilityClaim claim = layout.StartsWith('{')
+                    ? Support.Capabilities.Get("layout-json")
+                    : mirroredLayout;
                 throw new TmuxUnsupportedOnReleaseException(
                     named is WindowId id ? $"Window {id}: {message}" : message,
                     version,

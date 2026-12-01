@@ -159,6 +159,10 @@ module Server =
     /// <remarks>The core's <c>Server.ConnectAsync</c>; it never starts a server.</remarks>
     val connect: cancellationToken: CancellationToken -> options: ServerConnectionOptions -> Task<LibTmux.Server>
 
+    /// <summary>Returns a manifest capability and its daemon support, or None for an unknown ID.</summary>
+    /// <remarks>Reads the version captured by the handle without running tmux.</remarks>
+    val tryFindCapability: id: string -> server: LibTmux.Server -> TmuxCapability option
+
     /// <summary>Queries every session.</summary>
     /// <remarks>Child windows and panes require an explicit capture at the corresponding depth.</remarks>
     val sessions: server: LibTmux.Server -> Query<LibTmux.Session>
