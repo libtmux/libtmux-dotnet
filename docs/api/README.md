@@ -118,7 +118,7 @@ modes differ.
 | `LibTmux.TmuxBuffer` | One tmux paste buffer. |
 | `LibTmux.TmuxBuffers` | The paste buffers of one server. |
 | `LibTmux.TmuxCapability` | Describes a tmux feature and its support on a server handle. |
-| `LibTmux.TmuxCapabilityState` | Describes what the known tmux version permits for a capability. |
+| `LibTmux.TmuxCapabilityState` | Describes LibTmux support for a feature on the recorded daemon version. |
 | `LibTmux.TmuxChain` | Commands tmux runs together, in one process. |
 | `LibTmux.TmuxChaining` | Runs a request on its own, as a chain of one command. |
 | `LibTmux.TmuxCleanupException` | Reports a failure to clean up a canceled tmux client. |
@@ -1044,7 +1044,7 @@ modes differ.
 | `LibTmux.SendKeysRequest.TargetClient` | Gets the client whose keys are sent. |
 | `LibTmux.SendKeysRequest.Text` | Gets the text or key names to send. |
 | `LibTmux.Server.Buffers` | Gets the paste buffers of this server. |
-| `LibTmux.Server.Capabilities` | Gets the first release and daemon support for each capability in the manifest. |
+| `LibTmux.Server.Capabilities` | Gets the first supported release and LibTmux support for each manifest feature. |
 | `LibTmux.Server.Clients` | Gets the clients this handle captured. |
 | `LibTmux.Server.ConnectionOptions` | Gets the connection options. |
 | `LibTmux.Server.DaemonVersion` | Gets the daemon version read by inspection, or null when it was not acquired. |
@@ -1162,7 +1162,7 @@ modes differ.
 | `LibTmux.TmuxBuffer.Name` | Gets the buffer name. |
 | `LibTmux.TmuxBuffer.Sample` | Gets the start of its contents, as tmux chose to show it. |
 | `LibTmux.TmuxBuffer.Size` | Gets how many bytes it holds. |
-| `LibTmux.TmuxCapability.Since` | Gets the first stable tmux release with this feature. |
+| `LibTmux.TmuxCapability.Since` | Gets the first stable tmux release that LibTmux supports for this feature. |
 | `LibTmux.TmuxCapability.State` | Gets the support determined from the daemon version. |
 | `LibTmux.TmuxChain.Commands` | Gets the commands this chain will run, in order. |
 | `LibTmux.TmuxCleanupException.CleanupFailure` | Gets the cleanup failure. |
@@ -1355,9 +1355,9 @@ modes differ.
 | `LibTmux.SnapshotDepth.Server` | Only the server itself was captured. |
 | `LibTmux.SnapshotDepth.Sessions` | Sessions were captured, but not their windows. |
 | `LibTmux.SnapshotDepth.Windows` | Sessions and their windows were captured. |
-| `LibTmux.TmuxCapabilityState.Supported` | The daemon has the capability. |
-| `LibTmux.TmuxCapabilityState.Unknown` | The version does not establish whether the capability is available. |
-| `LibTmux.TmuxCapabilityState.Unsupported` | The daemon lacks the capability. |
+| `LibTmux.TmuxCapabilityState.Supported` | LibTmux can use this feature on the recorded daemon version. |
+| `LibTmux.TmuxCapabilityState.Unknown` | The recorded version is insufficient to determine LibTmux support. |
+| `LibTmux.TmuxCapabilityState.Unsupported` | LibTmux cannot use this feature on the recorded daemon version. |
 | `LibTmux.TmuxColorMode.Colors256` | Requests 256-color mode. |
 | `LibTmux.TmuxColorMode.Default` | Uses tmux's default color behavior. |
 | `LibTmux.TmuxColorMode.TrueColor` | Requests RGB true-color mode. |

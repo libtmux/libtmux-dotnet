@@ -1,15 +1,15 @@
 namespace LibTmux;
 
-/// <summary>Describes what the known tmux version permits for a capability.</summary>
+/// <summary>Describes LibTmux support for a feature on the recorded daemon version.</summary>
 public enum TmuxCapabilityState
 {
-    /// <summary>The version does not establish whether the capability is available.</summary>
+    /// <summary>The recorded version is insufficient to determine LibTmux support.</summary>
     Unknown,
 
-    /// <summary>The daemon lacks the capability.</summary>
+    /// <summary>LibTmux cannot use this feature on the recorded daemon version.</summary>
     Unsupported,
 
-    /// <summary>The daemon has the capability.</summary>
+    /// <summary>LibTmux can use this feature on the recorded daemon version.</summary>
     Supported,
 }
 
@@ -22,7 +22,7 @@ public sealed class TmuxCapability
         State = state;
     }
 
-    /// <summary>Gets the first stable tmux release with this feature.</summary>
+    /// <summary>Gets the first stable tmux release that LibTmux supports for this feature.</summary>
     public TmuxVersion Since { get; }
 
     /// <summary>Gets the support determined from the daemon version.</summary>

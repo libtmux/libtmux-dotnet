@@ -374,10 +374,11 @@ Default options choose no socket, so tmux picks the server;
 gives the order. Code running inside a tmux pane can use
 `Server.FromEnvironment()` to find that pane's server.
 
-### [`Server.tryFindCapability`][api-fs-server-tryfindcapability]: check an optional feature
+### [`Server.tryFindCapability`][api-fs-server-tryfindcapability]: report support for an optional feature
 
-`Server.tryFindCapability` returns the feature's `Since` release and `State`
-for the connected daemon. An unknown ID returns `None`.
+`Server.tryFindCapability` returns the first tmux release that LibTmux
+supports for a feature and its support on the recorded daemon version. An
+unknown ID returns `None`.
 
 <!-- fsharp-snippet: CapabilityLookup -->
 ```fsharp
@@ -406,7 +407,7 @@ let showControlModeAsync (ct: CancellationToken) =
             | Some control ->
                 let state = control.State
                 printfn "Control mode %A, since tmux %O" state control.Since
-            | None -> ()
+            | None -> invalidOp "Missing control-mode capability."
         finally
             root.Delete true
     }

@@ -368,10 +368,11 @@ Console.WriteLine(hook.Values[0].Command);
 
 ## Check the tmux version
 
-### [`Server.Capabilities`][api-server-capabilities]: choose an optional feature
+### [`Server.Capabilities`][api-server-capabilities]: report support for an optional feature
 
-`Server.Capabilities` lists optional features and their first tmux release.
-Each entry reports support using the daemon version captured by the handle.
+`Server.Capabilities` lists optional LibTmux features. Each entry reports the
+first supported tmux release and whether LibTmux can use that feature on the
+recorded daemon version.
 
 ```csharp run
 using System.IO;

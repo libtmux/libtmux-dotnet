@@ -32,7 +32,7 @@ module internal GuideSnippets =
                 | Some control ->
                     let state = control.State
                     printfn "Control mode %A, since tmux %O" state control.Since
-                | None -> ()
+                | None -> invalidOp "Missing control-mode capability."
             finally
                 root.Delete true
         }

@@ -12,7 +12,7 @@ public sealed partial class Server
     /// <summary>Gets the daemon version read by inspection, or null when it was not acquired.</summary>
     public TmuxVersion? DaemonVersion { get; }
 
-    /// <summary>Gets the first release and daemon support for each capability in the manifest.</summary>
+    /// <summary>Gets the first supported release and LibTmux support for each manifest feature.</summary>
     /// <remarks>
     /// The keys match the case-sensitive capability IDs in the manifest.
     /// Support describes the daemon version recorded when the handle was
