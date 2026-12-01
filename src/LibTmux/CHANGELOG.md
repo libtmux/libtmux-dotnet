@@ -17,6 +17,9 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `Server.Capabilities` lists optional tmux features, their first stable
+  release, and support on the daemon recorded by the handle. (#169)
+
 ### Fixed
 
 ### Changed
