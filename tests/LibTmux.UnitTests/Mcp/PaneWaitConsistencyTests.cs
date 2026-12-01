@@ -216,12 +216,17 @@ public sealed class PaneWaitConsistencyTests
             (_, _) => Task.FromResult<IControlModeSession>(fixture.Control),
             timeProvider: clock,
             deadlineClock: clock);
+        bool triggered = false;
 
         Task<PaneWaitResult> waiting = PaneTextWaiter.WaitAsync(
             observer, pane,
             (PaneWaitRequest.FromTextPatterns(["ready"], ["fatal"]) with
             { Timeout = budget }).Snapshot(),
-            null, null, null, token, afterEntry: _ => Task.CompletedTask);
+            null, null, null, token, afterEntry: _ =>
+            {
+                triggered = true;
+                return Task.CompletedTask;
+            });
 
         async Task<TimeSpan> NextTimerAsync()
         {
@@ -238,6 +243,7 @@ public sealed class PaneWaitConsistencyTests
         Assert.Equal(budget, await NextTimerAsync());
         TimeSpan observation = await NextTimerAsync();
         Assert.True(observation > TimeSpan.Zero && observation < budget);
+        Assert.True(triggered, "The wait never invoked the trigger.");
         int beforeFinal = fixture.Captures;
         if (freshPattern is not null)
         {
