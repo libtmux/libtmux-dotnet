@@ -797,3 +797,84 @@ module Chain =
     /// <summary>Runs every command in one tmux invocation and returns tmux's combined answer.</summary>
     /// <remarks>Cancellation after dispatch does not undo commands tmux already ran.</remarks>
     val run: cancellationToken: CancellationToken -> chain: TmuxChain -> Task<TmuxCommandResult>
+
+/// <summary>Describes a terminal application with literal arguments and initial geometry.</summary>
+type ProgramSpec =
+    {
+        /// <summary>Gets the absolute executable path.</summary>
+        Executable: string
+        /// <summary>Gets the literal arguments after the executable.</summary>
+        Arguments: string list
+        /// <summary>Gets the absolute working directory when supplied.</summary>
+        Directory: string option
+        /// <summary>Gets the added environment assignments.</summary>
+        Environment: Map<string, string>
+        /// <summary>Gets the terminal width in cells.</summary>
+        Width: int
+        /// <summary>Gets the terminal height in cells.</summary>
+        Height: int
+    }
+
+    /// <summary>Returns the executable path.</summary>
+    override ToString: unit -> string
+
+/// <summary>Provides defaults for a terminal program.</summary>
+[<RequireQualifiedAccess>]
+module ProgramSpec =
+    /// <summary>Creates a program with no arguments and an 80 by 24 terminal.</summary>
+    val create: executable: string -> ProgramSpec
+
+/// <summary>Describes how a terminal program ended.</summary>
+[<RequireQualifiedAccess>]
+[<System.Diagnostics.DebuggerDisplay("{ToString(),nq}")>]
+type ProgramExit =
+    /// <summary>Reports the application's exit status.</summary>
+    | Exited of status: int
+    /// <summary>Reports the signal as tmux spelled it.</summary>
+    | Signaled of signal: string
+    /// <summary>Reports that the launcher could not prepare the application.</summary>
+    | SetupFailed
+    /// <summary>Reports that the launcher could not execute the application.</summary>
+    | ExecFailed
+
+    /// <summary>Describes the program's exit in one line.</summary>
+    override ToString: unit -> string
+
+/// <summary>Represents a settled exit and its final terminal screen.</summary>
+type ProgramOutcome =
+    {
+        /// <summary>Gets the recorded exit.</summary>
+        Exit: ProgramExit
+        /// <summary>Gets the final rendered lines with a bounded history tail.</summary>
+        Screen: string list
+    }
+
+    /// <summary>Returns the exit summary.</summary>
+    override ToString: unit -> string
+
+/// <summary>Runs terminal applications on an already running tmux 3.7 or newer.</summary>
+[<RequireQualifiedAccess>]
+module Program =
+    /// <summary>Starts a program in a private session and gives the caller ownership.</summary>
+    val spawn:
+        cancellationToken: CancellationToken -> spec: ProgramSpec -> server: LibTmux.Server -> Task<LibTmux.Program>
+
+    /// <summary>Waits for a settled result while keeping ownership with the caller.</summary>
+    val wait: cancellationToken: CancellationToken -> program: LibTmux.Program -> Task<ProgramOutcome>
+
+    /// <summary>Runs work with a private program and awaits teardown before returning.</summary>
+    val withProgram:
+        cancellationToken: CancellationToken ->
+        timeout: TimeSpan option ->
+        spec: ProgramSpec ->
+        work: (CancellationToken -> LibTmux.Program -> Task<'T>) ->
+        server: LibTmux.Server ->
+            Task<'T>
+
+    /// <summary>Waits for the program's exit and then removes its private session.</summary>
+    val run:
+        cancellationToken: CancellationToken ->
+        timeout: TimeSpan option ->
+        spec: ProgramSpec ->
+        server: LibTmux.Server ->
+            Task<ProgramOutcome>

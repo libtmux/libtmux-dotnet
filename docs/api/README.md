@@ -69,6 +69,10 @@ modes differ.
 | `LibTmux.PasteBufferRequest` | Describes one paste-buffer invocation. |
 | `LibTmux.PipePaneRequest` | Describes one pipe-pane invocation. |
 | `LibTmux.PopupCloseMode` | Names when a popup closes on its own. |
+| `LibTmux.Program` | Owns one foreground terminal application and its private tmux session. |
+| `LibTmux.ProgramExitKind` | Describes the evidence that ended a terminal program. |
+| `LibTmux.ProgramOptions` | Describes a terminal application's executable and initial terminal. |
+| `LibTmux.ProgramResult` | Represents a settled program exit and its final rendered screen. |
 | `LibTmux.PromptType` | What a command prompt is asking for. |
 | `LibTmux.PsmuxCaptureOptions` | Chooses the psmux pane text that can be captured safely. |
 | `LibTmux.PsmuxConnectionOptions` | Configures the bounded psmux query preview. |
@@ -314,6 +318,12 @@ modes differ.
 | `LibTmux.PaneWaitResult.#ctor(LibTmux.PaneWaitOutcome,System.String,System.TimeSpan)` | Describes how a wait on a pane's rendered output ended. |
 | `LibTmux.PasteBufferRequest.ToCommand(LibTmux.Pane)` | Returns a paste request as one tmux command. |
 | `LibTmux.PipePaneRequest.ToCommand(LibTmux.Pane)` | Returns a pane-piping request as one tmux command. |
+| `LibTmux.Program.DisposeAsync` | Settles the foreground process and removes the owned session. |
+| `LibTmux.Program.ReadScreenAsync(System.Threading.CancellationToken)` | Reads the visible terminal and up to 100 rows of scrollback. |
+| `LibTmux.Program.SendTextAsync(System.String,System.Boolean,System.Threading.CancellationToken)` | Types text into the running terminal and optionally presses Enter. |
+| `LibTmux.Program.TerminateAsync(System.Threading.CancellationToken)` | Sends SIGKILL to the program's process group and waits for its settled result. |
+| `LibTmux.Program.WaitAsync(System.Threading.CancellationToken)` | Waits for the foreground process to be reaped and the screen to settle. |
+| `LibTmux.ProgramOptions.#ctor(System.String,System.Collections.Generic.IEnumerable{System.String},System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Int32,System.Int32)` | Checks and copies the executable, arguments and terminal settings. |
 | `LibTmux.PsmuxCaptureOptions.#ctor(System.Nullable{LibTmux.CapturePanePosition},System.Nullable{LibTmux.CapturePanePosition},System.Boolean,System.Boolean)` | Initializes a bounded psmux capture. |
 | `LibTmux.PsmuxConnectionOptions.#ctor(System.String,System.String,System.String,System.String,Microsoft.Extensions.Logging.ILogger)` | Initializes one explicit psmux endpoint. |
 | `LibTmux.PsmuxPane.CaptureAsync(LibTmux.PsmuxCaptureOptions,System.Threading.CancellationToken)` | Reads this pane's text through the audited capture subset. |
@@ -392,6 +402,7 @@ modes differ.
 | `LibTmux.Server.Open(LibTmux.ServerConnectionOptions)` | Opens an unmaterialized server connection handle. |
 | `LibTmux.Server.OpenWaitChannel(System.String)` | Opens a wait on a channel that survives a timed attempt. |
 | `LibTmux.Server.RefreshClientAsync(System.String,System.Boolean,System.Threading.CancellationToken)` | Redraws one client. |
+| `LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions,System.Threading.CancellationToken)` | Starts an application in a private tmux session and returns its owner. |
 | `LibTmux.Server.RunShellAsync(LibTmux.RunShellRequest,System.Threading.CancellationToken)` | Runs a shell command and reports what it printed. |
 | `LibTmux.Server.SearchClientsAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over every attached client. |
 | `LibTmux.Server.SearchPanesAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over every pane. |
@@ -406,6 +417,7 @@ modes differ.
 | `LibTmux.Server.ThrowIfDeadAsync(System.Threading.CancellationToken)` | Throws unless a tmux server is answering. |
 | `LibTmux.Server.ValidateLayoutsAsync(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.Int32}},System.Threading.CancellationToken)` | Checks layouts before a workspace changes the server. |
 | `LibTmux.Server.WaitForAsync(LibTmux.WaitForRequest,System.Threading.CancellationToken)` | Waits on, signals, locks, or unlocks a tmux channel. |
+| ```LibTmux.Server.WithProgramAsync``1(LibTmux.ProgramOptions,System.Func{LibTmux.Program,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Nullable{System.TimeSpan},System.Threading.CancellationToken)``` | Runs a callback with an owned program and awaits its cleanup. |
 | `LibTmux.Server.Within(System.TimeSpan)` | Returns this server with every command bounded by a timeout of the caller's choosing. |
 | `LibTmux.Server.op_Equality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach the same server endpoint. |
 | `LibTmux.Server.op_Inequality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach different server endpoints. |
@@ -944,6 +956,18 @@ modes differ.
 | `LibTmux.PipePaneRequest.InputOnly` | Gets whether only pane input is piped. |
 | `LibTmux.PipePaneRequest.OutputOnly` | Gets whether only pane output is piped. |
 | `LibTmux.PipePaneRequest.Toggle` | Gets whether an identical existing pipe is stopped instead. |
+| `LibTmux.Program.PaneId` | Gets the identifier of the pane holding the terminal. |
+| `LibTmux.Program.SessionId` | Gets the identifier of the session reserved for the program. |
+| `LibTmux.ProgramOptions.Arguments` | Gets the exact arguments after the executable. |
+| `LibTmux.ProgramOptions.Environment` | Gets environment assignments the application inherits from its launcher. |
+| `LibTmux.ProgramOptions.Executable` | Gets the absolute path to execute. |
+| `LibTmux.ProgramOptions.Height` | Gets the requested terminal height in cells. |
+| `LibTmux.ProgramOptions.Width` | Gets the requested terminal width in cells. |
+| `LibTmux.ProgramOptions.WorkingDirectory` | Gets the absolute working directory, or null to inherit the tmux default. |
+| `LibTmux.ProgramResult.ExitCode` | Gets the application's exit code for . |
+| `LibTmux.ProgramResult.Kind` | Gets how the program ended. |
+| `LibTmux.ProgramResult.Screen` | Gets the final rendered lines, including a bounded history tail. |
+| `LibTmux.ProgramResult.Signal` | Gets the signal as tmux reported it for . |
 | `LibTmux.PsmuxCaptureOptions.EndLine` | Gets the last line to capture. |
 | `LibTmux.PsmuxCaptureOptions.EscapeSequences` | Gets whether terminal escape sequences are preserved. |
 | `LibTmux.PsmuxCaptureOptions.JoinWrappedLines` | Gets whether wrapped screen rows are joined. |
@@ -1313,6 +1337,10 @@ modes differ.
 | `LibTmux.PaneWaitOutcome.TimedOut` | The complete time budget ran out without a match. |
 | `LibTmux.PopupCloseMode.AnyExit` | Close when the command exits, however it exits. |
 | `LibTmux.PopupCloseMode.SuccessfulExit` | Close only when the command exits successfully. |
+| `LibTmux.ProgramExitKind.ExecFailed` | The launcher could not execute the application. |
+| `LibTmux.ProgramExitKind.Exited` | The application exited with a status. |
+| `LibTmux.ProgramExitKind.SetupFailed` | The launcher could not prepare the application. |
+| `LibTmux.ProgramExitKind.Signaled` | tmux reaped the foreground process after a signal. |
 | `LibTmux.PromptType.Command` | A tmux command. |
 | `LibTmux.PromptType.Search` | Text to search for. |
 | `LibTmux.PromptType.Target` | A target to act on. |

@@ -6,6 +6,19 @@
   },
   "capabilities": [
     {
+      "id": "owned-terminal-program",
+      "name": "Owned terminal programs",
+      "summary": "Run an application in an owned terminal and read its settled screen.",
+      "since": "3.7",
+      "handling": "refuse",
+      "error": "LibTmux.TmuxVersionTooLowException",
+      "apis": [
+        "LibTmux.Server.RunProgramAsync",
+        "LibTmux.Server.WithProgramAsync"
+      ],
+      "commands": []
+    },
+    {
       "id": "control-mode",
       "name": "Control mode",
       "summary": "Attach a library-managed control client and stream events.",

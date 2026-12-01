@@ -15,6 +15,10 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Program.spawn`, `Program.run`, and `Program.withProgram` own terminal
+  applications. `Program.wait` reports the exit as a discriminated union. The
+  packed example runs under NativeAOT on .NET 8 and .NET 10.
+
 ### Fixed
 
 ### Changed

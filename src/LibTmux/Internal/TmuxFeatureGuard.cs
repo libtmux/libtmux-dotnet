@@ -37,6 +37,16 @@ internal static class TmuxFeatureGuard
         }
     }
 
+    // Guarded groups encode each command's operands literally, including
+    // trailing semicolons. Command boundaries already come from the list.
+    internal static void CheckGroup(TmuxVersion version, IReadOnlyList<IReadOnlyList<string>> commands)
+    {
+        foreach (IReadOnlyList<string> command in commands)
+        {
+            CheckOne(version, command);
+        }
+    }
+
     private static void CheckOne(TmuxVersion version, IReadOnlyList<string> command)
     {
         switch (TmuxCommandNames.Resolve(version, command[0]))

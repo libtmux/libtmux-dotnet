@@ -168,6 +168,19 @@
       "requiresTmux": "3.7"
     },
     {
+      "id": "fsharp-OwnedProgram",
+      "profile": "fsharp",
+      "title": "Cancel a wait and keep the terminal program",
+      "description": "Run an interactive terminal program and cancel its first wait. Send literal input, read the eventual exit, and check that disposal kept the original session.",
+      "sourceFile": "examples/LibTmux.FSharp.Examples/Programs/OwnedProgram.fs",
+      "targets": [
+        "M:LibTmux.FSharp.Program.withProgram``1(System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpOption{System.TimeSpan},LibTmux.FSharp.ProgramSpec,Microsoft.FSharp.Core.FSharpFunc{System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpFunc{LibTmux.Program,System.Threading.Tasks.Task{``0}}},LibTmux.Server)",
+        "M:LibTmux.FSharp.Program.wait(System.Threading.CancellationToken,LibTmux.Program)"
+      ],
+      "output": "observation cancelled\nreceived <hello; literally>\nexit 7\n",
+      "requiresTmux": "3.7"
+    },
+    {
       "id": "fsharp-SendWaitRead",
       "profile": "fsharp",
       "title": "Send a command, wait for its output and run to an exit status",
@@ -242,6 +255,20 @@
         "M:LibTmux.Server.CreateOwnedSessionAsync(LibTmux.NewSessionRequest,System.Threading.CancellationToken)"
       ],
       "output": "Open records an endpoint; Connect discovers the running server.\nThe original handle stays unmaterialized; relations remain uncaptured.\n"
+    },
+    {
+      "id": "csharp-OwnedProgram",
+      "profile": "csharp",
+      "title": "Cancel a wait and keep the terminal program",
+      "description": "Run an interactive terminal program and cancel its first wait. Send literal input, read the eventual exit, and check that disposal kept the original session.",
+      "sourceFile": "examples/LibTmux.Examples/Programs/OwnedProgram.cs",
+      "targets": [
+        "M:LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions,System.Threading.CancellationToken)",
+        "M:LibTmux.Program.WaitAsync(System.Threading.CancellationToken)",
+        "M:LibTmux.Program.SendTextAsync(System.String,System.Boolean,System.Threading.CancellationToken)"
+      ],
+      "output": "observation cancelled\nreceived <hello; literally>\nexit 7\n",
+      "requiresTmux": "3.7"
     },
     {
       "id": "csharp-ServerListings",

@@ -17,6 +17,10 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `Server.RunProgramAsync` starts an owned terminal application on local
+  tmux 3.7 or newer. `Program.WaitAsync` returns its exit and bounded rendered
+  screen. `Server.WithProgramAsync` awaits cleanup on cancellation or timeout.
+
 ### Fixed
 
 ### Changed
