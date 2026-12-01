@@ -188,10 +188,9 @@ In C#, hold the program with `await using`. In F#, use
 reads the exit and final screen. Cancel one wait and you can still type
 or wait again.
 
-Use an already running local daemon on tmux 3.7 or newer. The owner runs
-one foreground application and reports its native status or signal with
-bounded rendered rows. Disposal stops the original POSIX process group
-and leaves other sessions in place.
+Use a running local tmux 3.7+ daemon. Read the foreground application's
+native status or signal and bounded rendered rows. Disposal stops its
+original POSIX process group and preserves other sessions.
 
 ## Run a command and read what it printed
 

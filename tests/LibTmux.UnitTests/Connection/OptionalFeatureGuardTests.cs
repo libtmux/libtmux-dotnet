@@ -429,7 +429,8 @@ public sealed class OptionalFeatureGuardTests
         ["refresh-client"] = "clipboard-query",
     };
 
-    private static readonly string[] TypedIds = ["control-mode", "layout-mirrored-main", "layout-json"];
+    private static readonly string[] TypedIds =
+        ["control-mode", "layout-mirrored-main", "layout-json", Server.ProgramCapabilityId];
 
     [Theory]
     [MemberData(nameof(RefusedForms))]
