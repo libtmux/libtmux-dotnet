@@ -148,6 +148,9 @@ foreach (Window each in await session.GetWindowsAsync(ct))
 
 It prints one line per pane: the window name, the pane index, and its size.
 
+A linked window can occupy several indexes in a session.
+[Select a linked window by session and index](examples/api/README.md#select-a-linked-window).
+
 ### [`Window.RenameAsync`][api-window-renameasync]: a changed copy
 
 A handle holds what tmux said when it was read. An operation that changes an
