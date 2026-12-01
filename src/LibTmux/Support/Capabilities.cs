@@ -134,6 +134,15 @@ internal static class Capabilities
     internal static IReadOnlyList<CapabilityClaim> All { get; } =
     [
         new(
+            Server.ProgramCapabilityId,
+            "Owned terminal programs",
+            "Run an application in an owned terminal and read its settled screen.",
+            "3.7",
+            ClaimHandling.Refuse,
+            "LibTmux.TmuxVersionTooLowException",
+            ["LibTmux.Server.RunProgramAsync", "LibTmux.Server.WithProgramAsync"],
+            []),
+        new(
             "control-mode",
             "Control mode",
             "Attach a library-managed control client and stream events.",
