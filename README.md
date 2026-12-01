@@ -464,6 +464,9 @@ await foreach (TmuxEvent observed in control.Events.WithCancellation(ct))
 
 It prints `window-add` and the new window's ID.
 
+A control client can also follow the value of a tmux format.
+[Watch a session gain a window](examples/api/README.md#watch-a-session-gain-a-window).
+
 ### [`Server.Chain`][api-server-chain]: many commands, one invocation
 
 ```csharp run
