@@ -59,7 +59,7 @@ let run () =
         match result.Exit with
         | ProgramExit.Exited 7 when List.contains "received <hello; literally>" result.Screen ->
             Console.WriteLine("received <hello; literally>")
-            Console.WriteLine("exit 7")
+            Console.WriteLine(result.Exit.ToString())
         | _ -> invalidOp "The terminal output or exit status was lost."
 
         let! sessions = server |> Server.sessions |> Query.list token

@@ -242,6 +242,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `ProgramExit` | Describes how a terminal program ended. |
 | `SetupFailed` | Reports that the launcher could not prepare the application. |
 | `Signaled of signal: string` | Reports the signal as tmux spelled it. |
+| `override ToString: unit -> string` | Describes the program's exit in one line. |
 
 ## ProgramOutcome
 
@@ -250,6 +251,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Exit: ProgramExit` | Gets the recorded exit. |
 | `ProgramOutcome` | Represents a settled exit and its final terminal screen. |
 | `Screen: string list` | Gets the final rendered lines with a bounded history tail. |
+| `override ToString: unit -> string` | Returns the exit summary. |
 
 ## ProgramSpec
 
@@ -263,6 +265,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `ProgramSpec` | Describes a terminal application with literal arguments and initial geometry. |
 | `Width: int` | Gets the terminal width in cells. |
 | `module ProgramSpec` | Provides defaults for a terminal program. |
+| `override ToString: unit -> string` | Returns the executable path. |
 | `val create: executable: string -> ProgramSpec` | Creates a program with no arguments and an 80 by 24 terminal. |
 
 ## Query

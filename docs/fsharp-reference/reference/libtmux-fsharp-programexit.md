@@ -18,7 +18,7 @@ Describes how a terminal program ended.
 
 Reports that the launcher could not execute the application.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L834)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L838)
 
 <a name="Exited"></a>
 
@@ -30,7 +30,7 @@ Reports the application's exit status.
 
 **status**: <code>int</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L828)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L832)
 
 <a name="SetupFailed"></a>
 
@@ -38,7 +38,7 @@ Reports the application's exit status.
 
 Reports that the launcher could not prepare the application.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L832)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L836)
 
 <a name="Signaled"></a>
 
@@ -50,7 +50,7 @@ Reports the signal as tmux spelled it.
 
 **signal**: <code>string</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L830)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L834)
 
 ### Instance members
 
@@ -60,7 +60,7 @@ Reports the signal as tmux spelled it.
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L369)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L374)
 
 <a name="IsExited"></a>
 
@@ -68,7 +68,7 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L366)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L371)
 
 <a name="IsSetupFailed"></a>
 
@@ -76,7 +76,7 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L368)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L373)
 
 <a name="IsSignaled"></a>
 
@@ -84,4 +84,4 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L367)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L372)

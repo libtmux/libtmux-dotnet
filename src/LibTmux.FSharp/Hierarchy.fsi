@@ -815,6 +815,9 @@ type ProgramSpec =
         Height: int
     }
 
+    /// <summary>Returns the executable path.</summary>
+    override ToString: unit -> string
+
 /// <summary>Provides defaults for a terminal program.</summary>
 [<RequireQualifiedAccess>]
 module ProgramSpec =
@@ -823,6 +826,7 @@ module ProgramSpec =
 
 /// <summary>Describes how a terminal program ended.</summary>
 [<RequireQualifiedAccess>]
+[<System.Diagnostics.DebuggerDisplay("{ToString(),nq}")>]
 type ProgramExit =
     /// <summary>Reports the application's exit status.</summary>
     | Exited of status: int
@@ -833,6 +837,9 @@ type ProgramExit =
     /// <summary>Reports that the launcher could not execute the application.</summary>
     | ExecFailed
 
+    /// <summary>Describes the program's exit in one line.</summary>
+    override ToString: unit -> string
+
 /// <summary>Represents a settled exit and its final terminal screen.</summary>
 type ProgramOutcome =
     {
@@ -841,6 +848,9 @@ type ProgramOutcome =
         /// <summary>Gets the final rendered lines with a bounded history tail.</summary>
         Screen: string list
     }
+
+    /// <summary>Returns the exit summary.</summary>
+    override ToString: unit -> string
 
 /// <summary>Runs terminal applications on an already running tmux 3.7 or newer.</summary>
 [<RequireQualifiedAccess>]

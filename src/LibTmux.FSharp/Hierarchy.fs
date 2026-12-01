@@ -339,6 +339,7 @@ module Chain =
 
     let run (cancellationToken: CancellationToken) (chain: TmuxChain) = chain.ExecuteAsync(cancellationToken)
 
+// Explicit summaries avoid the compiler's reflection-based formatters in NativeAOT.
 type ProgramSpec =
     {
         Executable: string
@@ -348,6 +349,8 @@ type ProgramSpec =
         Width: int
         Height: int
     }
+
+    override this.ToString() = this.Executable
 
 [<RequireQualifiedAccess>]
 module ProgramSpec =
@@ -361,18 +364,29 @@ module ProgramSpec =
             Height = 24
         }
 
+// F#'s generated debugger display uses reflection-based formatting.
 [<RequireQualifiedAccess>]
+[<System.Diagnostics.DebuggerDisplay("{ToString(),nq}")>]
 type ProgramExit =
     | Exited of status: int
     | Signaled of signal: string
     | SetupFailed
     | ExecFailed
 
+    override this.ToString() =
+        match this with
+        | ProgramExit.Exited status -> "exit " + status.ToString(CultureInfo.InvariantCulture)
+        | ProgramExit.Signaled signal -> "signal " + signal
+        | ProgramExit.SetupFailed -> "setup failed"
+        | ProgramExit.ExecFailed -> "exec failed"
+
 type ProgramOutcome =
     {
         Exit: ProgramExit
         Screen: string list
     }
+
+    override this.ToString() = this.Exit.ToString()
 
 [<RequireQualifiedAccess>]
 module Program =

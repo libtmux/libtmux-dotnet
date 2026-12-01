@@ -503,12 +503,16 @@ only `LibTmux.FSharp` into a separate cache, and runs the exact program on .NET
 `LibTmux.FSharp.AotSmoke` restores from the same mapped feed and publishes its
 native binary for both target frameworks. It covers the static snapshot and
 native sequence route, and a tmux query read with `Query.tryExactlyOne` and
-`Query.atMostOne`. For a NativeAOT build that expects one match, use
-`Seq.tryExactlyOne` on a captured sequence or `Query.tryExactlyOne` on a
-live query.
+`Query.atMostOne`.
 
-The required F# trimmed smoke step publishes and runs the same static route
-with NativeAOT disabled. Reproduce it against a fresh local pack on Linux:
+It runs an owned terminal program on tmux 3.7 and newer and checks that older
+versions refuse the program before dispatch.
+
+For a NativeAOT build that expects one match, use `Seq.tryExactlyOne` on a
+captured sequence or `Query.tryExactlyOne` on a live query.
+
+The required F# trimmed smoke step publishes and runs the same program with
+NativeAOT disabled. Use a fresh local pack to reproduce it on Linux.
 
 ```console
 $ env -u TMUX -u TMUX_PANE -u LIBTMUX_SOCKET -u LIBTMUX_SOCKET_PATH \
@@ -881,9 +885,9 @@ sixteen times, so budget half an hour.
 Stable tmux **3.3a and newer**, on **net8.0** and **net10.0**. The Linux
 matrix a release runs covers 3.3a through 3.8, and a push runs 3.3a and 3.8. macOS is supported at best effort, with
 no CI coverage. Windows is unsupported. The `LibTmux` core package and the
-static `LibTmux.FSharp` snapshot route have Linux NativeAOT execution smoke
-tests. Optional packages make narrower compatibility claims in their project
-files and package READMEs.
+snapshot, query, and owned program routes in `LibTmux.FSharp` have Linux
+NativeAOT execution smoke tests. Optional packages make narrower compatibility
+claims in their project files and package READMEs.
 
 The API is not settled: on the `0.1.N` line the public API can change in any
 release with no deprecation period, so a consumer pins an exact version. Widening the supported range means

@@ -20,7 +20,7 @@ Gets the recorded exit.
 
 Field type: <code><a href="../reference/libtmux-fsharp-programexit.md">ProgramExit</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L840)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L847)
 
 <a name="Screen"></a>
 
@@ -30,4 +30,4 @@ Gets the final rendered lines with a bounded history tail.
 
 Field type: <code><span>string&#32;list</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L842)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fsi#L849)
