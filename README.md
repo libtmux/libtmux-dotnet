@@ -218,6 +218,11 @@ string output = await TmuxWait.UntilAsync(
 
 It returns once the pane shows the line.
 
+A dashboard may repaint a status row above the cursor. Wait for the row with
+`Pane.WaitUntilAsync` and read it with `Pane.CaptureAsync`.
+[C# example](examples/LibTmux.Examples/Programs/DashboardStatus.cs) ·
+[F# example](examples/LibTmux.FSharp.Examples/Programs/DashboardStatus.fs)
+
 ## Split, resize, and close panes
 
 ### [`Pane.SplitAsync`][api-pane-splitasync]: a new pane beside this one
