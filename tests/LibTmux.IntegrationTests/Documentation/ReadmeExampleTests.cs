@@ -7,6 +7,7 @@ using LibTmux.IntegrationTests.Transport;
 using LibTmux.Testing;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 
 namespace LibTmux.IntegrationTests.Documentation;
@@ -82,10 +83,49 @@ public sealed class ReadmeExampleTests
 
         """;
 
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("src/LibTmux/README.md")]
+    public void Quick_start_and_first_follow_on_compile_as_copied(string document)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IReadOnlyList<Example> examples = Read(document);
+        SyntaxTree quickStart = ParseCSharp(examples[0].Body);
+        IReadOnlyList<MetadataReference> references = References();
+        AssertConsoleCompiles(quickStart, "quick start");
+
+        CompilationUnitSyntax program = quickStart.GetCompilationUnitRoot(token);
+        CompilationUnitSyntax followOn = ParseCSharp(
+            examples.Skip(1).First(example => example.Run).Body).GetCompilationUnitRoot(token);
+        TryStatementSyntax scope = Assert.Single(program.Members.OfType<GlobalStatementSyntax>()
+            .Select(member => member.Statement).OfType<TryStatementSyntax>());
+        ExpressionStatementSyntax output = Assert.Single(
+            scope.Block.Statements.OfType<ExpressionStatementSyntax>(),
+            statement => statement.Expression is InvocationExpressionSyntax invocation
+                && invocation.Expression.ToString() == "Console.WriteLine");
+        SyntaxList<StatementSyntax> statements = scope.Block.Statements.InsertRange(
+            scope.Block.Statements.IndexOf(output) + 1,
+            followOn.Members.Select(member => Assert.IsType<GlobalStatementSyntax>(member).Statement));
+        CompilationUnitSyntax combined = program.ReplaceNode(
+            scope.Block, scope.Block.WithStatements(statements));
+        combined = combined.AddUsings([.. followOn.Usings.Where(
+            directive => !program.Usings.Any(existing => existing.IsEquivalentTo(directive)))]);
+        AssertConsoleCompiles(ParseCSharp(combined.ToFullString()), "quick start with first follow-on");
+
+        void AssertConsoleCompiles(SyntaxTree source, string example)
+        {
+            _ = Emit(
+                "LibTmux.ReadmeQuickStart", source, references, OutputKind.ConsoleApplication,
+                out IReadOnlyList<Diagnostic> errors);
+            Assert.True(errors.Count == 0, $"{document} {example} does not compile:\n  "
+                + string.Join("\n  ", errors.Select(Describe)));
+        }
+    }
+
     [UnixFact]
     public async Task Documented_examples_compile_and_run()
     {
-        IReadOnlyList<Example> examples = Read();
+        IReadOnlyList<Example> examples = Read(Documents);
         Assert.NotEmpty(examples);
         Example[] runnable = [.. examples.Where(example => example.Run)];
         Assert.True(
@@ -163,11 +203,11 @@ public sealed class ReadmeExampleTests
         documented.GetField(name)!.SetValue(null, value);
 
     /// <summary>Returns every C# block in every shipped document.</summary>
-    private static List<Example> Read()
+    private static List<Example> Read(params string[] documents)
     {
         string root = RepositoryRoot();
         List<Example> examples = [];
-        foreach (string document in Documents)
+        foreach (string document in documents)
         {
             string text = File.ReadAllText(Path.Combine(root, document));
             int ordinal = 0;
@@ -247,16 +287,30 @@ public sealed class ReadmeExampleTests
         source.Append(methods);
         source.AppendLine("}");
 
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        return Emit(
             "LibTmux.DocumentedExamples",
-            [
-                CSharpSyntaxTree.ParseText(
-                    source.ToString(),
-                    new CSharpParseOptions(LanguageVersion.CSharp12)),
-            ],
+            ParseCSharp(source.ToString()),
             References(),
+            OutputKind.DynamicallyLinkedLibrary,
+            out errors);
+    }
+
+    private static SyntaxTree ParseCSharp(string source) =>
+        CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp12));
+
+    private static byte[] Emit(
+        string name,
+        SyntaxTree source,
+        IReadOnlyList<MetadataReference> references,
+        OutputKind outputKind,
+        out IReadOnlyList<Diagnostic> errors)
+    {
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            name,
+            [source],
+            references,
             new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
+                outputKind,
                 nullableContextOptions: NullableContextOptions.Enable));
 
         using MemoryStream stream = new();
