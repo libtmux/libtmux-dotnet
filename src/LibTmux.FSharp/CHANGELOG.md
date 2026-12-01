@@ -15,6 +15,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Program.spawn`, `Program.run`, and `Program.withProgram` own terminal
+  applications. `Program.wait` reports the exit as a discriminated union.
+
 ### Fixed
 
 ### Changed
