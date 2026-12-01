@@ -1,11 +1,15 @@
 namespace LibTmux.UnitTests.ControlMode;
 
 /// <summary>A clock whose timers fire only when a test advances it.</summary>
-internal sealed class ManualTimerTimeProvider : TimeProvider
+internal sealed class ManualTimerTimeProvider(Action<TimeSpan>? timerCreated = null) : TimeProvider
 {
     private readonly object _gate = new();
     private readonly List<ManualTimer> _timers = [];
     private TimeSpan _elapsed;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => Elapsed.Ticks;
 
     internal TimeSpan Elapsed
     {
@@ -36,13 +40,15 @@ internal sealed class ManualTimerTimeProvider : TimeProvider
         TimeSpan period)
     {
         ArgumentNullException.ThrowIfNull(callback);
+        var timer = new ManualTimer(this, callback, state);
         lock (_gate)
         {
-            var timer = new ManualTimer(this, callback, state);
             _timers.Add(timer);
             Change(timer, dueTime, period);
-            return timer;
         }
+
+        timerCreated?.Invoke(dueTime);
+        return timer;
     }
 
     internal void Advance(TimeSpan duration)

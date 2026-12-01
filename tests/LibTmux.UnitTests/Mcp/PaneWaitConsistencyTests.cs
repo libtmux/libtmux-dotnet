@@ -7,6 +7,7 @@ using System.Threading.Channels;
 using LibTmux.Internal;
 using LibTmux.Mcp;
 using LibTmux.UnitTests.Connection;
+using LibTmux.UnitTests.ControlMode;
 using ModelContextProtocol;
 
 namespace LibTmux.UnitTests.Mcp;
@@ -198,35 +199,64 @@ public sealed class PaneWaitConsistencyTests
         Assert.False(result.AnchorLost);
     }
 
-    [Fact]
-    public async Task A_trigger_wait_does_not_match_old_screen_on_final_capture()
+    [Theory]
+    [InlineData(null, PaneWaitOutcome.TimedOut)]
+    [InlineData("ready", PaneWaitOutcome.Matched)]
+    [InlineData("fatal", PaneWaitOutcome.Stopped)]
+    public async Task A_trigger_wait_does_not_match_old_screen_on_final_capture(
+        string? freshPattern, PaneWaitOutcome expected)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
+        TimeSpan budget = TimeSpan.FromMilliseconds(500);
+        Channel<TimeSpan> timers = Channel.CreateUnbounded<TimeSpan>();
+        var clock = new ManualTimerTimeProvider(dueTime => timers.Writer.TryWrite(dueTime));
         await using Fixture fixture = new() { Output = "old ready fatal", Unstable = false };
         Pane pane = Assert.Single(await fixture.Server.GetPanesAsync(token));
         await using PaneActivityHub observer = new(
             (_, _) => Task.FromResult<IControlModeSession>(fixture.Control),
-            timeProvider: fixture.Clock);
-        bool sent = false;
+            timeProvider: clock,
+            deadlineClock: clock);
 
         Task<PaneWaitResult> waiting = PaneTextWaiter.WaitAsync(
             observer, pane,
             (PaneWaitRequest.FromTextPatterns(["ready"], ["fatal"]) with
-            { Timeout = TimeSpan.FromMilliseconds(500) }).Snapshot(),
-            null, null, null, token, afterEntry: _ =>
+            { Timeout = budget }).Snapshot(),
+            null, null, null, token, afterEntry: _ => Task.CompletedTask);
+
+        async Task<TimeSpan> NextTimerAsync()
+        {
+            Task<TimeSpan> timer = timers.Reader.ReadAsync(token).AsTask();
+            if (await Task.WhenAny(timer, waiting).WaitAsync(TimeSpan.FromSeconds(5), token) == waiting)
             {
-                sent = true;
-                return Task.CompletedTask;
-            });
-        Task completed = await Task.WhenAny(waiting, fixture.Clock.Waiting.Task).WaitAsync(token);
-        Assert.Same(fixture.Clock.Waiting.Task, completed);
-        Assert.True(sent);
+                PaneWaitResult early = await waiting;
+                Assert.Fail($"The wait ended as {early.Outcome} before registering the next timer.");
+            }
 
-        ManualTimer timer = await fixture.Clock.Waiting.Task.WaitAsync(token);
-        timer.Fire();
-        PaneWaitResult result = await waiting.WaitAsync(token);
+            return await timer;
+        }
 
-        Assert.Equal(PaneWaitOutcome.TimedOut, result.Outcome);
+        Assert.Equal(budget, await NextTimerAsync());
+        TimeSpan observation = await NextTimerAsync();
+        Assert.True(observation > TimeSpan.Zero && observation < budget);
+        int beforeFinal = fixture.Captures;
+        if (freshPattern is not null)
+        {
+            fixture.Output += $" {freshPattern}";
+        }
+
+        clock.Advance(observation);
+        if (freshPattern is null)
+        {
+            Assert.Equal(budget - observation, await NextTimerAsync());
+            clock.Advance(budget - observation);
+        }
+
+        PaneWaitResult result = await waiting.WaitAsync(TimeSpan.FromSeconds(5), token);
+        Assert.True(fixture.Captures > beforeFinal);
+        Assert.Equal(expected, result.Outcome);
+        Assert.Equal(freshPattern, result.Pattern);
+        Assert.Equal(freshPattern is null ? budget : observation, result.Elapsed);
+        Assert.Contains(fixture.Output, result.Tail);
     }
 
     [Fact]
