@@ -32,6 +32,9 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Development
 
+- The final-capture wait test advances a manual clock. Pauses in CI
+  no longer consume its 500 ms deadline. (#212)
+
 ## [0.1.2] — 2026-11-29
 
 Raw layout commands now reject layouts the running tmux server cannot read.
