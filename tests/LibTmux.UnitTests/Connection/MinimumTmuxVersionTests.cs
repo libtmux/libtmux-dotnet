@@ -406,6 +406,43 @@ public sealed class MinimumTmuxVersionTests
         Assert.DoesNotContain("display-message", daemon.Probes.SelectMany(static each => each));
     }
 
+    [Theory]
+    [InlineData("3.3a", "layout-json", "3.8", TmuxCapabilityState.Unsupported)]
+    [InlineData("3.8", "layout-json", "3.8", TmuxCapabilityState.Supported)]
+    [InlineData("next-3.8", "layout-json", "3.8", TmuxCapabilityState.Unsupported)]
+    [InlineData("next-3.9", "layout-json", "3.8", TmuxCapabilityState.Supported)]
+    [InlineData("3.7-rc1", "capture-line-flags", "3.7", TmuxCapabilityState.Unknown)]
+    [InlineData("3.5-rc1", "layout-mirrored-main", "3.5", TmuxCapabilityState.Supported)]
+    public async Task A_capability_uses_the_daemon_version_and_its_feature_policy(
+        string version, string id, string since, TmuxCapabilityState state)
+    {
+        var daemon = new FakeDaemon(version);
+        Server connected = await daemon.Server.ConnectAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(version, connected.Version?.Raw);
+        TmuxCapability capability = connected.Capabilities[id];
+        Assert.Equal(since, capability.Since.Raw);
+        Assert.Equal(state, capability.State);
+        Assert.False(connected.Capabilities.ContainsKey("future-feature"));
+        Assert.False(connected.Capabilities.ContainsKey(id.ToUpperInvariant()));
+        Assert.Equal(
+            Capabilities.All.Select(claim => claim.Id).Order(StringComparer.Ordinal),
+            connected.Capabilities.Keys.Order(StringComparer.Ordinal));
+        Assert.Empty(daemon.Commands);
+    }
+
+    [Fact]
+    public async Task A_capability_on_an_unconnected_endpoint_has_unknown_support()
+    {
+        var daemon = new FakeDaemon("3.8") { Absent = true };
+        Assert.False(await daemon.Server.IsAliveAsync(TestContext.Current.CancellationToken));
+
+        TmuxCapability capability = daemon.Server.Capabilities["layout-json"];
+        Assert.Equal("3.8", capability.Since.Raw);
+        Assert.Equal(TmuxCapabilityState.Unknown, capability.State);
+        Assert.Empty(daemon.Commands);
+    }
+
     [Fact]
     public async Task A_probe_report_over_more_than_one_line_is_refused()
     {

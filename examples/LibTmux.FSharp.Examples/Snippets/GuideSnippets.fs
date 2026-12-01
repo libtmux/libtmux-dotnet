@@ -6,6 +6,38 @@ module internal GuideSnippets =
     open LibTmux
     open LibTmux.FSharp
 
+    // fsharp-snippet: CapabilityLookup
+    open System.IO
+    open System.Threading
+    open LibTmux
+    open LibTmux.FSharp
+
+    let showControlModeAsync (ct: CancellationToken) =
+        task {
+            let root = Directory.CreateTempSubdirectory()
+
+            try
+                let options =
+                    ServerConnectionOptions(
+                        SocketPath = Path.Combine(root.FullName, "tmux"),
+                        ConfigurationFile = "/dev/null"
+                    )
+
+                use! owned = options |> Server.createOwned ct
+                let request = NewSessionRequest(Name = "demo")
+                let! _ = owned.Value.CreateSessionAsync(request, ct)
+                let! connected = options |> Server.connect ct
+
+                match connected |> Server.tryFindCapability "control-mode" with
+                | Some control ->
+                    let state = control.State
+                    printfn "Control mode %A, since tmux %O" state control.Since
+                | None -> ()
+            finally
+                root.Delete true
+        }
+    // endfsharp-snippet
+
     let readOwnedPaneCommandsAsync (cancellationToken: CancellationToken) =
         task {
             let options =

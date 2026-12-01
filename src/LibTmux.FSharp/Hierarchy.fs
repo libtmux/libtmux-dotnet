@@ -15,6 +15,11 @@ module Server =
     let connect (cancellationToken: CancellationToken) (options: ServerConnectionOptions) =
         LibTmux.Server.ConnectAsync(options, cancellationToken)
 
+    let tryFindCapability id (server: LibTmux.Server) =
+        match server.Capabilities.TryGetValue id with
+        | true, capability -> Some capability
+        | false, _ -> None
+
     let sessions (server: LibTmux.Server) =
         Query<LibTmux.Session>.Create(server, QueryTarget.Session, None, None)
 
