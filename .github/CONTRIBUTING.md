@@ -61,6 +61,15 @@ You also need a real `tmux`, version 3.3a or newer. The suite drives one
 rather than mocking it, because this library's job is being right about tmux
 and only tmux can say whether it is.
 
+To install local tmux matrix releases (`3.0a` through `3.8`, `preview`, or git
+refs) on Linux or macOS using the same `mise` toolchain workflow, use
+[libtmux/mise-tmux](https://github.com/libtmux/mise-tmux) (`v0.1.0`), for
+example:
+
+```console
+$ mise use vfox:libtmux/mise-tmux@3.8
+```
+
 Name that tmux explicitly when the machine has more than one:
 
 ```console
@@ -96,27 +105,27 @@ $ export TMUX_WORKSPACE_PYTHON="$PWD/artifacts/workspace-python/bin/python"
 
 ## Native tmux in CI
 
-The `dotnet-tmux` and benchmark workflows build the tmux versions their plan
-names with the shared
-[build-tmux action](https://github.com/libtmux/.github/tree/main/actions/build-tmux),
+The `dotnet-tmux` and benchmark workflows install the tmux versions their plan
+names with [libtmux/setup-tmux](https://github.com/libtmux/setup-tmux),
 and install packages with the shared
 [apt-get action](https://github.com/libtmux/.github/tree/main/actions/apt-get).
 Both are pinned to a full commit, which `verify_workflows.py` enforces, and a
 workflow never calls `apt-get` directly.
 
-A release the action pins is built from its official archive and checked
-against the SHA256 the action records. `master` and any other tag, branch or
-commit resolve once to a commit and build from that exact commit. Only the
-installed prefix is cached, under a key that names the source, the runner image,
-the toolchain and the build recipe. The action validates a restored build
-before using it and rebuilds one it rejects; its README has the details.
-Never add a broad restore-key fallback for native binaries.
+A release the action pins installs from verified prebuilt binaries where
+available, falling back to its official source archive checked against the
+SHA-256 the action records. `master` and any other tag, branch or commit resolve
+once to a commit and build from that exact commit. Only the installed prefix is
+cached, keyed by source and OS ABI for source builds. The action validates a
+restored install before using it and reinstalls one it rejects; its README has
+the details. Never add a broad restore-key fallback for native binaries.
 
-`add-to-path: 'true'` puts the build's `bin` directory on `PATH` for the later
-steps of the job. Some tests run tmux from inside tmux, the way a user's
+`add-to-path` defaults to `true`, putting the install's `bin` directory on
+`PATH` for the later steps of the job; side-by-side steps pass
+`add-to-path: false`. Some tests run tmux from inside tmux, the way a user's
 configuration does, which finds it by name, so the build under test has to be
 the one on `PATH`. Adding a version to `eng/tmux/versions.json` needs that
-release in the action's `tmux-releases.json` first.
+release in `libtmux/setup-tmux`'s `releases.json` first.
 
 ## Own your tmux socket root
 
@@ -851,9 +860,10 @@ transition proof. The older cohort memberships remain fixed.
 `run_matrix.py` runs one lane per supported version and framework, and needs a
 tmux build for each version at `<root>/<version>/bin/tmux`, plus 3.7 for the
 transition proof. `--tmux-root` names that directory, and each lane's commit is
-the one its release tag names. Build each version with the shared
-[build-tmux action](https://github.com/libtmux/.github/tree/main/actions/build-tmux)'s
-`build_tmux.py` and `--prefix`, or with any build that reports its own version.
+the one its release tag names. Install each version with
+[libtmux/mise-tmux](https://github.com/libtmux/mise-tmux) (`v0.1.0`) or
+[libtmux/setup-tmux](https://github.com/libtmux/setup-tmux), or with any build
+that reports its own version.
 
 To record against a clean committed source tree, select a new evidence
 directory -- the next unused number under `docs/parity/evidence/`:

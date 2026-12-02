@@ -239,12 +239,12 @@ jobs:
       # is proven here runs tmux from inside tmux, the way a user's
       # configuration does, which finds it by name: the image has no other,
       # and reaching a different version would prove nothing about this lane.
-      - name: Build tmux ${{ matrix.tmux }}
+      - name: Setup tmux ${{ matrix.tmux }}
         id: tmux
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: ${{ matrix.tmux }}
-          add-to-path: 'true'
+          version: ${{ matrix.tmux }}
+          add-to-path: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -385,18 +385,19 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - name: Build tmux 3.3a
+      - name: Setup tmux 3.3a
         id: floor
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: '3.3a'
-          add-to-path: 'true'
+          version: '3.3a'
+          add-to-path: true
 
-      - name: Build tmux ${{ matrix.rejected-version }}
+      - name: Setup tmux ${{ matrix.rejected-version }}
         id: rejected
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: ${{ matrix.rejected-version }}
+          version: ${{ matrix.rejected-version }}
+          add-to-path: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -465,12 +466,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Build tmux 3.7
+      - name: Setup tmux 3.7
         id: tmux
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: '3.7'
-          add-to-path: 'true'
+          version: '3.7'
+          add-to-path: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -534,12 +535,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Build tmux master
+      - name: Setup tmux master
         id: tmux
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: master
-          add-to-path: 'true'
+          version: master
+          add-to-path: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

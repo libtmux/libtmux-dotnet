@@ -26,10 +26,12 @@ TARGET_FRAMEWORKS = {"net8.0", "net10.0"}
 
 TMATE_ACTION = "mxschmitt/action-tmate"
 
-# The shared actions every workflow takes apt-get and tmux builds from. A tag
+# The shared actions every workflow takes apt-get and tmux installs from. A tag
 # or branch can move under a job, so each is pinned to a full commit.
-SHARED_ACTIONS = "libtmux/.github/actions/"
-PINNED_SHARED_ACTION = re.compile(r"libtmux/\.github/actions/[a-z-]+@[0-9a-f]{40}")
+SHARED_ACTIONS = ("libtmux/.github/actions/", "libtmux/setup-tmux@")
+PINNED_SHARED_ACTION = re.compile(
+    r"(?:libtmux/\.github/actions/[a-z-]+|libtmux/setup-tmux)@[0-9a-f]{40}"
+)
 
 # apt or apt-get as a command: first on a line, after a shell separator, or
 # after sudo. A word like "the apt tmux" in an echo does not match.
