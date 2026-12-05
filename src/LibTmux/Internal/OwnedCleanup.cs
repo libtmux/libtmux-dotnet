@@ -51,19 +51,11 @@ internal sealed class OwnedCleanup(Func<CancellationToken, Task> cleanup) : IAsy
             return await dispatch().ConfigureAwait(false);
         }
         catch (OperationCanceledException error)
+            when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            bool callerCanceled = cancellationToken.IsCancellationRequested;
-            if (callerCanceled && error.CancellationToken != cancellationToken)
-            {
-                throw TmuxOperationCanceledException.WithCallerToken(error, cancellationToken);
-            }
-            if (!callerCanceled && deadline.IsCancellationRequested)
-            {
-                throw new TmuxTransportException(
-                    $"Creation command '{command}' did not return a receipt before its acquisition deadline. The remote outcome is unknown; inspect the endpoint before retrying.",
-                    [command], TmuxDispatchState.Unknown, error);
-            }
-            throw;
+            throw new TmuxTransportException(
+                $"Creation command '{command}' did not return a receipt before its acquisition deadline. The remote outcome is unknown; inspect the endpoint before retrying.",
+                [command], TmuxDispatchState.Unknown, error);
         }
     }
 

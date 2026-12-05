@@ -342,7 +342,7 @@ public sealed partial class Session
                 () => OwnedCleanup.DispatchCreationAsync(() => dispatcher.ExecuteAsync(
                     [.. BuildNewWindowArguments(options, _id.ToString(),
                         captureReceipt ? TmuxCreationReceipt.Format : "#{window_id}")],
-                    dispatch.Token), "new-window", acquisition.Token, cancellationToken),
+                    dispatch.Token, cancellationToken), "new-window", acquisition.Token, cancellationToken),
                 value =>
                 {
                     bool hasIdentity = captureReceipt ? TmuxCreationReceipt.TryParse(value, out _)
