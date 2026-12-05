@@ -33,6 +33,7 @@ being made:
   `scripts/run_checks.py`: format, lint, types and tests.
 - For building, testing, the gates, pull requests, and releases, follow
   [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md).
+- Design, planning, and pull request review decisions: [REVIEW.md](REVIEW.md).
 - To report a vulnerability, open a private
   [GitHub security advisory](https://github.com/libtmux/libtmux-dotnet/security/advisories/new).
 
