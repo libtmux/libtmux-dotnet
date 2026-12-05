@@ -345,18 +345,79 @@ public sealed class LifecycleOwnershipTests
         Assert.False(await fixture.Server.HasSessionAsync("scoped", cancellationToken: Token));
     }
 
+    [UnixFact]
+    public async Task Canceling_window_creation_reaps_before_a_receipt()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        Session keeper = await fixture.Server.CreateSessionAsync(new() { Name = "keeper" }, Token);
+        WindowId existingWindow = Assert.Single(await keeper.GetWindowsAsync(Token)).Id;
+        string wrapper = Path.Combine(fixture.Root, "hold-window");
+        string clientPath = Path.Combine(fixture.Root, "client-pid");
+        await File.WriteAllTextAsync(wrapper, """
+            #!/bin/sh
+            for argument do
+                if [ "$argument" = new-window ]; then
+                    printf '%s\n' "$$" > "$LIBTMUX_WINDOW_TEST_PID"
+                    exec "$LIBTMUX_WINDOW_TEST_TMUX" -S "$LIBTMUX_WINDOW_TEST_SOCKET" \
+                        wait-for -S window-create-ready ';' wait-for window-create-blocked
+                fi
+            done
+            exec "$LIBTMUX_WINDOW_TEST_TMUX" "$@"
+            """, Token);
+        File.SetUnixFileMode(wrapper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Server wrapped = Server.Open(fixture.Options with
+        {
+            TmuxBinaryPath = wrapper,
+            ChildEnvironment = new Dictionary<string, string?>
+            {
+                ["LIBTMUX_WINDOW_TEST_PID"] = clientPath,
+                ["LIBTMUX_WINDOW_TEST_SOCKET"] = fixture.Options.SocketPath,
+                ["LIBTMUX_WINDOW_TEST_TMUX"] = fixture.Options.TmuxBinaryPath,
+            },
+        });
+        Session session = await wrapped.GetSessionAsync(keeper.Id, Token);
+        using var cancellation = new CancellationTokenSource();
+        Task<WindowCreationResult> creation = session.CreateWindowWithReceiptAsync(
+            new() { Name = "blocked" }, cancellation.Token);
+        try
+        {
+            await RunAsync(fixture.Server, ["wait-for", "window-create-ready"]);
+            using Process client = Process.GetProcessById(
+                int.Parse(await File.ReadAllTextAsync(clientPath, Token), System.Globalization.CultureInfo.InvariantCulture));
+            Assert.False(client.HasExited);
+
+            await cancellation.CancelAsync();
+            TmuxOperationCanceledException error = await Assert.ThrowsAsync<TmuxOperationCanceledException>(
+                () => creation.WaitAsync(TimeSpan.FromSeconds(1), Token));
+            Assert.True(creation.IsCanceled);
+            Assert.Equal(cancellation.Token, error.CancellationToken);
+            Assert.Equal(client.Id, error.ClientProcessId);
+            Assert.True(error.CommandMayHaveExecuted);
+            Assert.True(client.HasExited);
+            Assert.Empty(OwnedScope.CleanupOwners(error));
+            Assert.Equal(existingWindow, Assert.Single(await keeper.GetWindowsAsync(Token)).Id);
+        }
+        finally
+        {
+            await RunAsync(fixture.Server, ["wait-for", "-S", "window-create-blocked"]);
+            await Record.ExceptionAsync(() => creation.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None));
+        }
+    }
+
     [Theory(Skip = "Requires a Unix process environment.", SkipType = typeof(UnixTestEnvironment), SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
     [InlineData("session", false, false)]
     [InlineData("window", false, false)]
     [InlineData("pane", false, false)]
     [InlineData("session", true, false)]
     [InlineData("window", true, false)]
+    [InlineData("window-receipt", true, false)]
     [InlineData("pane", true, false)]
     [InlineData("session", false, true)]
     [InlineData("window", false, true)]
     [InlineData("pane", false, true)]
     [InlineData("session", true, true)]
     [InlineData("window", true, true)]
+    [InlineData("window-receipt", true, true)]
     [InlineData("pane", true, true)]
     public async Task Known_creation_rolls_back_readback_failure_and_cancellation(string kind, bool cancel, bool cleanupFails)
     {
@@ -364,15 +425,16 @@ public sealed class LifecycleOwnershipTests
         bool created = false;
         var readbackFailure = new IOException("Injected readback failure.");
         using CancellationTokenSource cancellation = new();
-        string create = kind switch { "session" => "new-session", "window" => "new-window", _ => "split-window" };
+        string resource = kind == "window-receipt" ? "window" : kind;
+        string create = resource switch { "session" => "new-session", "window" => "new-window", _ => "split-window" };
         await using var fixture = await Fixture.StartAsync(async (invocation, next, token) =>
         {
-            if (armed && created && invocation.Arguments.Contains("kill-" + kind, StringComparer.Ordinal) && cleanupFails)
+            if (armed && created && invocation.Arguments.Contains("kill-" + resource, StringComparer.Ordinal) && cleanupFails)
             {
                 throw new IOException("Injected rollback failure.");
             }
-            if (armed && created && (invocation.Arguments.Contains("list-" + kind + "s", StringComparer.Ordinal)
-                || invocation.Arguments.Any(argument => argument.Contains("#{" + kind + "_id}", StringComparison.Ordinal))))
+            if (armed && created && (invocation.Arguments.Contains("list-" + resource + "s", StringComparer.Ordinal)
+                || invocation.Arguments.Any(argument => argument.Contains("#{" + resource + "_id}", StringComparison.Ordinal))))
             {
                 throw readbackFailure;
             }
@@ -395,6 +457,7 @@ public sealed class LifecycleOwnershipTests
         {
             "session" => fixture.Server.CreateOwnedSessionAsync(new() { Name = "rollback" }, cancellation.Token),
             "window" => session.CreateOwnedWindowAsync(new() { Name = "rollback" }, cancellation.Token),
+            "window-receipt" => session.CreateWindowWithReceiptAsync(new() { Name = "rollback" }, cancellation.Token),
             _ => pane.SplitOwnedAsync(cancellationToken: cancellation.Token),
         };
         Exception? failure = await Record.ExceptionAsync(() => acquisition);
@@ -416,7 +479,7 @@ public sealed class LifecycleOwnershipTests
             Assert.IsType<IOException>(OwnedScope.CleanupFailure(failure));
         }
         armed = false;
-        int count = kind switch
+        int count = resource switch
         {
             "session" => (await fixture.Server.GetSessionsAsync(Token)).Count,
             "window" => (await session.GetWindowsAsync(Token)).Count,

@@ -336,11 +336,13 @@ public sealed partial class Session
         var sequence = new TmuxMutationSequence();
         cancellationToken.ThrowIfCancellationRequested();
         using CancellationTokenSource acquisition = new(OwnedCleanup.Timeout);
+        using CancellationTokenSource dispatch = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, acquisition.Token);
         TmuxCommandResult result = await sequence.MutateAsync(
                 () => OwnedCleanup.DispatchCreationAsync(() => dispatcher.ExecuteAsync(
                     [.. BuildNewWindowArguments(options, _id.ToString(),
                         captureReceipt ? TmuxCreationReceipt.Format : "#{window_id}")],
-                    acquisition.Token), "new-window", acquisition.Token),
+                    dispatch.Token), "new-window", acquisition.Token, cancellationToken),
                 value =>
                 {
                     bool hasIdentity = captureReceipt ? TmuxCreationReceipt.TryParse(value, out _)

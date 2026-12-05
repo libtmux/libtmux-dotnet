@@ -197,14 +197,7 @@ public sealed partial class Server
                     catch (OperationCanceledException failure)
                         when (cancellationToken.IsCancellationRequested && failure.CancellationToken != cancellationToken)
                     {
-                        throw failure is TmuxOperationCanceledException dispatched
-                            ? new TmuxOperationCanceledException(
-                                dispatched.Message,
-                                cancellationToken,
-                                dispatched.CommandMayHaveExecuted,
-                                dispatched.ClientProcessId,
-                                dispatched)
-                            : new OperationCanceledException(failure.Message, failure, cancellationToken);
+                        throw TmuxOperationCanceledException.WithCallerToken(failure, cancellationToken);
                     }
                     catch (Exception failure) when (failure is not OperationCanceledException)
                     {
