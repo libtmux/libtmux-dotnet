@@ -35,4 +35,12 @@ public sealed class TmuxOperationCanceledException : OperationCanceledException
 
     /// <summary>Gets the disposable client process identifier.</summary>
     public int ClientProcessId { get; }
+
+    internal static OperationCanceledException WithCallerToken(
+        OperationCanceledException failure, CancellationToken cancellationToken) =>
+        failure is TmuxOperationCanceledException dispatched
+            ? new TmuxOperationCanceledException(
+                dispatched.Message, cancellationToken, dispatched.CommandMayHaveExecuted,
+                dispatched.ClientProcessId, dispatched)
+            : new OperationCanceledException(failure.Message, failure, cancellationToken);
 }

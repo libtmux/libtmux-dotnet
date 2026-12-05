@@ -118,8 +118,9 @@ internal sealed class TmuxCommandDispatcher
     [UnsupportedOSPlatform("windows")]
     internal Task<TmuxCommandResult> ExecuteAsync(
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken = default) =>
-        ExecuteWithinAsync(arguments, _context?.CommandTimeout, cancellationToken);
+        CancellationToken cancellationToken = default,
+        CancellationToken callerCancellationToken = default) =>
+        ExecuteWithinAsync(arguments, _context?.CommandTimeout, cancellationToken, callerCancellationToken);
 
     /// <summary>Runs a command that waits for another client by design, outside the command timeout.</summary>
     /// <param name="arguments">The command, such as a blocking <c>wait-for</c>.</param>
@@ -135,7 +136,8 @@ internal sealed class TmuxCommandDispatcher
     private async Task<TmuxCommandResult> ExecuteWithinAsync(
         IReadOnlyList<string> arguments,
         TimeSpan? limit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CancellationToken callerCancellationToken = default)
     {
         ValidateArguments(arguments);
         string[] copy = [.. arguments];
@@ -148,8 +150,15 @@ internal sealed class TmuxCommandDispatcher
         {
             result = await _execute(copy, deadline.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException error)
-            when (deadline.Expired && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException error) when (callerCancellationToken.IsCancellationRequested
+            && error.CancellationToken == deadline.Token && error.CancellationToken != callerCancellationToken)
+        {
+            OperationCanceledException canceled = TmuxOperationCanceledException.WithCallerToken(error, callerCancellationToken);
+            TmuxInstrumentation.Fail(activity, started, copy, socket, canceled);
+            throw canceled;
+        }
+        catch (OperationCanceledException error) when (deadline.Expired
+            && !cancellationToken.IsCancellationRequested && !callerCancellationToken.IsCancellationRequested)
         {
             TmuxTransportException expired = Timeout(copy);
             TmuxInstrumentation.Fail(activity, started, copy, socket, expired);

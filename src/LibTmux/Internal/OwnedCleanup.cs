@@ -43,13 +43,15 @@ internal sealed class OwnedCleanup(Func<CancellationToken, Task> cleanup) : IAsy
     }
 
     internal static async Task<TmuxCommandResult> DispatchCreationAsync(
-        Func<Task<TmuxCommandResult>> dispatch, string command, CancellationToken deadline)
+        Func<Task<TmuxCommandResult>> dispatch, string command, CancellationToken deadline,
+        CancellationToken cancellationToken = default)
     {
         try
         {
             return await dispatch().ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (deadline.IsCancellationRequested)
+        catch (OperationCanceledException error)
+            when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             throw new TmuxTransportException(
                 $"Creation command '{command}' did not return a receipt before its acquisition deadline. The remote outcome is unknown; inspect the endpoint before retrying.",
