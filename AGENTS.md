@@ -44,10 +44,11 @@ twice, the file listed above governs.
 
 Express C# and F# contracts with `Nullable` reference types enabled, immutable
 records and discriminated unions, and `PublicApiAnalyzers` / `PublicAPI.json`
-baselines while matching observable `libtmux/central` tmux semantics across
-`net8.0`, `net10.0`, trimming, and NativeAOT. Accept `CancellationToken` on
-asynchronous `Task<T>`, `ValueTask<T>`, and `IAsyncEnumerable<T>` operations,
-and route version-dependent checks through `TmuxCapabilities` rather than raw
+baselines while matching the observable tmux semantics the ports document at
+[libtmux.org](https://libtmux.org) across `net8.0`, `net10.0`, trimming, and
+NativeAOT. Accept `CancellationToken` on asynchronous `Task<T>`,
+`ValueTask<T>`, and `IAsyncEnumerable<T>` operations, and route
+version-dependent checks through `TmuxCapabilities` rather than raw
 `TmuxVersion.Parse` comparisons.
 
 Surface tmux and validation failures through typed `LibTmuxException`
