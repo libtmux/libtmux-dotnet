@@ -69,6 +69,9 @@ public sealed partial class Server
     /// <remarks>
     /// An absent daemon succeeds. The operation waits for the selected daemon
     /// to exit before returning, so the socket can be reused.
+    /// tmux can wait for foreground <c>run-shell</c> jobs before it exits.
+    /// After tmux accepts the stop, a deadline or caller cancellation ends the
+    /// wait while tmux continues shutting down.
     /// </remarks>
     /// <exception cref="StaleServerGenerationException">A replacement daemon took over the socket before the stop command.</exception>
     /// <exception cref="LibTmuxException">The stop failed or did not complete within five seconds.</exception>
