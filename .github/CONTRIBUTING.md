@@ -7,7 +7,8 @@ MCP server. The gates below are what a change has to pass.
 This file is how we work. For how we write — README prose, `CHANGELOG.md`,
 release notes, commit messages, XML documentation, source comments, and error
 messages — follow [WRITING.md](WRITING.md). Read it before changing any of
-them.
+them. For layer ownership, boundaries, and review rules, read
+[`REVIEW.md`](../REVIEW.md).
 
 ## Getting set up
 
@@ -786,15 +787,43 @@ or its own pull request.
 A passing gate is evidence only once it has been shown capable of failing, so
 pair a new test with a deliberate break that proves it bites.
 
+For bug fixes and behavioral changes (against `origin/master`, or
+`<pre_fix_head>` when fixing a defect introduced earlier in the same pull
+request), temporarily restore modified non-test `.cs`/`.fs` files and remove
+newly added production files while keeping `tests/` and `LibTmux.Testing`
+intact:
+
+```console
+$ mapfile -t mod_dn < <( \
+    git diff --name-only -M --diff-filter=MDR origin/master..HEAD \
+      | rg '^(src|eng)/.*\.(cs|fs|fsi)$' \
+      | rg -v '^src/LibTmux\.Testing/|(^|/)tests/|Tests\.cs$' \
+  ) && \
+  mapfile -t add_dn < <( \
+    git diff --name-only -M --diff-filter=A origin/master..HEAD \
+      | rg '^(src|eng)/.*\.(cs|fs|fsi)$' \
+      | rg -v '^src/LibTmux\.Testing/|(^|/)tests/|Tests\.cs$' \
+  ) && \
+  test $(( ${#mod_dn[@]} + ${#add_dn[@]} )) -gt 0 && \
+  { [ "${#mod_dn[@]}" -eq 0 ] || \
+    git restore --source=origin/master --worktree -- "${mod_dn[@]}"; } && \
+  { [ "${#add_dn[@]}" -eq 0 ] || rm -f -- "${add_dn[@]}"; } && \
+  ! mise exec -- dotnet test --solution LibTmux.slnx \
+    --configuration Release && \
+  git restore --source=HEAD --worktree -- "${mod_dn[@]}" "${add_dn[@]}" && \
+  mise exec -- dotnet test --solution LibTmux.slnx \
+    --configuration Release
+```
+
 Commit format is in [WRITING.md](WRITING.md).
 
 ## Review
 
-A reviewer is checking two things beyond correctness: that the change carries
-what the section above requires, and that anything a reader will see follows
-[WRITING.md](WRITING.md). A comment that restates its code, a changelog entry
-that describes effort rather than impact, or a public member without a
-`<summary>` are all review findings, not nits.
+A reviewer checks [`REVIEW.md`](../REVIEW.md) plus two things beyond
+correctness: that the change carries what the section above requires, and that
+anything a reader will see follows [WRITING.md](WRITING.md). A comment that
+restates its code, a changelog entry that describes effort rather than impact,
+or a public member without a `<summary>` are all review findings, not nits.
 
 ## Releases
 
