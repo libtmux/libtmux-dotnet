@@ -19,6 +19,9 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `Server.KillAsync` waits for the selected tmux daemon to exit before the
+  caller can reuse the socket. (#247)
+
 ### Changed
 
 ### Removed
