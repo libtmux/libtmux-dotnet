@@ -7,7 +7,8 @@ MCP server. The gates below are what a change has to pass.
 This file is how we work. For how we write — README prose, `CHANGELOG.md`,
 release notes, commit messages, XML documentation, source comments, and error
 messages — follow [WRITING.md](WRITING.md). Read it before changing any of
-them.
+them. For layer ownership, boundaries, and review rules, read
+[`REVIEW.md`](../REVIEW.md).
 
 ## Getting set up
 
@@ -786,15 +787,53 @@ or its own pull request.
 A passing gate is evidence only once it has been shown capable of failing, so
 pair a new test with a deliberate break that proves it bites.
 
+For bug fixes and behavioral changes (against `origin/master`, or
+`<pre_fix_head>` when fixing a defect introduced earlier in the same pull
+request), temporarily restore modified non-test `.cs`/`.fs` files and remove
+newly added production files while keeping `tests/` and `LibTmux.Testing`
+intact:
+
+```console
+$ : "${BITE_TEST:?set BITE_TEST to the regression test}" && \
+  wt=$(mktemp -d) && \
+  git worktree add --quiet --detach "$wt" HEAD && \
+  ( cd "$wt" && \
+    base=${BITE_BASE:-origin/master} && \
+    git diff --name-only --no-renames "$base" HEAD | \
+    grep -E '^(src|eng)/.*\.(cs|fs|fsi)$' | \
+    grep -Ev '^src/LibTmux\.Testing/|(^|/)tests/|Tests\.cs$' \
+      > bite.files && \
+    git restore --source="$base" --worktree \
+      --pathspec-from-file=bite.files && \
+    { { mise exec -- dotnet test \
+          --solution LibTmux.slnx \
+          --configuration Release; } 2>&1 | \
+      tee bite.log; \
+      grep -E '^ *[Ff]ailed ' bite.log | \
+        grep -F -- "$BITE_TEST"; } ); \
+  bite=$?; \
+  git worktree remove --force "$wt"; \
+  test "$bite" -eq 0
+```
+
+This runs in a disposable `git worktree` at `HEAD`, so the checkout and any
+uncommitted edit stay untouched; commit the change first. Set `BITE_TEST` to
+the test method's name. `BITE_BASE` defaults to `origin/master`; set it to the
+pre-fix commit when the defect was introduced earlier in the same pull request.
+The command succeeds only when the runner reports that test as failed, and it
+prints the failure line. A missing runner, a build error or an import error
+prints no such line, so it is not a bite. Check that the printed failure is the
+assertion that describes the defect.
+
 Commit format is in [WRITING.md](WRITING.md).
 
 ## Review
 
-A reviewer is checking two things beyond correctness: that the change carries
-what the section above requires, and that anything a reader will see follows
-[WRITING.md](WRITING.md). A comment that restates its code, a changelog entry
-that describes effort rather than impact, or a public member without a
-`<summary>` are all review findings, not nits.
+A reviewer checks [`REVIEW.md`](../REVIEW.md) plus two things beyond
+correctness: that the change carries what the section above requires, and that
+anything a reader will see follows [WRITING.md](WRITING.md). A comment that
+restates its code, a changelog entry that describes effort rather than impact,
+or a public member without a `<summary>` are all review findings, not nits.
 
 ## Releases
 

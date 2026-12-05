@@ -33,25 +33,26 @@ being made:
   `scripts/run_checks.py`: format, lint, types and tests.
 - For building, testing, the gates, pull requests, and releases, follow
   [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md).
+- Design, planning, and pull request review decisions: [REVIEW.md](REVIEW.md).
 - To report a vulnerability, open a private
   [GitHub security advisory](https://github.com/libtmux/libtmux-dotnet/security/advisories/new).
 
 Each is the single home for its subject. Where a rule appears to be stated
 twice, the file listed above governs.
 
-## Python typing
+## .NET typing and error handling
 
-Give callers the most precise signature that covers supported behavior. Use
-`object` for a parameter only when every value is valid or when the function
-accepts unknown input for validation. Narrow unknown values before using them.
-Reserve `Any` for an inherently dynamic interface where Python cannot express
-the input contract. Explain the reason there and keep unchecked values out of
-the rest of the API.
+Express C# and F# contracts with `Nullable` reference types enabled, immutable
+records and discriminated unions, and `PublicApiAnalyzers` / `PublicAPI.json`
+baselines while matching the observable tmux semantics the ports document at
+[libtmux.org](https://libtmux.org) across `net8.0`, `net10.0`, trimming, and
+NativeAOT. Accept `CancellationToken` on asynchronous `Task<T>`,
+`ValueTask<T>`, and `IAsyncEnumerable<T>` operations, and route
+version-dependent checks through `TmuxCapabilities` rather than raw
+`TmuxVersion.Parse` comparisons.
 
-Before weakening a type, inspect real callers and try a precise alternative.
-A union can describe known alternatives, a protocol can name the operations a
-caller must provide, and a type parameter can preserve the relationship between
-an input and its result. Try both a supported call and a plausible misuse with
-ty. Check what downstream callers infer, whether the error is understandable,
-and whether existing valid calls still work. Never widen a type, cast a value,
-or suppress a diagnostic solely to make the checker pass.
+Surface tmux and validation failures through typed `LibTmuxException`
+subclasses with complete, actionable messages. Do not swallow exceptions in
+empty `catch` blocks, widen typed contracts to `object`, mask unverified nulls
+with `!`, or add `#pragma warning disable` or `[SuppressMessage]` to silence
+`TreatWarningsAsErrors`, `CS1591`, Roslyn analyzer, or AOT/trimming diagnostics.
