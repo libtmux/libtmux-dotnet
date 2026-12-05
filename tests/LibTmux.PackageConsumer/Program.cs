@@ -148,10 +148,13 @@ internal static class Program
     [UnsupportedOSPlatform("windows")]
     private static async Task<int> RunTmuxAsync()
     {
+        string tmux = Environment.GetEnvironmentVariable("LIBTMUX_TMUX") ?? "tmux";
+        await ExerciseLifecycleAsync(tmux);
+
         TmuxTestFactory factory = new();
         TmuxTestOptions options = new(new ServerConnectionOptions
         {
-            TmuxBinaryPath = Environment.GetEnvironmentVariable("LIBTMUX_TMUX") ?? "tmux",
+            TmuxBinaryPath = tmux,
             SocketName = $"libtmux-pkg-{Guid.NewGuid():N}"[..24],
             ConfigurationFile = "/dev/null",
         });
@@ -313,6 +316,124 @@ internal static class Program
         }
         Console.WriteLine("query-graph-offline True");
         return 0;
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static async Task ExerciseLifecycleAsync(string tmux)
+    {
+        string directory = Directory.CreateTempSubdirectory("pkg-life-").FullName;
+        string socket = Path.Combine(directory, "s");
+        ServerConnectionOptions options = new()
+        {
+            SocketPath = socket,
+            TmuxBinaryPath = tmux,
+            ConfigurationFile = "/dev/null",
+            CommandTimeout = TimeSpan.FromSeconds(3),
+        };
+        Server endpoint = Server.Open(options);
+        bool serverStopped;
+        try
+        {
+            await using FoundOrCreated<Server> owner = await endpoint.FindOrCreateAsync();
+            Server server = owner.Value;
+            FoundOrCreated<Server> borrowed = await endpoint.FindOrCreateAsync();
+            await borrowed.DisposeAsync();
+            if (!owner.Created || borrowed.Created || borrowed.Value.Generation != server.Generation)
+            {
+                throw new InvalidOperationException("Packed server find-or-create lost ownership or generation.");
+            }
+
+            ServerDiscoveryResult discovery = await Server.DiscoverAsync(new()
+            {
+                Roots = [directory],
+                IncludeConfiguredRoots = false,
+                Connection = options,
+                ProbeTimeout = TimeSpan.FromSeconds(1),
+            });
+            DiscoveredServer discovered = AssertSingle(discovery.Servers, "lifecycle server");
+            if (Path.GetFileName(discovered.SocketPath) != Path.GetFileName(socket)
+                || discovered.Server.Generation != server.Generation)
+            {
+                throw new InvalidOperationException("Packed discovery lost the daemon's socket or generation.");
+            }
+
+            string wrapper = Path.Combine(directory, "tmux-receipt-fault");
+            string hold = Path.Combine(directory, "hold-rollback");
+            await File.WriteAllTextAsync(hold, string.Empty);
+            // Forward tmux's real receipt before reporting the creation failure.
+            await File.WriteAllTextAsync(wrapper, """
+                #!/bin/sh
+                for argument do
+                    case "$argument" in
+                        new-session)
+                            "$LIBTMUX_PACKED_TMUX" "$@" || exit "$?"
+                            printf '%s\n' 'packed receipt failure' >&2
+                            exit 1 ;;
+                        kill-session)
+                            if [ -f "$LIBTMUX_PACKED_HOLD" ]; then
+                                printf '%s\n' 'packed rollback failure' >&2
+                                exit 1
+                            fi ;;
+                    esac
+                done
+                exec "$LIBTMUX_PACKED_TMUX" "$@"
+                """);
+            File.SetUnixFileMode(wrapper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            Server faulted = Server.Open(options with
+            {
+                TmuxBinaryPath = wrapper,
+                ChildEnvironment = new Dictionary<string, string?>
+                {
+                    ["LIBTMUX_PACKED_TMUX"] = tmux,
+                    ["LIBTMUX_PACKED_HOLD"] = hold,
+                },
+            });
+
+            const string name = "packed-lifecycle";
+            NewSessionRequest request = new() { Command = "exec /bin/cat" };
+            IAsyncDisposable retry;
+            try
+            {
+                _ = await faulted.FindOrCreateSessionAsync(name, request);
+                throw new InvalidOperationException("Packed session creation accepted a failed command.");
+            }
+            catch (LibTmuxException failure) when (
+                failure.InnerException is TmuxCommandException creation
+                && creation.Result.StandardErrorLines.Contains("packed receipt failure"))
+            {
+                if (OwnedScope.CleanupFailure(failure) is not TmuxCommandException cleanup
+                    || !cleanup.Result.StandardErrorLines.Contains("packed rollback failure"))
+                {
+                    throw new InvalidOperationException("Packed acquisition lost its rollback failure.", failure);
+                }
+                retry = AssertSingle(OwnedScope.CleanupOwners(failure), "receipt owner");
+            }
+
+            Session failed = AssertSingle(await server.GetSessionsAsync(), "failed session");
+            await failed.RenameAsync("packed-lifecycle-renamed");
+            await using FoundOrCreated<Session> replacement = await server.FindOrCreateSessionAsync(name, request);
+            File.Delete(hold);
+            await retry.DisposeAsync();
+            if (!replacement.Created || await server.FindSessionAsync(failed.Id) is not null
+                || (await server.FindSessionAsync(replacement.Value.Id))?.Name != name)
+            {
+                throw new InvalidOperationException("Packed receipt cleanup lost the created identity or removed its replacement.");
+            }
+        }
+        finally
+        {
+            serverStopped = await endpoint.InspectAsync() is null;
+            if (serverStopped)
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        if (!serverStopped)
+        {
+            throw new InvalidOperationException("The packed lifecycle test left its private server running.");
+        }
+
+        Console.WriteLine("lifecycle-receipt-recovery True");
     }
 
     [UnsupportedOSPlatform("windows")]

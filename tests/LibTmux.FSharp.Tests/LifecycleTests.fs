@@ -111,7 +111,7 @@ module LifecycleTests =
         let binary =
             match Environment.GetEnvironmentVariable "LIBTMUX_TMUX" with
             | null
-            | "" -> "/usr/local/bin/tmux"
+            | "" -> "tmux"
             | value -> value
 
         IO.File.WriteAllText(
