@@ -200,7 +200,7 @@ public sealed class OwnedServerAdoptionTests
         try
         {
             // Same ID, earlier start: the process recorded has gone and this one took its ID.
-            Task waiting = OwnedServerScope.WaitForExitAsync(
+            Task waiting = Server.WaitForDaemonExitAsync(
                 (stranger.Id, stranger.StartTime.AddSeconds(-1)),
                 token);
 
