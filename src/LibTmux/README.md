@@ -35,12 +35,6 @@ A typed, async-first [tmux](https://github.com/tmux/tmux) client for .NET:
 It suits tools that drive a terminal program, test suites that need a real tmux,
 and agents that share a terminal.
 
-Add it to your project:
-
-```console
-$ dotnet add package LibTmux
-```
-
 **Contents** — [Quick start](#quick-start) ·
 [Find things](#find-sessions-windows-and-panes) ·
 [Run a command](#run-a-command-and-read-what-it-printed) ·
@@ -52,51 +46,75 @@ $ dotnet add package LibTmux
 
 ## Quick start
 
-Start a tmux server of your own, make a session, a window, and a pane, and type
-into the pane:
+With tmux 3.3a or newer on `PATH`, create a console project in an empty directory.
 
-<!-- snippet: ConnectAndBuild usings: LibTmux -->
+```console
+$ dotnet new console --output demo && cd demo
+```
+
+```console
+$ dotnet add package LibTmux
+```
+
+Replace `Program.cs` with this program. It creates a session and window on a
+private server and types into the pane.
+
+<!-- snippet: ConnectAndBuild usings: System, System.IO, System.Threading, LibTmux -->
 ```csharp
+using System;
+using System.IO;
+using System.Threading;
 using LibTmux;
 
-// A tmux server of its own on the socket "quickstart". Disposing the
-// scope stops it, so nothing is left running.
-await using OwnedServerScope owned = await Server.CreateOwnedAsync(
-    new ServerConnectionOptions { SocketName = "quickstart" });
-Server server = owned.Value;
-Session session = await server.CreateSessionAsync(
-    new NewSessionRequest { Name = "build" });
-Window window = await session.CreateWindowAsync(
-    new NewWindowRequest { Name = "tests" });
-Pane pane = (await window.GetPanesAsync())[0];
+if (OperatingSystem.IsWindows())
+{
+    throw new PlatformNotSupportedException("This example requires tmux.");
+}
 
-await pane.SendTextAsync("dotnet test");
-Console.WriteLine($"{session.Name}:{window.Name}");
+using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(30));
+CancellationToken ct = deadline.Token;
+DirectoryInfo root = Directory.CreateTempSubdirectory();
+try
+{
+    ServerConnectionOptions options = new()
+    {
+        SocketPath = Path.Combine(root.FullName, "tmux"),
+        ConfigurationFile = "/dev/null",
+    };
+    await using OwnedServerScope owned =
+        await Server.CreateOwnedAsync(options, ct);
+    Server server = owned.Value;
+    Session session = await server.CreateSessionAsync(
+        new NewSessionRequest { Name = "build" }, ct);
+    Window window = await session.CreateWindowAsync(
+        new NewWindowRequest { Name = "tests" }, ct);
+    Pane pane = (await window.GetPanesAsync(ct))[0];
+
+    await pane.SendTextAsync("dotnet test", cancellationToken: ct);
+    Console.WriteLine($"{session.Name}:{window.Name}");
+}
+finally
+{
+    root.Delete(recursive: true);
+}
 ```
 <!-- endsnippet -->
 
-Make a console project, then paste the program into `Program.cs`:
-
-```console
-$ dotnet new console --output demo && \
-    cd demo && \
-    dotnet add package LibTmux
-```
-
-Run it with tmux 3.3a or newer on `PATH`:
+Run it from `demo`.
 
 ```console
 $ dotnet run
 ```
 
-It prints `build:tests`. [`Server.CreateOwnedAsync`][api-server-createownedasync]
-starts the server on its own socket and stops it when the scope is disposed;
-[`Server.ConnectAsync`][api-server-connectasync] attaches to one that is already
-running and never starts one.
+It prints `build:tests`. The scope stops its private server before the temporary
+directory is removed. To use an existing server, [create a temporary session on
+it](https://github.com/libtmux/libtmux-dotnet/blob/master/docs/modes/one-shot.md#create-a-temporary-session-on-a-running-server).
 
 Every call that reaches tmux is asynchronous and takes a `CancellationToken`.
-The `csharp run` blocks below continue from this program: `server`, `session`,
-`window`, and `pane` are its variables, and `ct` is a `CancellationToken`.
+
+Some examples use this program's `server`, `session`, `window`, `pane`, or `ct`.
+For those blocks, add missing `using` directives at the top of `Program.cs`.
+Paste their statements after `Console.WriteLine` inside the `try` block.
 
 ## Find sessions, windows, and panes
 

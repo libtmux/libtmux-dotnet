@@ -50,34 +50,43 @@ the wait.
 ```csharp
 using LibTmux;
 
-string? testTmux = Environment.GetEnvironmentVariable("LIBTMUX_TEST_TMUX");
-string? binary = !string.IsNullOrWhiteSpace(testTmux)
-    ? testTmux
-    : Environment.GetEnvironmentVariable("LIBTMUX_TMUX");
-await using OwnedServerScope owned = await Server.CreateOwnedAsync(
-    new ServerConnectionOptions
-    {
-        SocketName = "text-wait",
-        TmuxBinaryPath = string.IsNullOrWhiteSpace(binary) ? "tmux" : binary,
-    });
-Session session = await owned.Value.CreateSessionAsync(
-    new NewSessionRequest { Name = "text-wait", Command = "exec /bin/sh" });
-Window window = (await session.GetWindowsAsync()).Single();
-Pane pane = (await window.GetPanesAsync()).Single();
-
-Task<PaneWaitResult> waiting = pane.WaitForTextAsync(
-    PaneWaitRequest.FromTextPatterns(["observer-ready"], simpleMatch: true)
-        with
-    { Timeout = TimeSpan.FromSeconds(5) });
-await pane.SendTextAsync("printf 'observer-%s\\n' ready");
-PaneWaitResult result = await waiting;
-if (result.Outcome is not (PaneWaitOutcome.Matched
-    or PaneWaitOutcome.PresentAtEntry))
+DirectoryInfo root = Directory.CreateTempSubdirectory();
+try
 {
-    throw new InvalidOperationException($"Pane text wait ended: {result.Outcome}");
-}
+    string? testTmux = Environment.GetEnvironmentVariable("LIBTMUX_TEST_TMUX");
+    string? binary = !string.IsNullOrWhiteSpace(testTmux)
+        ? testTmux
+        : Environment.GetEnvironmentVariable("LIBTMUX_TMUX");
+    await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+        new ServerConnectionOptions
+        {
+            SocketPath = Path.Combine(root.FullName, "tmux"),
+            ConfigurationFile = "/dev/null",
+            TmuxBinaryPath = string.IsNullOrWhiteSpace(binary) ? "tmux" : binary,
+        });
+    Session session = await owned.Value.CreateSessionAsync(
+        new NewSessionRequest { Name = "text-wait", Command = "exec /bin/sh" });
+    Window window = (await session.GetWindowsAsync()).Single();
+    Pane pane = (await window.GetPanesAsync()).Single();
 
-Console.WriteLine($"{result.Outcome}: {string.Join(' ', result.Tail)}");
+    Task<PaneWaitResult> waiting = pane.WaitForTextAsync(
+        PaneWaitRequest.FromTextPatterns(["observer-ready"], simpleMatch: true)
+            with
+        { Timeout = TimeSpan.FromSeconds(5) });
+    await pane.SendTextAsync("printf 'observer-%s\\n' ready");
+    PaneWaitResult result = await waiting;
+    if (result.Outcome is not (PaneWaitOutcome.Matched
+        or PaneWaitOutcome.PresentAtEntry))
+    {
+        throw new InvalidOperationException($"Pane text wait ended: {result.Outcome}");
+    }
+
+    Console.WriteLine($"{result.Outcome}: {string.Join(' ', result.Tail)}");
+}
+finally
+{
+    root.Delete(recursive: true);
+}
 ```
 <!-- endsnippet -->
 
