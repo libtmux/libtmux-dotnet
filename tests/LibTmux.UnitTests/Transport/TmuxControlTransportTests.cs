@@ -126,8 +126,10 @@ public sealed class TmuxControlTransportTests
         Assert.Equal(starts ? 0 : 2, processed.Count);
     }
 
-    [Fact]
-    public async Task A_command_after_one_that_ended_the_clients_session_does_not_meet_the_ending_client()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_command_after_one_that_ended_the_clients_session_does_not_meet_the_ending_client(bool guardedStop)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         var started = new List<ScriptedClient>();
@@ -137,7 +139,7 @@ public sealed class TmuxControlTransportTests
             {
                 // tmux has marked the client for exit by the time the kill answers,
                 // but the client has not yet seen it.
-                if (request.LogicalArguments[0] == "kill-session")
+                if (request.LogicalArguments[0] is "kill-session" or "if-shell")
                 {
                     started[0].Dying = true;
                 }
@@ -153,7 +155,16 @@ public sealed class TmuxControlTransportTests
             });
 
         _ = await transport.ExecuteAsync(TmuxCommandRequest.Single(["rename-window", "-t", "@1", "first"]), token);
-        _ = await transport.ExecuteAsync(TmuxCommandRequest.Single(["kill-session", "-t", "$1"]), token);
+        if (guardedStop)
+        {
+            var guard = new TmuxGenerationGuard(transport.ExecuteAsync, () => "libtmux_stop");
+            _ = await guard.ExecuteStopAsync(new ServerGeneration(1, 2), TmuxVersion.Parse("3.8"), token);
+        }
+        else
+        {
+            _ = await transport.ExecuteAsync(TmuxCommandRequest.Single(["kill-session", "-t", "$1"]), token);
+        }
+
         TmuxCommandResult after = await transport.ExecuteAsync(
             TmuxCommandRequest.Single(["rename-window", "-t", "@1", "second"]),
             token);

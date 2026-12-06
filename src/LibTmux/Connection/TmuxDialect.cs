@@ -164,6 +164,26 @@ internal sealed class TmuxDialect : MultiplexerDialect
             (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token),
             cancellationToken);
 
+    internal Task<TmuxCommandResult> ExecuteGuardedStopAsync(
+        ServerGeneration expected,
+        TmuxVersion? observedVersion,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<IReadOnlyList<string>> commands = [["kill-server"]];
+        if (observedVersion is not TmuxVersion version)
+        {
+            // Stand-in transports without an identity probe keep their existing guard.
+            return RunGuardedAsync(
+                commands,
+                (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, reportGeneration: false),
+                cancellationToken);
+        }
+
+        Require(version, "the connected daemon");
+        TmuxFeatureGuard.Check(version, commands);
+        return _generationGuard.ExecuteStopAsync(expected, version, cancellationToken);
+    }
+
     [UnsupportedOSPlatform("windows")]
     internal Task<TmuxCommandResult> ExecuteAttachmentAsync(
         ServerGeneration expected,

@@ -67,15 +67,15 @@ public sealed partial class Server
     /// <summary>Stops the tmux server.</summary>
     /// <param name="cancellationToken">Cancels the command or the wait for exit.</param>
     /// <remarks>
-    /// An absent daemon succeeds. The operation waits for the selected daemon
-    /// to exit before returning, so the socket can be reused.
+    /// An absent daemon succeeds. The operation selects the daemon listening
+    /// when the stop begins and waits for it to exit before the socket can be reused.
     /// tmux can wait for foreground <c>run-shell</c> jobs before it exits.
     /// After tmux accepts the stop, a deadline or caller cancellation ends the
     /// wait while tmux continues shutting down.
     /// If tmux is already shutting down and cannot report its generation,
     /// the stop probe fails.
     /// </remarks>
-    /// <exception cref="StaleServerGenerationException">A replacement daemon took over the socket before the stop command.</exception>
+    /// <exception cref="StaleServerGenerationException">A replacement took over the socket after the stop selected a daemon.</exception>
     /// <exception cref="LibTmuxException">The stop failed or did not complete within five seconds.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task KillAsync(CancellationToken cancellationToken = default)
@@ -84,14 +84,14 @@ public sealed partial class Server
         using var deadline = new TmuxCommandDispatcher.Deadline(StopTimeout, cancellationToken, ConnectionOptions.Clock);
         try
         {
-            ServerGeneration? generation = await ReadStopGenerationAsync(deadline.Token).ConfigureAwait(false);
+            var identity = await ReadStopIdentityAsync(deadline.Token).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
-            if (generation is not ServerGeneration selected)
+            if (identity is not { } selected)
             {
                 return;
             }
 
-            var process = IdentifyDaemonProcess(selected.ProcessId);
+            var process = IdentifyDaemonProcess(selected.Generation.ProcessId);
             await SendKillAsync(deadline.Token, selected).ConfigureAwait(false);
             if (process is { } daemon)
             {
@@ -471,12 +471,15 @@ public sealed partial class Server
     }
 
     [UnsupportedOSPlatform("windows")]
-    private async Task<ServerGeneration?> ReadStopGenerationAsync(CancellationToken cancellationToken)
+    private async Task<(ServerGeneration Generation, TmuxVersion? Version)?> ReadStopIdentityAsync(
+        CancellationToken cancellationToken)
     {
         TmuxConnection connection = Connection ?? throw new InvalidOperationException("The server handle has no connection.");
         if (await connection.ReadIdentityAsync(cancellationToken).ConfigureAwait(false) is { } identity)
         {
-            return identity.Generation;
+            return identity.Generation is ServerGeneration generation
+                ? (generation, identity.Version)
+                : null;
         }
 
         TmuxCommandResult result = await connection.ServerDispatcher
@@ -489,7 +492,7 @@ public sealed partial class Server
 
         TmuxCommandFailure.ThrowIfFailed(result, "server stop probe");
         return result.StandardOutputLines is [string line]
-            ? ServerGeneration.Parse(line)
+            ? (ServerGeneration.Parse(line), null)
             : throw new TmuxProtocolException("tmux did not report exactly one server generation.", TmuxDispatchState.Dispatched);
     }
 
@@ -498,9 +501,14 @@ public sealed partial class Server
             line.Contains("server exited unexpectedly", StringComparison.Ordinal));
 
     [UnsupportedOSPlatform("windows")]
-    internal async Task SendKillAsync(CancellationToken cancellationToken, ServerGeneration? expectedGeneration = null)
+    internal async Task SendKillAsync(
+        CancellationToken cancellationToken,
+        (ServerGeneration Generation, TmuxVersion? Version)? identity = null)
     {
-        TmuxCommandResult result = await Dispatch(["kill-server"], cancellationToken, expectedGeneration)
+        TmuxConnection connection = Connection ?? throw new InvalidOperationException("The server handle has no connection.");
+        TmuxCommandResult result = await (identity is { } selected
+                ? connection.ExecuteStopAsync(selected.Generation, selected.Version, cancellationToken)
+                : connection.ServerDispatcher.ExecuteAsync(["kill-server"], cancellationToken))
             .ConfigureAwait(false);
         if (result.ExitCode != 0 && !NamesAbsentOrDyingServer(result))
         {

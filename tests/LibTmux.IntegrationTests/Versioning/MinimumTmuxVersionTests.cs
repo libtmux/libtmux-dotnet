@@ -170,6 +170,11 @@ public sealed class MinimumTmuxVersionTests
 
         await daemon.ReplaceAsync(rejected, token);
 
+        TmuxVersionTooLowException stopRefusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => server.KillAsync(token));
+        Assert.Equal(TmuxVersion.Parse(await daemon.VersionAsync(token)), stopRefusal.ActualVersion);
+        Assert.Equal(TmuxDispatchState.NotDispatched, stopRefusal.Dispatch);
+
         TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
             () => server.ExecuteCommandAsync(["new-session", "-d", "-s", "effect"], token));
         Assert.Equal(TmuxVersion.Parse(await daemon.VersionAsync(token)), refusal.ActualVersion);
@@ -190,6 +195,33 @@ public sealed class MinimumTmuxVersionTests
         await server.ExecuteCommandAsync(["new-session", "-d", "-s", "after"], token);
 
         Assert.Equal(["after", Sentinel], (await daemon.SessionsAsync(token)).Order());
+    }
+
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Stopping_a_server_uses_the_version_read_at_stop_entry(bool startsAtFloor)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string floor = FloorBuild();
+        string qualified = Qualified();
+        await using var daemon = await TestDaemon.StartAsync(startsAtFloor ? floor : qualified, token);
+        Server server = Server.Open(daemon.Options(qualified));
+        TmuxCommandResult initial = await server.ExecuteCommandAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal([Sentinel], initial.StandardOutputLines);
+
+        await daemon.ReplaceAsync(startsAtFloor ? qualified : floor, token);
+        RawProcessResult reported = await daemon.RequireAsync(["display-message", "-p", "#{pid}"], token);
+        using Process selected = Process.GetProcessById(
+            int.Parse(Assert.Single(reported.StandardOutputLines), NumberStyles.None, CultureInfo.InvariantCulture));
+        Assert.False(selected.HasExited);
+
+        await server.KillAsync(token);
+
+        Assert.True(selected.HasExited);
     }
 
     [UnixFact]

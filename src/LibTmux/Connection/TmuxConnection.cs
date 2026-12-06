@@ -228,6 +228,20 @@ internal sealed class TmuxConnection
     }
 
     [UnsupportedOSPlatform("windows")]
+    internal Task<TmuxCommandResult> ExecuteStopAsync(
+        ServerGeneration generation,
+        TmuxVersion? observedVersion,
+        CancellationToken cancellationToken)
+    {
+        ValidateLiveGeneration(generation);
+        return new TmuxCommandDispatcher(
+            (arguments, token) => _dialect is TmuxDialect tmux
+                ? tmux.ExecuteGuardedStopAsync(generation, observedVersion, token)
+                : _dialect.ExecuteGuardedAsync(generation, [arguments], token),
+            CommandContext).ExecuteAsync(["kill-server"], cancellationToken);
+    }
+
+    [UnsupportedOSPlatform("windows")]
     internal TmuxCommandDispatcher CreateAttachmentDispatcher(ServerGeneration generation)
     {
         ValidateLiveGeneration(generation);

@@ -116,11 +116,19 @@ public sealed class ServerSessionLifecycleTests
         Assert.False(await server.IsAliveAsync(token));
     }
 
-    [UnixFact]
-    public async Task Killing_a_server_leaves_a_replacement_that_arrived_before_dispatch_running()
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Killing_a_server_leaves_a_replacement_that_arrived_before_dispatch_running(bool hookWaits)
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        bool hasErrorHook = TmuxFeatureSupport.Version >= TmuxVersion.Parse("3.5");
+        const string hookOutcome = "@stop-command-error";
+        const string releaseHook = "release-stop-error-hook";
         Server server = Server.Open(new ServerConnectionOptions
         {
             TmuxBinaryPath = raw.TmuxBinaryPath,
@@ -133,16 +141,34 @@ public sealed class ServerSessionLifecycleTests
                     await RequireRawSuccessAsync(raw, ["kill-server"], cancellationToken);
                     await raw.WaitForServerExitAsync(cancellationToken);
                     await RequireRawSuccessAsync(raw, ["new-session", "-d", "-s", "replacement"], cancellationToken);
+                    if (hasErrorHook)
+                    {
+                        string hook = $"set-option -g {hookOutcome} fired"
+                            + (hookWaits ? $" ; wait-for {releaseHook}" : string.Empty);
+                        await RequireRawSuccessAsync(raw, ["set-hook", "-g", "command-error", hook], cancellationToken);
+                    }
                 }
 
                 return await next(cancellationToken);
             },
         });
 
-        await Assert.ThrowsAsync<StaleServerGenerationException>(() => server.KillAsync(token));
+        try
+        {
+            await Assert.ThrowsAsync<StaleServerGenerationException>(() => server.KillAsync(token));
+        }
+        finally
+        {
+            if (hasErrorHook && hookWaits)
+            {
+                _ = await raw.ExecuteAsync(["wait-for", "-S", releaseHook], token);
+            }
+        }
 
         RawTmuxResult sessions = await RequireRawSuccessAsync(raw, ["list-sessions", "-F", "#{session_name}"], token);
         Assert.Equal("replacement", Assert.Single(sessions.StandardOutputLines));
+        RawTmuxResult hookMarker = await RequireRawSuccessAsync(raw, ["show-options", "-gqv", hookOutcome], token);
+        Assert.Empty(hookMarker.StandardOutputLines);
     }
 
     [Theory(

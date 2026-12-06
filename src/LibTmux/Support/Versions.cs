@@ -181,7 +181,10 @@ internal static class Versions
     /// <param name="marker">The marker the failure is recognised by.</param>
     /// <returns>An <c>if-shell</c> that does nothing on a match.</returns>
     internal static IReadOnlyList<string> Fence(TmuxVersion version, string marker) =>
-        ["if-shell", "-F", $"#{{==:#{{version}},{version.Raw}}}", string.Empty, marker];
+        ["if-shell", "-F", VersionCondition(version), string.Empty, marker];
+
+    internal static string VersionCondition(TmuxVersion version) =>
+        $"#{{==:#{{version}},{version.Raw}}}";
 
     /// <summary>Reports whether a result is a fence refusing a changed daemon, or a daemon too old to reach it.</summary>
     internal static bool IsFenceFailure(TmuxCommandResult result, string marker)

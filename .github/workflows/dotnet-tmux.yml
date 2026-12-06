@@ -246,6 +246,14 @@ jobs:
           ref: ${{ matrix.tmux }}
           add-to-path: 'true'
 
+      - name: Build tmux 3.3a for mixed-version stop tests
+        if: ${{ matrix.expected == '3.8' && matrix.framework == 'net10.0' }}
+        id: stop-floor
+        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          ref: '3.3a'
+          add-to-path: 'false'
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: integration-${{ github.sha }}-Release
@@ -293,6 +301,7 @@ jobs:
         id: integration-tests
         env:
           LIBTMUX_TEST_TMUX: ${{ steps.tmux.outputs.binary }}
+          LIBTMUX_FLOOR_TMUX: ${{ steps.stop-floor.outputs.binary }}
           # Empty for a ref, which is no release and has no version to match.
           LIBTMUX_EXPECTED_TMUX_VERSION: ${{ matrix.expected }}
           # A lane whose integration tests silently skipped would pass while
