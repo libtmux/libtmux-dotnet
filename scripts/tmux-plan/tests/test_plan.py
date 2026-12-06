@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import pathlib
 import sys
 import typing as t
@@ -255,11 +256,13 @@ def check_a_debug_mode_must_be_known() -> None:
 
 
 def check_the_job_count_adds_up() -> None:
-    # The plan, the producer of the assemblies and the aggregate.
-    fixed = 3
+    # The producer/edges build job and the compatibility aggregate.
+    fixed = 2
     edges = run("push", ref="refs/heads/master")
-    assert edges["expected_jobs"] == fixed + 2 * len(FRAMEWORKS)
+    assert edges["expected_jobs"] == fixed
+    assert edges["run_matrix"] is False
     full = run("schedule", ref="refs/heads/master")
+    assert full["run_matrix"] is True
     assert full["expected_jobs"] == (
         fixed + len(SUPPORTED) * len(FRAMEWORKS) + len(REJECTED) + 1 + 1
     )
@@ -641,15 +644,83 @@ def test_the_outputs_are_single_line_json(tmp_path: pathlib.Path) -> None:
     assert status == 0
     lines = output.read_text(encoding="utf-8").splitlines()
     values = dict(line.split("=", 1) for line in lines)
-    assert list(values) == ["scope", "matrix", "rejected", "exact_3_7", "advisory", "expected_jobs"]
+    assert list(values) == [
+        "scope",
+        "matrix",
+        "run_matrix",
+        "edge_oldest",
+        "edge_newest",
+        "rejected",
+        "exact_3_7",
+        "advisory",
+        "expected_jobs",
+    ]
     assert len(lines) == len(values)
     assert json.loads(values["matrix"])["include"] == cells(run("push", ref="refs/heads/master"))
+    assert values["run_matrix"] == "false"
+    assert (values["edge_oldest"], values["edge_newest"]) == (OLDEST, NEWEST)
     assert json.loads(values["rejected"]) == []
     assert (values["exact_3_7"], values["advisory"]) == ("false", "false")
-    assert values["expected_jobs"] == str(3 + 2 * len(FRAMEWORKS))
+    assert values["expected_jobs"] == "2"
     text = summary.read_text(encoding="utf-8")
     assert f"tmux {OLDEST} on {FRAMEWORKS[0]}" in text
     assert values["expected_jobs"] in text
+
+
+def test_run_edges_executes_every_leg_and_preserves_environment(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing edge leg must not skip later legs or leak PATH changes."""
+    edge_cells = [
+        {"tmux": "3.3a", "framework": "net8.0", "expected": "3.3a", "slug": "3.3a"},
+        {
+            "tmux": "3.8",
+            "framework": "net10.0",
+            "expected": "3.8",
+            "slug": "3.8",
+            "stop_floor": "3.3a",
+        },
+    ]
+    tmux_map = {"3.3a": "/opt/tmux-3.3a/bin/tmux", "3.8": "/opt/tmux-3.8/bin/tmux"}
+    seen: list[tuple[list[str], str, str, str]] = []
+    orig_path = os.environ.get("PATH", "")
+
+    def fake_runner(command: list[str], env: dict[str, str]) -> int:
+        seen.append(
+            (
+                command,
+                env["LIBTMUX_TEST_TMUX"],
+                env["LIBTMUX_FLOOR_TMUX"],
+                env["PATH"].split(os.pathsep)[0],
+            )
+        )
+        if (
+            command[0] == "dotnet"
+            and "net8.0" in " ".join(command)
+            and "IntegrationTests" in " ".join(command)
+        ):
+            return 1
+        return 0
+
+    with pytest.raises(plan.PlanError, match="edge matrix failed"):
+        plan.run_edges(edge_cells, tmux_map, results_root=tmp_path, runner=fake_runner)
+
+    assert os.environ.get("PATH", "") == orig_path
+    assert any(
+        cmd[0] == "dotnet" and "3.8" in tmux_bin and floor == "/opt/tmux-3.3a/bin/tmux"
+        for cmd, tmux_bin, floor, _ in seen
+    )
+    assert len([entry for entry in seen if entry[1] == "/opt/tmux-3.8/bin/tmux"]) == 5
+
+
+def test_run_edges_cli_exits_nonzero_on_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "MATRIX_JSON",
+        json.dumps({"include": [{"tmux": "3.3a", "framework": "net8.0", "slug": "3.3a"}]}),
+    )
+    monkeypatch.setenv("EDGE_OLDEST", "3.3a")
+    monkeypatch.setenv("EDGE_OLDEST_BINARY", "")
+    assert plan.main(["--run-edges"]) == 1
 
 
 def test_a_refused_plan_exits_nonzero_and_writes_nothing(

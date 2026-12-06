@@ -94,8 +94,8 @@ def verify(root: pathlib.Path) -> list[str]:
     renderings: tuple[tuple[str, str], ...] = (
         # The workflow lists no version. It takes its legs and its refusal
         # lanes from the plan, which reads the manifest and is checked below.
-        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.plan.outputs.matrix)"),
-        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.plan.outputs.rejected)"),
+        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.build.outputs.matrix)"),
+        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.build.outputs.rejected)"),
     )
     for relative, rendering in renderings:
         text = read(relative)

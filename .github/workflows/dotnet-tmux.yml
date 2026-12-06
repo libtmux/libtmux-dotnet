@@ -65,21 +65,21 @@ jobs:
   # event, so no job below carries a version list of its own. A push and a pull
   # request test the oldest and newest release; the whole table runs on the
   # schedule, at a release, and when a dispatch asks for it.
-  plan:
-    name: plan
+  build:
+    name: build integration assemblies
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     outputs:
+      scope: ${{ steps.plan.outputs.scope }}
       matrix: ${{ steps.plan.outputs.matrix }}
+      run_matrix: ${{ steps.plan.outputs.run_matrix }}
+      edge_oldest: ${{ steps.plan.outputs.edge_oldest }}
+      edge_newest: ${{ steps.plan.outputs.edge_newest }}
       rejected: ${{ steps.plan.outputs.rejected }}
       exact_3_7: ${{ steps.plan.outputs.exact_3_7 }}
       advisory: ${{ steps.plan.outputs.advisory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            eng/tmux
-            scripts/tmux-plan
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
@@ -103,20 +103,9 @@ jobs:
             --github-output "${GITHUB_OUTPUT}" \
             --summary "${GITHUB_STEP_SUMMARY}"
 
-  build:
-    name: build integration assemblies
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Restore the integration tests
         run: >-
@@ -204,8 +193,62 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Install zsh for edge legs
+        if: steps.plan.outputs.run_matrix != 'true'
+        uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          update: 'true'
+          args: install --yes zsh
+
+      - name: Build edge tmux oldest
+        id: edge-oldest
+        if: steps.plan.outputs.run_matrix != 'true' && steps.plan.outputs.edge_oldest != ''
+        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          ref: ${{ steps.plan.outputs.edge_oldest }}
+          prefix: /home/runner/tmux-edge-oldest
+          add-to-path: 'false'
+
+      - name: Build edge tmux newest
+        id: edge-newest
+        if: steps.plan.outputs.run_matrix != 'true' && steps.plan.outputs.edge_newest != '' && steps.plan.outputs.edge_newest != steps.plan.outputs.edge_oldest
+        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          ref: ${{ steps.plan.outputs.edge_newest }}
+          prefix: /home/runner/tmux-edge-newest
+          add-to-path: 'false'
+
+      - name: Run edge matrix legs
+        id: edge-matrix
+        env:
+          RUN_MATRIX: ${{ steps.plan.outputs.run_matrix }}
+          MATRIX_JSON: ${{ steps.plan.outputs.matrix }}
+          EDGE_OLDEST: ${{ steps.plan.outputs.edge_oldest }}
+          EDGE_OLDEST_BINARY: ${{ steps.edge-oldest.outputs.binary }}
+          EDGE_NEWEST: ${{ steps.plan.outputs.edge_newest }}
+          EDGE_NEWEST_BINARY: ${{ steps.edge-newest.outputs.binary }}
+          TMUX_WORKSPACE_PYTHON: ${{ runner.temp }}/workspace-python/bin/python
+        run: |
+          if [ "${RUN_MATRIX}" = 'true' ]; then
+            exit 0
+          fi
+          rm -rf \
+            artifacts/integration-revision \
+            tests/LibTmux.IntegrationTests/bin/Release \
+            tests/LibTmux.Workspace.Cli.Tests/bin/Release \
+            examples/LibTmux.FSharp.Examples/bin/Release \
+            examples/LibTmux.Examples/bin/Release \
+            src/LibTmux.Workspace.Cli/bin/Release \
+            tests/LibTmux.TestChild/bin/Release
+          tar -xzf artifacts/integration.tar.gz
+          test "$(cat artifacts/integration-revision)" = "${GITHUB_SHA}"
+          uv venv --python 3.13 "${RUNNER_TEMP}/workspace-python"
+          uv pip install --python "${RUNNER_TEMP}/workspace-python/bin/python" tmuxp==1.74.0
+          uv run scripts/tmux-plan/plan.py --run-edges
+
   matrix:
-    needs: [plan, build]
+    needs: build
+    if: needs.build.outputs.run_matrix == 'true'
     name: tmux ${{ matrix.tmux }} on ${{ matrix.framework }}
     runs-on: ubuntu-latest
     # The leg that holds a debugging session gets the time to use it.
@@ -215,11 +258,9 @@ jobs:
       # readable when the other lanes still run.
       fail-fast: false
       # The plan chooses the legs and never leaves this empty.
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -391,19 +432,17 @@ jobs:
   # refusal does not depend on which tmux a push touches, so it runs where the
   # plan asks for the whole table.
   rejected:
-    needs: [plan, build]
-    if: needs.plan.outputs.rejected != '[]'
+    needs: build
+    if: needs.build.outputs.rejected != '[]'
     name: tmux ${{ matrix.rejected-version }} is refused
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        rejected-version: ${{ fromJSON(needs.plan.outputs.rejected) }}
+        rejected-version: ${{ fromJSON(needs.build.outputs.rejected) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -477,15 +516,13 @@ jobs:
   # needs that release and no other, so it runs where the plan asks for the
   # whole table.
   exact_3_7:
-    needs: [plan, build]
-    if: needs.plan.outputs.exact_3_7 == 'true'
+    needs: build
+    if: needs.build.outputs.exact_3_7 == 'true'
     name: tmux 3.7 exactly
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -539,7 +576,7 @@ jobs:
           --minimum-expected-tests 3
 
   advisory:
-    needs: [plan, build]
+    needs: build
     name: tmux master (advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -549,12 +586,10 @@ jobs:
     # that question and stops a lane that is expected to fail from putting a
     # red mark on every push, which costs a reader the time to check whether
     # this one matters. The plan keeps it off a push and a pull request.
-    if: needs.plan.outputs.advisory == 'true'
+    if: needs.build.outputs.advisory == 'true'
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -597,12 +632,12 @@ jobs:
   # skips its dependents pass.
   compatibility:
     name: compatibility
-    needs: [plan, build, exact_3_7, matrix, rejected]
+    needs: [build, exact_3_7, matrix, rejected]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Reject unsuccessful dependencies
         id: require-success
-        if: ${{ always() && (needs.build.result != 'success' || needs.exact_3_7.result != (needs.plan.outputs.exact_3_7 == 'true' && 'success' || 'skipped') || needs.matrix.result != 'success' || needs.plan.result != 'success' || needs.rejected.result != (needs.plan.outputs.rejected != '[]' && 'success' || 'skipped')) }}
+        if: ${{ always() && (needs.build.result != 'success' || needs.exact_3_7.result != (needs.build.outputs.exact_3_7 == 'true' && 'success' || 'skipped') || needs.matrix.result != (needs.build.outputs.run_matrix == 'true' && 'success' || 'skipped') || needs.rejected.result != (needs.build.outputs.rejected != '[]' && 'success' || 'skipped')) }}
         run: exit 1

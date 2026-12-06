@@ -10,8 +10,8 @@ import typing as t
 
 PLAN = pathlib.Path(__file__).parents[2] / "tmux-plan" / "plan.py"
 WORKFLOW = (
-    "matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}\n"
-    "rejected-version: ${{ fromJSON(needs.plan.outputs.rejected) }}\n"
+    "matrix: ${{ fromJSON(needs.build.outputs.matrix) }}\n"
+    "rejected-version: ${{ fromJSON(needs.build.outputs.rejected) }}\n"
 )
 
 
@@ -97,12 +97,12 @@ def test_a_rejection_lane_that_stopped_reading_the_plan_is_reported(
     """The versions the workflow proves are refused come from the plan."""
     root = write(tmp_path, VERSIONS)
     (root / ".github" / "workflows" / "dotnet-tmux.yml").write_text(
-        "matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}\nrejected-version: ['3.2a']\n",
+        "matrix: ${{ fromJSON(needs.build.outputs.matrix) }}\nrejected-version: ['3.2a']\n",
         encoding="utf-8",
     )
 
     assert verify(root) == [
-        ".github/workflows/dotnet-tmux.yml: does not carry fromJSON(needs.plan.outputs.rejected)"
+        ".github/workflows/dotnet-tmux.yml: does not carry fromJSON(needs.build.outputs.rejected)"
     ]
 
 
@@ -110,12 +110,12 @@ def test_a_matrix_that_lists_its_own_versions_is_reported(tmp_path: pathlib.Path
     """A second list in the workflow is the drift this check exists to prevent."""
     root = write(tmp_path, VERSIONS)
     (root / ".github" / "workflows" / "dotnet-tmux.yml").write_text(
-        "tmux: ['3.3a', '3.8']\nrejected-version: ${{ fromJSON(needs.plan.outputs.rejected) }}\n",
+        "tmux: ['3.3a', '3.8']\nrejected-version: ${{ fromJSON(needs.build.outputs.rejected) }}\n",
         encoding="utf-8",
     )
 
     assert verify(root) == [
-        ".github/workflows/dotnet-tmux.yml: does not carry fromJSON(needs.plan.outputs.matrix)"
+        ".github/workflows/dotnet-tmux.yml: does not carry fromJSON(needs.build.outputs.matrix)"
     ]
 
 

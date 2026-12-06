@@ -39,8 +39,9 @@ RAW_APT = re.compile(r"(?:^|[;&|(`]\s*|\bsudo\s+(?:-\S+\s+)*)apt(?:-get)?(?=\s|$
 # that puts it in scope. The aggregate requires a planned lane to succeed and
 # an unplanned one to be skipped.
 PLANNED_LANES = {
-    "exact_3_7": "needs.plan.outputs.exact_3_7 == 'true'",
-    "rejected": "needs.plan.outputs.rejected != '[]'",
+    "exact_3_7": "needs.build.outputs.exact_3_7 == 'true'",
+    "matrix": "needs.build.outputs.run_matrix == 'true'",
+    "rejected": "needs.build.outputs.rejected != '[]'",
 }
 
 
@@ -460,12 +461,12 @@ def verify(root: pathlib.Path) -> list[str]:
                 f"dotnet-tmux.{job_name}: pass inputs to a run step through env",
             )
 
-    planner = job("dotnet-tmux", "plan")
-    require("if" not in planner, "dotnet-tmux.plan.if may not skip the plan")
-    plan_step = required_step("dotnet-tmux", "plan", "plan")
+    producer = job("dotnet-tmux", "build")
+    require("if" not in producer, "dotnet-tmux.build.if may not skip the producer")
+    plan_step = required_step("dotnet-tmux", "build", "plan")
     require(
         "scripts/tmux-plan/plan.py" in plan_step.get("run", ""),
-        "dotnet-tmux.plan.plan must run the plan script",
+        "dotnet-tmux.build.plan must run the plan script",
     )
     plan_env = plan_step.get("env", {})
     require(
@@ -474,15 +475,31 @@ def verify(root: pathlib.Path) -> list[str]:
         and plan_env.get("TMUX_REF") == "${{ inputs.tmux-ref }}"
         and plan_env.get("DOTNET") == "${{ inputs.dotnet }}"
         and plan_env.get("TMATE") == "${{ inputs.tmate }}",
-        "dotnet-tmux.plan.plan must read the event and every input through env",
+        "dotnet-tmux.build.plan must read the event and every input through env",
     )
-    for output in ("matrix", "rejected", "exact_3_7", "advisory"):
+    for output in ("matrix", "run_matrix", "rejected", "exact_3_7", "advisory"):
         require(
-            planner.get("outputs", {}).get(output) == "${{ steps.plan.outputs." + output + " }}",
-            f"dotnet-tmux.plan must publish the {output} output",
+            producer.get("outputs", {}).get(output) == "${{ steps.plan.outputs." + output + " }}",
+            f"dotnet-tmux.build must publish the {output} output",
         )
+    edge_step = required_step("dotnet-tmux", "build", "edge-matrix")
+    edge_run = edge_step.get("run", "")
+    edge_env = edge_step.get("env", {})
+    require(
+        "scripts/tmux-plan/plan.py --run-edges" in edge_run
+        and "tar -xzf artifacts/integration.tar.gz" in edge_run
+        and edge_env.get("RUN_MATRIX") == "${{ steps.plan.outputs.run_matrix }}"
+        and edge_env.get("MATRIX_JSON") == "${{ steps.plan.outputs.matrix }}"
+        and edge_env.get("EDGE_OLDEST") == "${{ steps.plan.outputs.edge_oldest }}"
+        and edge_env.get("EDGE_NEWEST") == "${{ steps.plan.outputs.edge_newest }}"
+        and edge_env.get("EDGE_OLDEST_BINARY") == "${{ steps.edge-oldest.outputs.binary }}"
+        and edge_env.get("EDGE_NEWEST_BINARY") == "${{ steps.edge-newest.outputs.binary }}"
+        and edge_env.get("TMUX_WORKSPACE_PYTHON")
+        == "${{ runner.temp }}/workspace-python/bin/python",
+        "dotnet-tmux.build.edge-matrix must unpack the archived assemblies and run plan.py --run-edges",
+    )
 
-    matrix = needs("dotnet-tmux", "matrix", {"plan", "build"})
+    matrix = needs("dotnet-tmux", "matrix", {"build"})
     require(
         "".join(str(matrix.get("timeout-minutes", "")).split())
         == "${{matrix.tmate=='off'&&30||60}}",
@@ -528,13 +545,12 @@ def verify(root: pathlib.Path) -> list[str]:
     strategy = matrix.get("strategy", {})
     require(
         "".join(str(strategy.get("matrix", "")).split())
-        == "${{fromJSON(needs.plan.outputs.matrix)}}",
+        == "${{fromJSON(needs.build.outputs.matrix)}}",
         "dotnet-tmux.matrix must take its legs from the plan",
     )
     require(strategy.get("fail-fast") == "false", "supported matrix fail-fast must be false")
-    require("if" not in matrix, "dotnet-tmux.matrix.if may not skip compatibility")
     for lane, condition in PLANNED_LANES.items():
-        planned_lane = needs("dotnet-tmux", lane, {"plan", "build"})
+        planned_lane = needs("dotnet-tmux", lane, {"build"})
         require(
             "".join(str(planned_lane.get("if", "")).split()) == "".join(condition.split()),
             f"dotnet-tmux.{lane}.if must be the plan's {lane} output",
@@ -542,17 +558,15 @@ def verify(root: pathlib.Path) -> list[str]:
     rejected_matrix = job("dotnet-tmux", "rejected").get("strategy", {}).get("matrix", {})
     require(
         "".join(str(rejected_matrix.get("rejected-version", "")).split())
-        == "${{fromJSON(needs.plan.outputs.rejected)}}",
+        == "${{fromJSON(needs.build.outputs.rejected)}}",
         "dotnet-tmux.rejected must take its versions from the plan",
     )
     advisory = documents["dotnet-tmux"]["jobs"].get("advisory", {})
     require(
-        "".join(str(advisory.get("if", "")).split()) == "needs.plan.outputs.advisory=='true'"
-        and {"plan", "build"} <= names(advisory.get("needs")),
+        "".join(str(advisory.get("if", "")).split()) == "needs.build.outputs.advisory=='true'"
+        and {"build"} <= names(advisory.get("needs")),
         "dotnet-tmux.advisory must run when the plan's advisory output says so",
     )
-    producer = job("dotnet-tmux", "build")
-    require("if" not in producer, "dotnet-tmux.build.if may not skip the producer")
     fsharp_build = required_step("dotnet-tmux", "build", "fsharp-examples-build")
     fsharp_project = "examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj"
     build_runs = runs("dotnet-tmux", "build", "")
@@ -641,7 +655,7 @@ def verify(root: pathlib.Path) -> list[str]:
         == 'uv run scripts/example-programs/example_programs.py run csharp --framework "${MATRIX_FRAMEWORK}"',
         "dotnet-tmux.matrix must execute every complete C# program",
     )
-    aggregate("dotnet-tmux", "compatibility", {"plan", "build", "matrix"}, PLANNED_LANES)
+    aggregate("dotnet-tmux", "compatibility", {"build"}, PLANNED_LANES)
 
     release = documents["release"]
     triggers = release.get("on", {})
