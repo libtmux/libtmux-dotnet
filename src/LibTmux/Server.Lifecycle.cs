@@ -339,7 +339,8 @@ public sealed partial class Server
         {
             await endpoint.KillAsync(cleanup.Token).ConfigureAwait(false);
         }
-        catch (Exception cleanupFailure) when (cleanupFailure is LibTmuxException or OperationCanceledException)
+        catch (Exception cleanupFailure) when (
+            cleanupFailure is LibTmuxException or OperationCanceledException or StaleServerGenerationException)
         {
             // The caller needs the failure that stopped the start, not this one.
             failure.Data["LibTmux.CleanupFailure"] = cleanupFailure;
