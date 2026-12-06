@@ -36,11 +36,11 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
   against the archived same-revision assemblies, removing intermediate queue
   handoffs while keeping the required `compatibility` gate. (#252)
 - Slim `dotnet-tmux` pull request `edges` coverage to diagonal endpoint pairs
-  (`3.3a` on `net8.0` and `3.8` on `net10.0`), reduce `full` and release
-  coverage from 25 active jobs to 13 (endpoints on both frameworks, `3.4`–`3.7a`
-  on `net10.0`, consolidated unsupported-daemon refusals, `exact_3_7`, and
-  advisory `master`), and keep `3.7b` and `3.7c` selectable via
-  `scope: custom`. (#253)
+  (`3.3a` on `net8.0` and `3.8` on `net10.0`), reduce `full` coverage from
+  25 active jobs to 13 (release from 24 to 12; endpoints on both frameworks,
+  `3.4`–`3.7a` on `net10.0`, consolidated unsupported-daemon refusals,
+  `exact_3_7`, and advisory `master`), and keep `3.7b` and `3.7c` selectable
+  via `scope: custom`. (#253)
 
 ## [0.1.2] — 2026-11-29
 
