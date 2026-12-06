@@ -61,11 +61,12 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - name: Build tmux ${{ env.TMUX_VERSION }}
+      - name: Setup tmux ${{ env.TMUX_VERSION }}
         id: tmux
-        uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
-          ref: ${{ env.TMUX_VERSION }}
+          version: ${{ env.TMUX_VERSION }}
+          add-to-path: false
 
       - name: Create the benchmark tmux directory
         env:

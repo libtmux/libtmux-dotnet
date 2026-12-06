@@ -728,12 +728,13 @@ def add_shared_action(repository: pathlib.Path, reference: str) -> None:
     )
 
 
-@pytest.mark.parametrize("ref", ["main", "v1", "30f8184"])
+@pytest.mark.parametrize("action", ["libtmux/.github/actions/apt-get", "libtmux/setup-tmux"])
+@pytest.mark.parametrize("ref", ["main", "v0.1.0", "30f8184"])
 def test_a_shared_action_must_be_pinned_to_a_full_commit(
-    repository: pathlib.Path, ref: str
+    repository: pathlib.Path, action: str, ref: str
 ) -> None:
     """A moved tag or branch would change what runs in every job."""
-    add_shared_action(repository, f"libtmux/.github/actions/build-tmux@{ref}")
+    add_shared_action(repository, f"{action}@{ref}")
 
     errors = [error for error in verify(repository) if "to a full commit SHA" in error]
 
@@ -741,7 +742,8 @@ def test_a_shared_action_must_be_pinned_to_a_full_commit(
     assert "'Build tmux'" in errors[0]
 
 
-def test_a_pinned_shared_action_passes(repository: pathlib.Path) -> None:
-    add_shared_action(repository, f"libtmux/.github/actions/build-tmux@{SHARED_ACTION_SHA}")
+@pytest.mark.parametrize("action", ["libtmux/.github/actions/apt-get", "libtmux/setup-tmux"])
+def test_a_pinned_shared_action_passes(repository: pathlib.Path, action: str) -> None:
+    add_shared_action(repository, f"{action}@{SHARED_ACTION_SHA}")
 
     assert verify(repository) == []
