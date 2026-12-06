@@ -254,28 +254,29 @@ def test_commented_dependencies_do_not_gate_publication(
         (
             "dotnet-tmux",
             ("jobs", "matrix", "strategy", "matrix"),
-            "${{ fromJSON(needs.build.outputs.matrix) }}",
+            "${{ fromJSON(needs.plan.outputs.matrix) }}",
             "take its legs from the plan",
         ),
         (
             "dotnet-tmux",
-            ("jobs", "rejected", "strategy", "matrix", "rejected-version"),
-            ["3.2a"],
+            ("jobs", "rejected", "steps", 12, "env", "REJECTED_JSON"),
+            '["3.2a"]',
             "rejected must take its versions from the plan",
         ),
+        ("dotnet-tmux", ("jobs", "matrix", "if"), "true", "matrix.if"),
         ("dotnet-tmux", ("jobs", "rejected", "if"), "true", "rejected.if"),
         ("dotnet-tmux", ("jobs", "exact_3_7", "if"), "true", "exact_3_7.if"),
         ("dotnet-tmux", ("jobs", "advisory", "if"), "true", "advisory must run"),
-        ("dotnet-tmux", ("jobs", "plan", "if"), "false", "plan.if"),
+        ("dotnet-tmux", ("jobs", "build", "if"), "false", "build.if"),
         (
             "dotnet-tmux",
-            ("jobs", "plan", "steps", 2, "env", "SCOPE"),
+            ("jobs", "build", "steps", 2, "env", "SCOPE"),
             "full",
             "read the event and every input through env",
         ),
         (
             "dotnet-tmux",
-            ("jobs", "plan", "outputs", "rejected"),
+            ("jobs", "build", "outputs", "rejected"),
             "[]",
             "publish the rejected output",
         ),
@@ -332,12 +333,13 @@ def test_weakened_policy_fails(
         ("dotnet-tmux", ("on", "workflow_dispatch", "inputs", "tmux-ref"), "offer the tmux-ref"),
         ("dotnet-tmux", ("on", "workflow_dispatch", "inputs", "dotnet"), "offer the dotnet"),
         ("dotnet-tmux", ("on", "workflow_dispatch", "inputs", "scope"), "offer the scope"),
+        ("dotnet-tmux", ("jobs", "matrix", "if"), "matrix.if"),
         ("dotnet-tmux", ("jobs", "rejected", "if"), "rejected.if"),
         ("dotnet-tmux", ("jobs", "exact_3_7", "if"), "exact_3_7.if"),
         ("dotnet-tmux", ("jobs", "advisory", "if"), "advisory must run"),
-        ("dotnet-tmux", ("jobs", "plan"), "missing required job"),
+        ("dotnet-tmux", ("jobs", "build"), "missing required job"),
         ("dotnet-tmux", ("on", "workflow_dispatch", "inputs", "tmate"), "offer the tmate"),
-        ("dotnet-tmux", ("jobs", "plan", "steps", 2, "env", "TMATE"), "through env"),
+        ("dotnet-tmux", ("jobs", "build", "steps", 2, "env", "TMATE"), "through env"),
         ("dotnet-tmux", ("jobs", "matrix", "timeout-minutes"), "cap the job"),
     ],
 )
@@ -517,7 +519,7 @@ def test_an_input_in_a_run_step_is_refused(repository: pathlib.Path) -> None:
     """An input reaches a shell only through env, never inside the script."""
     path = repository / ".github/workflows/dotnet-tmux.yml"
     document = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
-    document["jobs"]["plan"]["steps"][2]["run"] += '\necho "${{ inputs.tmux-ref }}"'
+    document["jobs"]["build"]["steps"][2]["run"] += '\necho "${{ inputs.tmux-ref }}"'
     path.write_text(yaml.safe_dump(document))
 
     assert any("through env" in error for error in verify(repository))
@@ -535,7 +537,7 @@ def test_the_aggregate_cannot_pass_a_planned_lane_that_was_skipped(
         if step.get("id") == "require-success"
     )
     step["if"] = step["if"].replace(
-        "needs.exact_3_7.result != (needs.plan.outputs.exact_3_7 == 'true' && 'success' || 'skipped')",
+        "needs.exact_3_7.result != (needs.build.outputs.exact_3_7 == 'true' && 'success' || 'skipped')",
         "needs.exact_3_7.result == 'failure'",
     )
     path.write_text(yaml.safe_dump(document))
@@ -745,3 +747,16 @@ def test_a_pinned_shared_action_passes(repository: pathlib.Path) -> None:
     add_shared_action(repository, f"libtmux/.github/actions/build-tmux@{SHARED_ACTION_SHA}")
 
     assert verify(repository) == []
+
+
+def test_weakening_edge_matrix_step_fails(repository: pathlib.Path) -> None:
+    """Inline edge tests inside build must unpack archived assemblies and call --run-edges."""
+    path = repository / ".github/workflows/dotnet-tmux.yml"
+    document = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+    step = next(
+        item for item in document["jobs"]["build"]["steps"] if item.get("id") == "edge-matrix"
+    )
+    step["run"] = "echo skipped"
+    path.write_text(yaml.safe_dump(document))
+
+    assert any("dotnet-tmux.build.edge-matrix" in error for error in verify(repository))

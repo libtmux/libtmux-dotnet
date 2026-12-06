@@ -31,8 +31,8 @@ def load(root: pathlib.Path) -> dict[str, t.Any]:
 def verify_plan(root: pathlib.Path, manifest: dict[str, t.Any]) -> list[str]:
     """Check that the plan, not a list of its own, decides what CI covers.
 
-    A push covers the floor and the newest tested release, a full run covers
-    the whole table and every refusal lane, and both are read from the manifest.
+    A push covers the diagonal endpoints, a full run covers the active table,
+    exact 3.7 and every refusal lane, and both are read from the manifest.
     """
     relative = "scripts/tmux-plan/plan.py"
     path = root / relative
@@ -45,18 +45,48 @@ def verify_plan(root: pathlib.Path, manifest: dict[str, t.Any]) -> list[str]:
         include = result["matrix"]["include"]
         return list(dict.fromkeys(each["tmux"] for each in include))
 
+    def covered_pairs(result: dict[str, t.Any]) -> list[tuple[str, str]]:
+        return [(each["tmux"], each["framework"]) for each in result["matrix"]["include"]]
+
+    supported = list(manifest["supported"])
+    retired = set(manifest.get("fullRetired", []))
+    frameworks = tuple(plan["FRAMEWORKS"])
     edges = plan["plan"](manifest, event="push", ref="refs/heads/master")
-    expected = list(dict.fromkeys([manifest["minimum"], manifest["maximumTested"]]))
-    if covered(edges) != expected:
+    edge_expected = list(dict.fromkeys([manifest["minimum"], manifest["maximumTested"]]))
+    if covered(edges) != edge_expected:
         found.append(
             f"{relative}: a push covers {', '.join(covered(edges))}, "
-            f"not the floor and the newest tested release, {', '.join(expected)}"
+            f"not the floor and the newest tested release, {', '.join(edge_expected)}"
         )
-    full = plan["plan"](manifest, event="schedule", ref="refs/heads/master")
-    if covered(full) != manifest["supported"]:
+    if len(edge_expected) >= 2 and len(frameworks) >= 2:
+        expected_edge_pairs = [
+            (edge_expected[0], frameworks[0]),
+            (edge_expected[-1], frameworks[-1]),
+        ]
+        if covered_pairs(edges) != expected_edge_pairs:
+            found.append(
+                f"{relative}: a push covers {covered_pairs(edges)}, "
+                f"not diagonal edges {expected_edge_pairs}"
+            )
+    try:
+        full = plan["plan"](manifest, event="schedule", ref="refs/heads/master")
+    except ValueError as error:
+        found.append(f"{relative}: {error}")
+        return found
+    expected_full_versions = [version for version in supported if version not in retired]
+    if covered(full) != expected_full_versions:
         found.append(
             f"{relative}: the full scope covers {', '.join(covered(full))}, "
-            f"not the manifest's {', '.join(manifest['supported'])}"
+            f"not the active table {', '.join(expected_full_versions)}"
+        )
+    expected_full_pairs = [
+        (version, fw)
+        for version in expected_full_versions
+        for fw in (frameworks if version in edge_expected else (frameworks[-1],))
+    ]
+    if covered_pairs(full) != expected_full_pairs:
+        found.append(
+            f"{relative}: the full scope pairs {covered_pairs(full)}, not {expected_full_pairs}"
         )
     if full["rejected"] != manifest["rejected"]:
         found.append(
@@ -79,8 +109,25 @@ def verify(root: pathlib.Path) -> list[str]:
         violations.append(f"{MANIFEST}: minimum {minimum} is not the first supported")
     if any(each in supported for each in rejected):
         violations.append(f"{MANIFEST}: a rejected version is also supported")
+    if len(rejected) > 4:
+        violations.append(
+            f"{MANIFEST}: rejected has {len(rejected)} entries; workflow provides 4 slots"
+        )
     if supported[-1] != newest:
         violations.append(f"{MANIFEST}: maximumTested {newest} is not the last supported")
+    retired_raw = manifest.get("fullRetired", [])
+    if not isinstance(retired_raw, list) or not all(isinstance(item, str) for item in retired_raw):
+        violations.append(f"{MANIFEST}: fullRetired must be a list of version strings")
+    else:
+        for version in retired_raw:
+            if version not in supported:
+                violations.append(f"{MANIFEST}: fullRetired entry {version} is not in supported")
+            if version in (minimum, newest):
+                violations.append(f"{MANIFEST}: fullRetired may not retire endpoint {version}")
+            if manifest.get("transition") == "3.7" and version == "3.7a":
+                violations.append(
+                    f"{MANIFEST}: fullRetired may not retire 3.7a while transition is 3.7"
+                )
 
     def read(relative: str) -> str | None:
         path = root / relative
@@ -94,8 +141,8 @@ def verify(root: pathlib.Path) -> list[str]:
     renderings: tuple[tuple[str, str], ...] = (
         # The workflow lists no version. It takes its legs and its refusal
         # lanes from the plan, which reads the manifest and is checked below.
-        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.plan.outputs.matrix)"),
-        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.plan.outputs.rejected)"),
+        (".github/workflows/dotnet-tmux.yml", "fromJSON(needs.build.outputs.matrix)"),
+        (".github/workflows/dotnet-tmux.yml", "REJECTED_JSON: ${{ needs.build.outputs.rejected }}"),
     )
     for relative, rendering in renderings:
         text = read(relative)
