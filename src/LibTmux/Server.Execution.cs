@@ -57,12 +57,7 @@ public sealed partial class Server
     /// <summary>Runs a shell command and reports what it printed.</summary>
     /// <param name="request">What to run, and how.</param>
     /// <param name="cancellationToken">
-    /// Cancels waiting for tmux's reply. tmux itself is not told: the server,
-    /// not this process, owns <c>run-shell</c>'s spawned command, so cancelling
-    /// stops this call from waiting on it, not the command from running. Nor
-    /// does stopping the whole server: <see cref="KillAsync" /> does not reap
-    /// a <c>run-shell</c> child either, so it keeps running as its own
-    /// orphaned process.
+    /// Cancels waiting for tmux's reply. The spawned command continues in tmux.
     /// </param>
     /// <returns>What the command printed, or null when tmux did not wait for it.</returns>
     /// <remarks>
@@ -70,6 +65,7 @@ public sealed partial class Server
     /// and passing arguments without a shell in 3.7.
     /// A foreground request that names no pane needs tmux 3.5: on 3.3a and 3.4
     /// the shell's text goes to a pane in view mode and cannot be returned.
+    /// A foreground job can delay daemon exit during <see cref="KillAsync" />.
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">
     /// The request waits for output, names no pane, and tmux is older than 3.5.

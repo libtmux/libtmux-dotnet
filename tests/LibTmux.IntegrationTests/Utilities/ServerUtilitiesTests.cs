@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
@@ -90,12 +88,7 @@ public sealed class ServerUtilitiesTests
             // Cancelling on a timer races a loaded machine for which of the two
             // a caller gets, so wait for the command's own first act to prove
             // tmux is running it, and only then cancel.
-            for (int attempt = 0; attempt < 200 && !File.Exists(started); attempt++)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), token);
-            }
-
-            Assert.True(File.Exists(started), "tmux never started run-shell's command");
+            await WaitForRunShellStartAsync(started, token);
             await cts.CancelAsync();
 
             await Assert.ThrowsAsync<TmuxOperationCanceledException>(() => pending);
@@ -118,61 +111,85 @@ public sealed class ServerUtilitiesTests
         }
     }
 
-    [UnixFact]
-    public async Task Killing_the_server_does_not_reap_a_run_shell_childs_process()
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task A_foreground_run_shell_job_can_finish_during_a_server_stop(bool finishDuringStop, bool cancelStop)
     {
         TmuxFeatureSupport.RequireCapturedRunShell();
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(
             TestContext.Current.CancellationToken);
         CancellationToken token = TestContext.Current.CancellationToken;
-        Server server = await ConnectAsync(raw, token);
-
-        string pidFile = Path.Join(
-            Path.GetTempPath(),
-            $"libtmux-dotnet-runshell-kill-{Guid.NewGuid():N}");
-        int childPid = -1;
-        try
+        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server server = await ConnectAsync(raw, token, interceptor: async (invocation, next, cancellationToken) =>
         {
-            using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(token);
-            cts.CancelAfter(TimeSpan.FromMilliseconds(300));
-
-            // Cancelling this call does not stop the command, and neither
-            // does stopping the server: KillAsync does not reap a run-shell
-            // child either, so it survives as its own orphan.
-            await Assert.ThrowsAsync<TmuxOperationCanceledException>(
-                () => server.RunShellAsync(
-                    new RunShellRequest($"echo $$ > {pidFile}; sleep 5"),
-                    cts.Token));
-
-            for (int attempt = 0; attempt < 50 && !File.Exists(pidFile); attempt++)
+            TmuxCommandResult result = await next(cancellationToken);
+            if (invocation.Arguments.Contains("kill-server", StringComparer.Ordinal))
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(100), token);
+                Assert.Equal(0, result.ExitCode);
+                acknowledged.SetResult();
             }
 
-            Assert.True(File.Exists(pidFile), "run-shell's command never started on the server");
-            childPid = int.Parse(
-                (await File.ReadAllTextAsync(pidFile, token)).Trim(),
-                CultureInfo.InvariantCulture);
+            return result;
+        });
+        string directory = Directory.CreateTempSubdirectory("libtmux-foreground-job").FullName;
+        string started = Path.Join(directory, "started");
+        string release = Path.Join(directory, "release");
+        string finished = Path.Join(directory, "finished");
+        string releaseWord = PaneRunner.ShellQuote(release);
+        using CancellationTokenSource command = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+        try
+        {
+            // Release the job only after tmux acknowledges the stop. Removing
+            // the directory also frees it if the test fails before release.
+            Task pending = server.RunShellAsync(new RunShellRequest(
+                $"touch {PaneRunner.ShellQuote(started)}; "
+                + $"while [ -d {PaneRunner.ShellQuote(directory)} ] && [ ! -e {releaseWord} ]; do sleep 0.05; done; "
+                + $"[ -e {releaseWord} ] && touch {PaneRunner.ShellQuote(finished)}"), command.Token);
+            await WaitForRunShellStartAsync(started, token);
+            await command.CancelAsync();
+            await Assert.ThrowsAsync<TmuxOperationCanceledException>(() => pending);
 
-            await server.KillAsync(token);
+            Task stopping = server.KillAsync(stop.Token);
+            await acknowledged.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            if (finishDuringStop)
+            {
+                File.WriteAllText(release, string.Empty);
+                await stopping.WaitAsync(TimeSpan.FromSeconds(10), token);
+            }
+            else
+            {
+                if (cancelStop)
+                {
+                    await stop.CancelAsync();
+                    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
+                    TmuxProtocolException retry = await Assert.ThrowsAsync<TmuxProtocolException>(() => server.KillAsync(token));
+                    Assert.Contains("server exited unexpectedly", retry.Message, StringComparison.Ordinal);
+                }
+                else
+                {
+                    LibTmuxException expired = await Assert.ThrowsAsync<LibTmuxException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
+                    Assert.IsAssignableFrom<OperationCanceledException>(expired.InnerException);
+                }
 
-            using Process child = Process.GetProcessById(childPid);
-            Assert.False(child.HasExited);
+                Assert.False(File.Exists(finished));
+                File.WriteAllText(release, string.Empty);
+                await raw.WaitForServerExitAsync(token);
+                await server.KillAsync(token);
+            }
+
+            Assert.True(File.Exists(finished), "the foreground job did not finish during shutdown");
         }
         finally
         {
-            File.Delete(pidFile);
-            if (childPid > 0)
-            {
-                try
-                {
-                    Process.GetProcessById(childPid).Kill();
-                }
-                catch (ArgumentException)
-                {
-                    // Already gone.
-                }
-            }
+            await command.CancelAsync();
+            await stop.CancelAsync();
+            Directory.Delete(directory, recursive: true);
         }
     }
 
@@ -653,10 +670,21 @@ public sealed class ServerUtilitiesTests
         Assert.Fail($"The option {name} settled at '{seen}' rather than '{expected}'.");
     }
 
+    private static async Task WaitForRunShellStartAsync(string started, CancellationToken token)
+    {
+        for (int attempt = 0; attempt < 200 && !File.Exists(started); attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), token);
+        }
+
+        Assert.True(File.Exists(started), "tmux never started run-shell's command");
+    }
+
     private static Task<Server> ConnectAsync(
         RawTmuxTestContext raw,
         CancellationToken token,
-        ILogger? logger = null) =>
+        ILogger? logger = null,
+        TmuxInterceptor? interceptor = null) =>
         Server.ConnectAsync(
             new ServerConnectionOptions
             {
@@ -664,6 +692,7 @@ public sealed class ServerUtilitiesTests
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
                 Logger = logger,
+                Interceptor = interceptor,
             },
             token);
 

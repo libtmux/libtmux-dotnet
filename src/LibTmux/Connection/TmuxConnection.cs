@@ -192,7 +192,19 @@ internal sealed class TmuxConnection
             Options.CommandTimeout,
             cancellationToken,
             Options.Clock);
-        return await _dialect.ReadIdentityAsync(deadline.Token).ConfigureAwait(false);
+        try
+        {
+            return await _dialect.ReadIdentityAsync(deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException error)
+            when (deadline.Expired && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TmuxTransportException(
+                $"tmux did not answer within {Options.CommandTimeout}.",
+                ["run-shell", "-C"],
+                TmuxDispatchState.NotDispatched,
+                error);
+        }
     }
 
     internal Task<string> ReadClientVersionAsync(CancellationToken cancellationToken) =>
@@ -213,6 +225,20 @@ internal sealed class TmuxConnection
                 [arguments],
                 cancellationToken),
             CommandContext);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    internal Task<TmuxCommandResult> ExecuteStopAsync(
+        ServerGeneration generation,
+        TmuxVersion? observedVersion,
+        CancellationToken cancellationToken)
+    {
+        ValidateLiveGeneration(generation);
+        return new TmuxCommandDispatcher(
+            (arguments, token) => _dialect is TmuxDialect tmux
+                ? tmux.ExecuteGuardedStopAsync(generation, observedVersion, token)
+                : _dialect.ExecuteGuardedAsync(generation, [arguments], token),
+            CommandContext).ExecuteAsync(["kill-server"], cancellationToken);
     }
 
     [UnsupportedOSPlatform("windows")]

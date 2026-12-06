@@ -10,12 +10,14 @@ internal sealed class TmuxCommandRequest
         TmuxCommandToken[] tokens,
         string[] logicalArguments,
         IReadOnlyList<IReadOnlyList<string>> commands,
-        bool preventServerStart = false)
+        bool preventServerStart = false,
+        bool mayStopServer = false)
     {
         Commands = commands;
         _tokens = tokens;
         LogicalArguments = logicalArguments;
         PreventServerStart = preventServerStart;
+        MayStopServer = mayStopServer;
     }
 
     internal IReadOnlyList<string> LogicalArguments { get; }
@@ -23,6 +25,8 @@ internal sealed class TmuxCommandRequest
     internal IReadOnlyList<IReadOnlyList<string>> Commands { get; }
 
     internal bool PreventServerStart { get; }
+
+    internal bool MayStopServer { get; }
 
     internal static TmuxCommandRequest Single(IReadOnlyList<string> arguments)
     {
@@ -38,7 +42,10 @@ internal sealed class TmuxCommandRequest
     internal static TmuxCommandRequest Group(params IReadOnlyList<string>[] commands) =>
         Group(preventServerStart: false, commands);
 
-    internal static TmuxCommandRequest Group(bool preventServerStart, params IReadOnlyList<string>[] commands)
+    internal static TmuxCommandRequest Group(bool preventServerStart, params IReadOnlyList<string>[] commands) =>
+        Group(preventServerStart, mayStopServer: false, commands);
+
+    internal static TmuxCommandRequest Group(bool preventServerStart, bool mayStopServer, params IReadOnlyList<string>[] commands)
     {
         ArgumentNullException.ThrowIfNull(commands);
         if (commands.Length == 0)
@@ -72,7 +79,7 @@ internal sealed class TmuxCommandRequest
             }
         }
 
-        return new TmuxCommandRequest([.. tokens], [.. logicalArguments], [.. commands], preventServerStart);
+        return new TmuxCommandRequest([.. tokens], [.. logicalArguments], [.. commands], preventServerStart, mayStopServer);
     }
 
     private static void ValidateCommand(IReadOnlyList<string> command, string parameterName)

@@ -1,8 +1,8 @@
 # One-shot: the default
 
 A one-shot call sends one command to tmux, waits for its answer, and returns a
-typed object. It is what every typed method on `Server`, `Session`, `Window`,
-and `Pane` does unless you asked for something else.
+typed result. Most typed methods on `Server`, `Session`, `Window`, and `Pane`
+use this mode.
 
 <!-- snippet: CreateWindow -->
 ```csharp
@@ -113,22 +113,26 @@ Session renamed = await original.RenameAsync("review");
 Console.WriteLine($"{original.Name} -> {renamed.Name}");
 ```
 
-## Cancellation is the deadline
+## Timeouts and cancellation
 
-No call carries a deadline of its own. A `CancellationToken` is what bounds
-one, and a caller that passes none waits as long as tmux takes — which is
-forever against a socket that accepts a connection and never answers:
+`ServerConnectionOptions.CommandTimeout` can bound individual commands. A
+`CancellationToken` also bounds how long you wait when a socket accepts a
+connection and never answers.
 
 ```csharp
 using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 Server server = await Server.ConnectAsync(cancellationToken: deadline.Token);
 ```
 
-Cancelling after the client started kills and reaps it, and the failure says
-so: `TmuxOperationCanceledException` carries the client's process id and
-reports that the command may already have run. What it cannot reap is a
-process the client left behind — a pane's program outlives the client that
-spawned it, by design.
+Cancelling a process command after the client starts kills and reaps the
+client. `TmuxOperationCanceledException` carries its process ID and reports
+that the command may already have run. A pane's program outlives the client
+that spawned it.
+
+`Server.KillAsync` has a five-second deadline to select the daemon, send the
+stop command, and wait for the daemon to exit. A shorter configured command
+timeout can end a command phase sooner. Once tmux acknowledges the stop,
+cancellation or expiry ends the wait while the daemon continues shutting down.
 
 The transport this uses, and the two shapes it beat, are recorded in
 [ADR 0001](../decisions/0001-transport-framing-bakeoff.md).

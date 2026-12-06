@@ -18,15 +18,51 @@ internal sealed partial class TmuxGenerationGuard(
         ServerGeneration expected,
         IReadOnlyList<IReadOnlyList<string>> commands,
         IReadOnlyList<string>? fence,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool reportGeneration = true)
     {
         IReadOnlyList<string> logicalArguments = [.. commands.SelectMany(static command => command)];
         string marker = markerFactory();
         ArgumentException.ThrowIfNullOrWhiteSpace(marker);
-        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence);
+        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence, reportGeneration);
         TmuxCommandResult grouped = await ExecuteRequestAsync(request, logicalArguments, cancellationToken)
             .ConfigureAwait(false);
-        return InterpretResult(expected, logicalArguments, marker, grouped);
+        if (reportGeneration)
+        {
+            return InterpretResult(expected, logicalArguments, marker, grouped);
+        }
+
+        if (grouped.ExitCode == 1 && IsExactMarkerFailure(grouped.StandardError.Span, marker))
+        {
+            throw new StaleServerGenerationException("The tmux server generation changed before the command ran.", expected);
+        }
+
+        return TmuxCommandResultProjection.Remap(grouped, logicalArguments, grouped.StandardOutput);
+    }
+
+    internal async Task<TmuxCommandResult> ExecuteStopAsync(
+        ServerGeneration expected,
+        TmuxVersion version,
+        CancellationToken cancellationToken)
+    {
+        const string stop = "kill-server";
+        IReadOnlyList<string> arguments = [stop];
+        string marker = markerFactory();
+        ArgumentException.ThrowIfNullOrWhiteSpace(marker);
+        string match = $"#{{&&:{GenerationCondition(expected)},{Support.Versions.VersionCondition(version)}}}";
+        // Keep the kill inside the matching branch and report a mismatch without firing command-error.
+        TmuxCommandRequest request = TmuxCommandRequest.Group(
+            preventServerStart: true,
+            mayStopServer: true,
+            ["if-shell", "-F", match, stop, $"run-shell -C {marker}"]);
+        TmuxCommandResult result = await ExecuteRequestAsync(request, arguments, cancellationToken)
+            .ConfigureAwait(false);
+        if (result.ExitCode == 1 && IsExactMarkerFailure(result.StandardError.Span, marker))
+        {
+            throw new StaleServerGenerationException("The selected tmux daemon no longer matches the stop probe.", expected);
+        }
+
+        return TmuxCommandResultProjection.Remap(result, arguments, result.StandardOutput);
     }
 
     private async Task<TmuxCommandResult> ExecuteRequestAsync(
@@ -101,20 +137,29 @@ internal sealed partial class TmuxGenerationGuard(
         ServerGeneration expected,
         IReadOnlyList<IReadOnlyList<string>> commands,
         string marker,
-        IReadOnlyList<string>? fence = null) =>
-        TmuxCommandRequest.Group(preventServerStart: true, [
-            ["display-message", "-p", TmuxConnection.GenerationFormat],
+        IReadOnlyList<string>? fence = null,
+        bool reportGeneration = true)
+    {
+        IReadOnlyList<IReadOnlyList<string>> generation = reportGeneration
+            ? [["display-message", "-p", TmuxConnection.GenerationFormat]] : [];
+        return TmuxCommandRequest.Group(preventServerStart: true, [
+            .. generation,
             Conditional(expected, marker),
             .. fence is null ? Array.Empty<IReadOnlyList<string>>() : [fence],
             .. commands]);
+    }
 
     private static string GenerationText(ServerGeneration expected) =>
         $"{expected.ProcessId.ToString(CultureInfo.InvariantCulture)}:"
         + expected.StartTime.ToString(CultureInfo.InvariantCulture);
+
+    private static string GenerationCondition(ServerGeneration expected) =>
+        $"#{{==:{TmuxConnection.GenerationFormat},{GenerationText(expected)}}}";
+
     internal static IReadOnlyList<string> Conditional(ServerGeneration expected, string mismatchCommand)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mismatchCommand);
-        return ["if-shell", "-F", $"#{{==:{TmuxConnection.GenerationFormat},{GenerationText(expected)}}}", string.Empty, mismatchCommand];
+        return ["if-shell", "-F", GenerationCondition(expected), string.Empty, mismatchCommand];
     }
 
     private static bool TryStripGenerationPrefix(

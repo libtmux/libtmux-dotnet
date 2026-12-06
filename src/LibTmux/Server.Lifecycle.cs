@@ -12,6 +12,7 @@ public sealed partial class Server
 {
     private const int SettleAttempts = 200;
     private static readonly TimeSpan SettleInterval = TimeSpan.FromMilliseconds(5);
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>Starts the tmux server without creating a session.</summary>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
@@ -64,20 +65,45 @@ public sealed partial class Server
     }
 
     /// <summary>Stops the tmux server.</summary>
-    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <param name="cancellationToken">Cancels the command or the wait for exit.</param>
     /// <remarks>
-    /// A server that is already gone is the requested outcome, so an absent
-    /// daemon succeeds rather than failing.
+    /// An absent daemon succeeds. The operation selects the daemon listening
+    /// when the stop begins and waits for it to exit before the socket can be reused.
+    /// tmux can wait for foreground <c>run-shell</c> jobs before it exits.
+    /// After tmux accepts the stop, a deadline or caller cancellation ends the
+    /// wait while tmux continues shutting down.
+    /// If tmux is already shutting down and cannot report its generation,
+    /// the stop probe fails.
     /// </remarks>
+    /// <exception cref="StaleServerGenerationException">A replacement took over the socket after the stop selected a daemon.</exception>
+    /// <exception cref="LibTmuxException">The stop failed or did not complete within five seconds.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task KillAsync(CancellationToken cancellationToken = default)
     {
-        TmuxCommandResult result = await Dispatch(["kill-server"], cancellationToken)
-            .ConfigureAwait(false);
-        if (result.ExitCode != 0 && !TmuxCommandFailure.NamesMissingServer(result) && !NamesDyingServer(result))
+        cancellationToken.ThrowIfCancellationRequested();
+        using var deadline = new TmuxCommandDispatcher.Deadline(StopTimeout, cancellationToken, ConnectionOptions.Clock);
+        try
         {
-            TmuxCommandFailure.ThrowIfFailed(result, "kill-server");
+            var identity = await ReadStopIdentityAsync(deadline.Token).ConfigureAwait(false);
+            deadline.Token.ThrowIfCancellationRequested();
+            if (identity is not { } selected)
+            {
+                return;
+            }
+
+            var process = IdentifyDaemonProcess(selected.Generation.ProcessId);
+            await SendKillAsync(deadline.Token, selected).ConfigureAwait(false);
+            if (process is { } daemon)
+            {
+                await WaitForDaemonExitAsync(daemon, deadline.Token).ConfigureAwait(false);
+            }
         }
+        catch (OperationCanceledException error) when (deadline.Expired && !cancellationToken.IsCancellationRequested)
+        {
+            throw new LibTmuxException("Stopping the tmux server did not complete within five seconds.", error);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     /// <summary>Stops one session.</summary>
@@ -313,7 +339,8 @@ public sealed partial class Server
         {
             await endpoint.KillAsync(cleanup.Token).ConfigureAwait(false);
         }
-        catch (Exception cleanupFailure) when (cleanupFailure is LibTmuxException or OperationCanceledException)
+        catch (Exception cleanupFailure) when (
+            cleanupFailure is LibTmuxException or OperationCanceledException or StaleServerGenerationException)
         {
             // The caller needs the failure that stopped the start, not this one.
             failure.Data["LibTmux.CleanupFailure"] = cleanupFailure;
@@ -444,11 +471,96 @@ public sealed partial class Server
         // next command to report, rather than failing here with less context.
     }
 
-    // A dying server is success for Kill (already stopping is what was asked)
-    // but not-yet-settled for the endpoint wait.
-    private static bool NamesDyingServer(TmuxCommandResult result) =>
-        result.StandardErrorLines.Any(static line =>
+    [UnsupportedOSPlatform("windows")]
+    private async Task<(ServerGeneration Generation, TmuxVersion? Version)?> ReadStopIdentityAsync(
+        CancellationToken cancellationToken)
+    {
+        TmuxConnection connection = Connection ?? throw new InvalidOperationException("The server handle has no connection.");
+        if (await connection.ReadIdentityAsync(cancellationToken).ConfigureAwait(false) is { } identity)
+        {
+            return identity.Generation is ServerGeneration generation
+                ? (generation, identity.Version)
+                : null;
+        }
+
+        TmuxCommandResult result = await connection.ServerDispatcher
+            .ExecuteAsync(["display-message", "-p", ServerGeneration.DisplayFormat], cancellationToken)
+            .ConfigureAwait(false);
+        if (TmuxCommandFailure.NamesMissingServer(result))
+        {
+            return null;
+        }
+
+        TmuxCommandFailure.ThrowIfFailed(result, "server stop probe");
+        return result.StandardOutputLines is [string line]
+            ? (ServerGeneration.Parse(line), null)
+            : throw new TmuxProtocolException("tmux did not report exactly one server generation.", TmuxDispatchState.Dispatched);
+    }
+
+    private static bool NamesAbsentOrDyingServer(TmuxCommandResult result) =>
+        TmuxCommandFailure.NamesMissingServer(result) || result.StandardErrorLines.Any(static line =>
             line.Contains("server exited unexpectedly", StringComparison.Ordinal));
+
+    [UnsupportedOSPlatform("windows")]
+    internal async Task SendKillAsync(
+        CancellationToken cancellationToken,
+        (ServerGeneration Generation, TmuxVersion? Version)? identity = null)
+    {
+        TmuxConnection connection = Connection ?? throw new InvalidOperationException("The server handle has no connection.");
+        TmuxCommandResult result = await (identity is { } selected
+                ? connection.ExecuteStopAsync(selected.Generation, selected.Version, cancellationToken)
+                : connection.ServerDispatcher.ExecuteAsync(["kill-server"], cancellationToken))
+            .ConfigureAwait(false);
+        if (result.ExitCode != 0 && !NamesAbsentOrDyingServer(result))
+        {
+            TmuxCommandFailure.ThrowIfFailed(result, "kill-server");
+        }
+    }
+
+    internal static (int Id, DateTime Started)? IdentifyDaemonProcess(int? processId)
+    {
+        if (processId is not int id)
+        {
+            return null;
+        }
+
+        try
+        {
+            using Process process = Process.GetProcessById(id);
+            return (id, process.StartTime);
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    // The kill reply can arrive while tmux is still ending panes. Check the
+    // process start time in case another process took its ID in the meantime.
+    internal static async Task WaitForDaemonExitAsync((int Id, DateTime Started) process, CancellationToken cancellationToken)
+    {
+        Process? server = null;
+        try
+        {
+            server = Process.GetProcessById(process.Id);
+            if (server.StartTime != process.Started)
+            {
+                server.Dispose();
+                return;
+            }
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            // The process may exit between getting its ID and reading its start time.
+            server?.Dispose();
+            return;
+        }
+
+        using (server)
+        {
+            await server.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     [UnsupportedOSPlatform("windows")]
     private Task<TmuxCommandResult> Dispatch(
@@ -520,11 +632,20 @@ public sealed class OwnedServerScope : IAsyncDisposable
         using CancellationTokenSource cleanup = new(CleanupTimeout);
         try
         {
-            _process ??= Identify(await ReadProcessIdAsync(Value, cleanup.Token).ConfigureAwait(false));
-            await Value.KillAsync(cleanup.Token).ConfigureAwait(false);
+            _process ??= Server.IdentifyDaemonProcess(await ReadProcessIdAsync(Value, cleanup.Token).ConfigureAwait(false));
+            await Value.SendKillAsync(cleanup.Token).ConfigureAwait(false);
             if (_process is { } process)
             {
-                await WaitForExitAsync(process, cleanup.Token).ConfigureAwait(false);
+                try
+                {
+                    await Server.WaitForDaemonExitAsync(process, cleanup.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException error) when (cleanup.IsCancellationRequested)
+                {
+                    throw new LibTmuxException(
+                        "The owned tmux server was told to exit but had not within " + CleanupTimeout.TotalSeconds + " seconds.",
+                        error);
+                }
             }
 
             attempt.SetResult();
@@ -548,59 +669,5 @@ public sealed class OwnedServerScope : IAsyncDisposable
             && int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out int processId)
                 ? processId
                 : null;
-    }
-
-    private static (int Id, DateTime Started)? Identify(int? processId)
-    {
-        if (processId is not int id)
-        {
-            return null;
-        }
-
-        try
-        {
-            using Process process = Process.GetProcessById(id);
-            return (id, process.StartTime);
-        }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or Win32Exception)
-        {
-            // Already gone, so there is nothing to wait for.
-            return null;
-        }
-    }
-
-    // kill-server answers once tmux has the command; the server may still be
-    // ending its panes, with its socket accepting connections.
-    internal static async Task WaitForExitAsync((int Id, DateTime Started) process, CancellationToken cancellationToken)
-    {
-        Process server;
-        try
-        {
-            server = Process.GetProcessById(process.Id);
-            if (server.StartTime != process.Started)
-            {
-                // Another process took the ID after the server exited.
-                server.Dispose();
-                return;
-            }
-        }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or Win32Exception)
-        {
-            return;
-        }
-
-        using (server)
-        {
-            try
-            {
-                await server.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
-            {
-                throw new LibTmuxException(
-                    "The owned tmux server was told to exit but had not within " + CleanupTimeout.TotalSeconds + " seconds.",
-                    error);
-            }
-        }
     }
 }

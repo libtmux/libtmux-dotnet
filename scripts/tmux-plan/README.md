@@ -13,6 +13,8 @@ $ uv run scripts/tmux-plan/plan.py --event push
 
 Scopes are `edges` (oldest and newest release), `full` (the whole table, the
 refusal lanes and tmux master) and `custom` (the refs a dispatch names).
+In an `edges` or `full` run, the newest release on the latest target framework
+also builds the oldest release to test stopping a daemon across version changes.
 [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) describes each.
 
 Run the tests with the [script runner](../README.md#running-the-checks).

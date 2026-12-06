@@ -192,7 +192,7 @@ internal sealed class TmuxControlTransport
             return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        if (commands.Any(static command => IsOnProcess(command)))
+        if (request.MayStopServer || commands.Any(static command => IsOnProcess(command)))
         {
             return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
         }
@@ -291,7 +291,8 @@ internal sealed class TmuxControlTransport
         }
 
         TmuxCommandResult result = await _process(sent, cancellationToken).ConfigureAwait(false);
-        if (_client.Own is not null && request.Commands.Any(static c => EndsSessions.Contains(Canonical(c[0]))))
+        if (_client.Own is not null
+            && (request.MayStopServer || request.Commands.Any(static c => EndsSessions.Contains(Canonical(c[0])))))
         {
             // tmux has ended the client's session or server by the time the
             // command answers, but the client learns it a moment later. Ask it

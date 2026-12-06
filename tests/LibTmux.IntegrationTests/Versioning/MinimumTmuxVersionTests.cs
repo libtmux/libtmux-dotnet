@@ -170,6 +170,11 @@ public sealed class MinimumTmuxVersionTests
 
         await daemon.ReplaceAsync(rejected, token);
 
+        TmuxVersionTooLowException stopRefusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => server.KillAsync(token));
+        Assert.Equal(TmuxVersion.Parse(await daemon.VersionAsync(token)), stopRefusal.ActualVersion);
+        Assert.Equal(TmuxDispatchState.NotDispatched, stopRefusal.Dispatch);
+
         TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
             () => server.ExecuteCommandAsync(["new-session", "-d", "-s", "effect"], token));
         Assert.Equal(TmuxVersion.Parse(await daemon.VersionAsync(token)), refusal.ActualVersion);
@@ -190,6 +195,35 @@ public sealed class MinimumTmuxVersionTests
         await server.ExecuteCommandAsync(["new-session", "-d", "-s", "after"], token);
 
         Assert.Equal(["after", Sentinel], (await daemon.SessionsAsync(token)).Order());
+    }
+
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Stopping_a_server_uses_the_version_read_at_stop_entry(bool startsAtFloor)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string floor = FloorBuild();
+        string qualified = Qualified();
+        await using var daemon = await TestDaemon.StartAsync(startsAtFloor ? floor : qualified, token);
+        string initialVersion = await daemon.VersionAsync(token);
+        Server server = Server.Open(daemon.Options(qualified));
+        TmuxCommandResult initial = await server.ExecuteCommandAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal([Sentinel], initial.StandardOutputLines);
+
+        await daemon.ReplaceAsync(startsAtFloor ? qualified : floor, token);
+        Assert.NotEqual(initialVersion, await daemon.VersionAsync(token));
+        RawProcessResult reported = await daemon.RequireAsync(["display-message", "-p", "#{pid}"], token);
+        using Process selected = Process.GetProcessById(
+            int.Parse(Assert.Single(reported.StandardOutputLines), NumberStyles.None, CultureInfo.InvariantCulture));
+        Assert.False(selected.HasExited);
+
+        await server.KillAsync(token);
+
+        Assert.True(selected.HasExited);
     }
 
     [UnixFact]
@@ -246,6 +280,7 @@ public sealed class MinimumTmuxVersionTests
         // and the executable's own diagnostics stay available below the floor.
         Assert.Equal(0, (await server.ExecuteCommandAsync(["kill-server"], token)).ExitCode);
         await server.KillAsync(token);
+        Assert.False(File.Exists(socket));
         TmuxCommandResult banner = await server.ExecuteCommandAsync(["-V"], token);
         Assert.Contains("tmux", Assert.Single(banner.StandardOutputLines), StringComparison.Ordinal);
     }
@@ -345,6 +380,27 @@ public sealed class MinimumTmuxVersionTests
 
         Assert.Equal(string.Empty, await daemon.OptionAsync("@after-display", token));
         Assert.Equal(string.Empty, await daemon.OptionAsync("@command-error", token));
+    }
+
+    [UnixFact]
+    public async Task Stopping_a_daemon_does_not_fire_its_after_display_hook()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using var daemon = await TestDaemon.StartAsync(Qualified(), token);
+        using var directory = new ScratchDirectory();
+        string marker = Path.Join(directory.Path, "display-hook");
+        string touch = $"touch {PaneRunner.ShellQuote(marker)}";
+        await daemon.RequireAsync(
+            ["set-hook", "-g", "after-display-message", $"run-shell {PaneRunner.ShellQuote(touch)}"], token);
+
+        await daemon.RequireAsync(["display-message", "-p", "control"], token);
+        Assert.True(File.Exists(marker));
+        File.Delete(marker);
+
+        Server server = Server.Open(daemon.Options(Qualified()));
+        await server.KillAsync(token);
+
+        Assert.False(File.Exists(marker));
     }
 
     [UnixFact]

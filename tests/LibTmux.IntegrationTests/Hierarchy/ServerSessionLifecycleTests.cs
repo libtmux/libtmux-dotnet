@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
@@ -81,6 +83,200 @@ public sealed class ServerSessionLifecycleTests
         }
 
         Assert.Throws<ArgumentException>(() => System.Diagnostics.Process.GetProcessById(processId));
+    }
+
+    [UnixFact]
+    public async Task Killing_an_ordinary_server_waits_for_exit_before_socket_reuse()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = Server.Open(new ServerConnectionOptions
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+        });
+        Session session = Assert.Single(await server.GetSessionsAsync(token));
+        // Multiple panes keep tmux busy ending the old daemon after the client answers.
+        for (int index = 0; index < 40; index++)
+        {
+            _ = await session.CreateWindowAsync(new NewWindowRequest { Command = "exec sleep 60" }, token);
+        }
+
+        RawTmuxResult answer = await RequireRawSuccessAsync(raw, ["display-message", "-p", "#{pid}"], token);
+        using System.Diagnostics.Process original = System.Diagnostics.Process.GetProcessById(
+            int.Parse(Assert.Single(answer.StandardOutputLines), System.Globalization.CultureInfo.InvariantCulture));
+
+        await server.KillAsync(token);
+
+        Assert.True(original.HasExited);
+        Session replacement = await server.CreateSessionAsync(new NewSessionRequest { Name = "after-stop" }, token);
+        Assert.Equal("after-stop", replacement.Name);
+
+        await server.KillAsync(token);
+        await server.KillAsync(token);
+        Assert.False(await server.IsAliveAsync(token));
+    }
+
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Killing_a_server_leaves_a_replacement_that_arrived_before_dispatch_running(bool hookWaits)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        bool hasErrorHook = TmuxFeatureSupport.Version >= TmuxVersion.Parse("3.5");
+        const string hookOutcome = "@stop-command-error";
+        const string releaseHook = "release-stop-error-hook";
+        Server server = Server.Open(new ServerConnectionOptions
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+            Interceptor = async (invocation, next, cancellationToken) =>
+            {
+                if (invocation.Arguments.Contains("kill-server", StringComparer.Ordinal))
+                {
+                    await RequireRawSuccessAsync(raw, ["kill-server"], cancellationToken);
+                    await raw.WaitForServerExitAsync(cancellationToken);
+                    await RequireRawSuccessAsync(raw, ["new-session", "-d", "-s", "replacement"], cancellationToken);
+                    if (hasErrorHook)
+                    {
+                        string hook = $"set-option -g {hookOutcome} fired"
+                            + (hookWaits ? $" ; wait-for {releaseHook}" : string.Empty);
+                        await RequireRawSuccessAsync(raw, ["set-hook", "-g", "command-error", hook], cancellationToken);
+                    }
+                }
+
+                return await next(cancellationToken);
+            },
+        });
+
+        try
+        {
+            await Assert.ThrowsAsync<StaleServerGenerationException>(() => server.KillAsync(token));
+        }
+        finally
+        {
+            if (hasErrorHook && hookWaits)
+            {
+                _ = await raw.ExecuteAsync(["wait-for", "-S", releaseHook], token);
+            }
+        }
+
+        RawTmuxResult sessions = await RequireRawSuccessAsync(raw, ["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal("replacement", Assert.Single(sessions.StandardOutputLines));
+        RawTmuxResult hookMarker = await RequireRawSuccessAsync(raw, ["show-options", "-gqv", hookOutcome], token);
+        Assert.Empty(hookMarker.StandardOutputLines);
+    }
+
+    [UnixFact]
+    public async Task Failed_owned_start_reports_the_original_failure_when_cleanup_finds_a_replacement()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        await RequireRawSuccessAsync(raw, ["kill-server"], token);
+        await raw.WaitForServerExitAsync(token);
+        var startupFailure = new LibTmuxException("Startup failed after tmux began serving.");
+        var options = new ServerConnectionOptions
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+            Interceptor = async (invocation, next, cancellationToken) =>
+            {
+                if (invocation.Arguments.Contains("start-server", StringComparer.Ordinal))
+                {
+                    await RequireRawSuccessAsync(raw, ["new-session", "-d", "-s", "started"], cancellationToken);
+                    throw startupFailure;
+                }
+
+                if (invocation.Arguments.Contains("kill-server", StringComparer.Ordinal))
+                {
+                    RawTmuxResult pid = await RequireRawSuccessAsync(
+                        raw, ["display-message", "-p", "#{pid}"], cancellationToken);
+                    using Process started = Process.GetProcessById(
+                        int.Parse(Assert.Single(pid.StandardOutputLines), CultureInfo.InvariantCulture));
+                    await RequireRawSuccessAsync(raw, ["kill-server"], cancellationToken);
+                    await started.WaitForExitAsync(cancellationToken);
+                    await RequireRawSuccessAsync(raw, ["new-session", "-d", "-s", "replacement"], cancellationToken);
+                }
+
+                return await next(cancellationToken);
+            },
+        };
+
+        LibTmuxException error = await Assert.ThrowsAsync<LibTmuxException>(() => Server.CreateOwnedAsync(options, token));
+
+        Assert.Same(startupFailure, error);
+        Assert.IsType<StaleServerGenerationException>(error.Data["LibTmux.CleanupFailure"]);
+        RawTmuxResult sessions = await RequireRawSuccessAsync(raw, ["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal("replacement", Assert.Single(sessions.StandardOutputLines));
+    }
+
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Stopping_server_respects_cancellation_and_deadline(bool acknowledge, bool cancel)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        RawTmuxResult answer = await RequireRawSuccessAsync(raw, ["display-message", "-p", ServerGeneration.DisplayFormat], token);
+        var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Server server = Server.Open(new ServerConnectionOptions
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+            Interceptor = async (invocation, next, cancellationToken) =>
+            {
+                if (!invocation.Arguments.Contains("kill-server", StringComparer.Ordinal))
+                {
+                    return await next(cancellationToken);
+                }
+
+                requested.SetResult();
+                if (!acknowledge)
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+
+                // Acknowledge the stop while leaving the real daemon available to the wait.
+                return new TmuxCommandResult(
+                    invocation.Arguments, answer.ExitCode, answer.StandardOutput, answer.StandardError,
+                    answer.StandardOutputLines, answer.StandardErrorLines);
+            },
+        });
+
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+        Task stopping = server.KillAsync(stop.Token);
+        try
+        {
+            await requested.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            if (cancel)
+            {
+                stop.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
+            }
+            else
+            {
+                LibTmuxException expired = await Assert.ThrowsAsync<LibTmuxException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
+                Assert.IsAssignableFrom<OperationCanceledException>(expired.InnerException);
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        await RequireRawSuccessAsync(raw, ["list-sessions"], token);
     }
 
     [Fact(
