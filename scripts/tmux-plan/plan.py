@@ -202,6 +202,7 @@ def plan(
 ) -> dict[str, t.Any]:
     """Return the matrix, the lanes and the job count for one run."""
     supported: list[str] = manifest["supported"]
+    edges = edge_versions(supported)
     chosen = resolve_scope(event, ref, scope)
     check_scope_inputs(chosen, tmux_ref)
 
@@ -211,7 +212,7 @@ def plan(
     elif chosen == "full":
         versions = list(supported)
     else:
-        versions = edge_versions(supported)
+        versions = edges
 
     cells = [
         cell(version, framework, version in supported)
@@ -219,6 +220,12 @@ def plan(
         for framework in frameworks
     ]
     require_cells(cells)
+    if chosen != "custom" and len(edges) == 2:
+        oldest, newest = edges
+        for each in cells:
+            if (each["tmux"], each["framework"]) == (newest, FRAMEWORKS[-1]):
+                each["stop_floor"] = oldest
+
     lanes = select_lanes(chosen, event, manifest["rejected"])
     assign_tmate(event, tmate or "off", cells, lanes)
 

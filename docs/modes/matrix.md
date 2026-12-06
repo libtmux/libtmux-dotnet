@@ -126,11 +126,17 @@ promises nothing about how a check treats one. See
 Before the first command, the library asks the daemon for its version with
 `run-shell -C`, which fires no `after-*` or `command-error` hook, and throws
 `TmuxVersionTooLowException` for a daemon below the minimum or a report it
-cannot rank, such as `master`. Every command list then opens with an `if-shell`
-that fails unless the daemon still reports that version, so a replaced daemon
-is checked again before anything runs. On a replacement below the minimum the
-command is refused with no effect, a supported replacement is checked afresh,
-and a failed fence on tmux 3.5 or newer fires `command-error`.
+cannot rank, such as `master`. Ordinary command lists then open with an
+`if-shell` that fails unless the daemon still reports that version, so a
+replaced daemon is checked again before anything runs. On a replacement below
+the minimum the command is refused with no effect, a supported replacement is
+checked afresh, and a failed fence on tmux 3.5 or newer fires `command-error`.
+
+`Server.KillAsync` uses the generation and version it reads when the stop
+begins. If the command reaches a replacement, it leaves that daemon running
+and throws `StaleServerGenerationException` without firing
+`command-error`. A raw `kill-server` sent through `ExecuteCommandAsync` follows
+the ordinary command rules.
 
 An endpoint with no daemon takes its version from the executable that would
 start one, which may report its own file name in place of `tmux`. `kill-server`

@@ -19,6 +19,7 @@ def test_a_build_before_3_2_skips_the_two_tests_that_run_it_as_a_client(version:
     skipped = command[command.index("--filter-not-method") + 1 : command.index("--fail-skips")]
     assert skipped == [
         lane.NEEDS_THE_CONTROL_CLIENT,
+        lane.NEEDS_TWO_SUPPORTED_RELEASES,
         "*reports_a_different_version",
         "*executable_that_would_start_it_is_below_the_minimum",
     ]
@@ -29,7 +30,11 @@ def test_a_later_rejected_build_skips_what_only_an_earlier_one_does(version: str
     command = lane.test_command(version)
 
     skipped = command[command.index("--filter-not-method") + 1 : command.index("--fail-skips")]
-    assert skipped == [lane.NEEDS_THE_CONTROL_CLIENT, "*before_3_2*"]
+    assert skipped == [
+        lane.NEEDS_THE_CONTROL_CLIENT,
+        lane.NEEDS_TWO_SUPPORTED_RELEASES,
+        "*before_3_2*",
+    ]
 
 
 def test_a_skipped_test_fails_the_lane_and_fewer_tests_than_expected_do_too() -> None:

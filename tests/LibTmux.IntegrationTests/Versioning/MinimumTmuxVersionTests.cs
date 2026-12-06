@@ -209,11 +209,13 @@ public sealed class MinimumTmuxVersionTests
         string floor = FloorBuild();
         string qualified = Qualified();
         await using var daemon = await TestDaemon.StartAsync(startsAtFloor ? floor : qualified, token);
+        string initialVersion = await daemon.VersionAsync(token);
         Server server = Server.Open(daemon.Options(qualified));
         TmuxCommandResult initial = await server.ExecuteCommandAsync(["list-sessions", "-F", "#{session_name}"], token);
         Assert.Equal([Sentinel], initial.StandardOutputLines);
 
         await daemon.ReplaceAsync(startsAtFloor ? qualified : floor, token);
+        Assert.NotEqual(initialVersion, await daemon.VersionAsync(token));
         RawProcessResult reported = await daemon.RequireAsync(["display-message", "-p", "#{pid}"], token);
         using Process selected = Process.GetProcessById(
             int.Parse(Assert.Single(reported.StandardOutputLines), NumberStyles.None, CultureInfo.InvariantCulture));

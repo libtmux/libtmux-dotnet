@@ -109,6 +109,33 @@ def check_dispatch_can_ask_for_everything() -> None:
     assert result["advisory"] is True
 
 
+@pytest.mark.parametrize("scope", ["edges", "full"])
+def test_mixed_stop_uses_the_manifest_edges_on_the_maintained_framework(scope: str) -> None:
+    """Only the latest framework on the newest release gets a second binary."""
+    manifest = {
+        **MANIFEST,
+        "minimum": "4.1",
+        "maximumTested": "4.4",
+        "supported": ["4.1", "4.2", "4.4"],
+    }
+    result = plan.plan(manifest, event="pull_request", scope=scope)
+
+    assert [
+        (each["tmux"], each["framework"], each["stop_floor"])
+        for each in cells(result)
+        if each.get("stop_floor")
+    ] == [("4.4", FRAMEWORKS[-1], "4.1")]
+
+
+def test_mixed_stop_does_not_add_a_fixture_to_custom_or_older_framework_runs() -> None:
+    """A narrower request keeps exactly the versions and frameworks it selected."""
+    profiles = [
+        run("workflow_dispatch", scope="custom", tmux_ref=NEWEST),
+        run("workflow_dispatch", scope="edges", dotnet=FRAMEWORKS[0]),
+    ]
+    assert all(not each.get("stop_floor") for result in profiles for each in cells(result))
+
+
 def check_custom_builds_the_named_refs() -> None:
     sha = "a" * 40
     result = run("workflow_dispatch", scope="custom", tmux_ref=f"{NEWEST}, 3.6b,master,{sha}")

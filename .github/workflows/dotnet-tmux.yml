@@ -246,12 +246,12 @@ jobs:
           ref: ${{ matrix.tmux }}
           add-to-path: 'true'
 
-      - name: Build tmux 3.3a for mixed-version stop tests
-        if: ${{ matrix.expected == '3.8' && matrix.framework == 'net10.0' }}
+      - name: Build the minimum tmux for mixed-version stop tests
+        if: ${{ matrix.stop_floor }}
         id: stop-floor
         uses: libtmux/.github/actions/build-tmux@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
-          ref: '3.3a'
+          ref: ${{ matrix.stop_floor }}
           add-to-path: 'false'
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -315,6 +315,7 @@ jobs:
           dotnet test \
             --test-modules "tests/LibTmux.IntegrationTests/bin/Release/${MATRIX_FRAMEWORK}/LibTmux.IntegrationTests.dll" \
             --filter-not-class LibTmux.IntegrationTests.Documentation.ReadmeExampleTests \
+            --filter-not-method '*Stopping_a_server_uses_the_version_read_at_stop_entry' \
             --minimum-expected-tests 800 \
             --hangdump \
             --hangdump-timeout 5m \
@@ -326,6 +327,22 @@ jobs:
       - name: Name a hung integration test
         if: failure() && steps.integration-tests.outcome == 'failure'
         run: cat "${RUNNER_TEMP}"/integration-results/dotnet_*_hang.log 2>/dev/null || echo "No integration test was hung."
+
+      - name: Mixed-version stop tests
+        if: ${{ matrix.stop_floor }}
+        env:
+          LIBTMUX_TEST_TMUX: ${{ steps.tmux.outputs.binary }}
+          LIBTMUX_FLOOR_TMUX: ${{ steps.stop-floor.outputs.binary }}
+          LIBTMUX_INTEGRATION_REQUIRED: '1'
+          FLOOR_TMUX_VERSION: ${{ matrix.stop_floor }}
+          MATRIX_FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          test "$("${LIBTMUX_FLOOR_TMUX}" -V)" = "tmux ${FLOOR_TMUX_VERSION}"
+          dotnet test \
+            --test-modules "tests/LibTmux.IntegrationTests/bin/Release/${MATRIX_FRAMEWORK}/LibTmux.IntegrationTests.dll" \
+            --filter-method '*Stopping_a_server_uses_the_version_read_at_stop_entry' \
+            --fail-skips on \
+            --minimum-expected-tests 2
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && steps.integration-tests.outcome == 'failure'
