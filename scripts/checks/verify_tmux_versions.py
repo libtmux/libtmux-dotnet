@@ -31,8 +31,8 @@ def load(root: pathlib.Path) -> dict[str, t.Any]:
 def verify_plan(root: pathlib.Path, manifest: dict[str, t.Any]) -> list[str]:
     """Check that the plan, not a list of its own, decides what CI covers.
 
-    A push covers the floor and the newest tested release, a full run covers
-    the whole table and every refusal lane, and both are read from the manifest.
+    A push covers the diagonal endpoints, a full run covers the active table,
+    exact 3.7 and every refusal lane, and both are read from the manifest.
     """
     relative = "scripts/tmux-plan/plan.py"
     path = root / relative
@@ -68,7 +68,11 @@ def verify_plan(root: pathlib.Path, manifest: dict[str, t.Any]) -> list[str]:
                 f"{relative}: a push covers {covered_pairs(edges)}, "
                 f"not diagonal edges {expected_edge_pairs}"
             )
-    full = plan["plan"](manifest, event="schedule", ref="refs/heads/master")
+    try:
+        full = plan["plan"](manifest, event="schedule", ref="refs/heads/master")
+    except ValueError as error:
+        found.append(f"{relative}: {error}")
+        return found
     expected_full_versions = [version for version in supported if version not in retired]
     if covered(full) != expected_full_versions:
         found.append(
@@ -111,6 +115,19 @@ def verify(root: pathlib.Path) -> list[str]:
         )
     if supported[-1] != newest:
         violations.append(f"{MANIFEST}: maximumTested {newest} is not the last supported")
+    retired_raw = manifest.get("fullRetired", [])
+    if not isinstance(retired_raw, list) or not all(isinstance(item, str) for item in retired_raw):
+        violations.append(f"{MANIFEST}: fullRetired must be a list of version strings")
+    else:
+        for version in retired_raw:
+            if version not in supported:
+                violations.append(f"{MANIFEST}: fullRetired entry {version} is not in supported")
+            if version in (minimum, newest):
+                violations.append(f"{MANIFEST}: fullRetired may not retire endpoint {version}")
+            if manifest.get("transition") == "3.7" and version == "3.7a":
+                violations.append(
+                    f"{MANIFEST}: fullRetired may not retire 3.7a while transition is 3.7"
+                )
 
     def read(relative: str) -> str | None:
         path = root / relative

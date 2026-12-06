@@ -174,3 +174,16 @@ def test_a_missing_plan_is_reported(tmp_path: pathlib.Path) -> None:
     assert verify(root) == [
         "scripts/tmux-plan/plan.py: missing, so what CI covers cannot be checked"
     ]
+
+
+def test_full_retired_entries_are_validated(tmp_path: pathlib.Path) -> None:
+    root = write(tmp_path, VERSIONS)
+    manifest_path = root / "eng" / "tmux" / "versions.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["fullRetired"] = ["3.99", "3.3a", "3.7a"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    violations = verify(root)
+    assert any("fullRetired entry 3.99 is not in supported" in item for item in violations)
+    assert any("fullRetired may not retire endpoint 3.3a" in item for item in violations)
+    assert any("fullRetired may not retire 3.7a" in item for item in violations)

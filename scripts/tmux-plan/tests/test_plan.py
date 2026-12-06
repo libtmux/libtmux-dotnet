@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import subprocess
 import sys
 import typing as t
 
@@ -127,6 +128,7 @@ def test_mixed_stop_uses_the_manifest_edges_on_the_maintained_framework(scope: s
         "minimum": "4.1",
         "maximumTested": "4.4",
         "supported": ["4.1", "4.2", "4.4"],
+        "fullRetired": [],
     }
     result = plan.plan(manifest, event="pull_request", scope=scope)
 
@@ -782,3 +784,81 @@ def test_a_refused_plan_exits_nonzero_and_writes_nothing(
     assert status == 1
     assert "needs tmux-ref" in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_run_edges_converts_subprocess_errors_to_plan_error(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Missing executables or -V failures in one edge leg still run the rest."""
+    edge_cells = [
+        {"tmux": "3.3a", "framework": "net8.0", "expected": "3.3a", "slug": "3.3a"},
+        {"tmux": "3.8", "framework": "net10.0", "expected": "3.8", "slug": "3.8"},
+    ]
+    tmux_map = {"3.3a": "/no/such/tmux-3.3a", "3.8": "/opt/tmux-3.8/bin/tmux"}
+    seen: list[str] = []
+
+    def fake_check_output(command: list[str], **_kwargs: object) -> str:
+        seen.append(command[0])
+        if "3.3a" in command[0]:
+            raise FileNotFoundError(command[0])
+        return "tmux 3.8\n"
+
+    def fake_run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(plan.subprocess, "check_output", fake_check_output)
+    monkeypatch.setattr(plan.subprocess, "run", fake_run)
+
+    with pytest.raises(plan.PlanError, match="edge matrix failed \\(1 leg"):
+        plan.run_edges(edge_cells, tmux_map, results_root=tmp_path)
+
+    assert seen == ["/no/such/tmux-3.3a", "/opt/tmux-3.8/bin/tmux"]
+
+
+def test_run_rejected_reads_manifest_minimum_and_converts_errors(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest_path = tmp_path / "versions.json"
+    manifest_data = json.loads(plan.MANIFEST.read_text(encoding="utf-8"))
+    manifest_data["minimum"] = "3.4"
+    manifest_path.write_text(json.dumps(manifest_data), encoding="utf-8")
+
+    monkeypatch.setenv("REJECTED_JSON", '["3.0a","3.1c"]')
+    monkeypatch.setenv("LIBTMUX_FLOOR_TMUX", "/opt/floor/tmux")
+    monkeypatch.setenv("REJECTED_0", "3.0a")
+    monkeypatch.setenv("REJECTED_0_BINARY", "/no/such/r30")
+    monkeypatch.setenv("REJECTED_1", "3.1c")
+    monkeypatch.setenv("REJECTED_1_BINARY", "/opt/r31/tmux")
+
+    seen: list[str] = []
+
+    def fake_check_output(command: list[str], **_kwargs: object) -> str:
+        seen.append(command[0])
+        if command[0] == "/opt/floor/tmux":
+            return "tmux 3.4\n"
+        if command[0] == "/no/such/r30":
+            raise FileNotFoundError(command[0])
+        return "tmux 3.1c\n"
+
+    def fake_run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(plan.subprocess, "check_output", fake_check_output)
+    monkeypatch.setattr(plan.subprocess, "run", fake_run)
+
+    assert plan.main(["--run-rejected", "--manifest", str(manifest_path)]) == 1
+    assert seen == ["/opt/floor/tmux", "/no/such/r30", "/opt/r31/tmux"]
+    assert "tmux 3.0a" in capsys.readouterr().err
+
+
+def test_full_retired_rejects_unknown_and_endpoint_versions() -> None:
+    manifest = plan.load_manifest()
+    bad_unknown = {**manifest, "fullRetired": ["3.99"]}
+    with pytest.raises(plan.PlanError, match="unknown version"):
+        plan.plan(bad_unknown, event="workflow_dispatch", scope="full")
+
+    bad_endpoint = {**manifest, "fullRetired": [manifest["supported"][0]]}
+    with pytest.raises(plan.PlanError, match="may not retire endpoint"):
+        plan.plan(bad_endpoint, event="workflow_dispatch", scope="full")

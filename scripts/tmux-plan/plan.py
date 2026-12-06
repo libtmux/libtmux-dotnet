@@ -10,11 +10,12 @@ source of truth.
 
 Scopes:
 
-- `edges`: the oldest and newest supported release. The default for a push, a
-  pull request and a dispatch.
-- `full`: the whole table, the refusal lanes, the lane for the one release
-  that needs exact-version tests, and the tmux master lane where the event
-  allows it. Scheduled runs, tag refs, `release.yml`, and a dispatch that asks.
+- `edges`: diagonal oldest/newest supported endpoints (`--run-edges` runs them
+  inline inside `build`).
+- `full`: endpoints on both frameworks, non-retired intermediates on
+  `net10.0`, consolidated refusal lane (`--run-rejected`), exact 3.7, and tmux
+  master where the event allows it. Scheduled runs, tag refs, `release.yml`,
+  and a dispatch that asks.
 - `custom`: only the tmux versions, tags, branches or commits a dispatch names.
 
 A scope input wins over the event, because a workflow called by
@@ -205,9 +206,21 @@ def edge_targets(run_matrix: bool, cells: list[dict[str, str]]) -> tuple[str, st
     return (seen[0] if len(seen) > 0 else "", seen[1] if len(seen) > 1 else "")
 
 
+def check_full_retired(supported: list[str], retired: set[str], edges: list[str]) -> None:
+    """Refuse fullRetired entries outside `supported` or naming an endpoint."""
+    unknown = sorted(retired - set(supported))
+    if unknown:
+        raise PlanError(f"fullRetired names unknown version(s): {', '.join(unknown)}")
+    retired_edges = sorted(retired & set(edges))
+    if retired_edges:
+        raise PlanError(f"fullRetired may not retire endpoint(s): {', '.join(retired_edges)}")
+
+
 def full_cells(supported: list[str], retired: set[str], dotnet: str) -> list[dict[str, str]]:
     """Return full-scope matrix cells: endpoints on both TFMs, intermediates on primary."""
-    edges = set(edge_versions(supported))
+    edges = edge_versions(supported)
+    check_full_retired(supported, retired, edges)
+    edge_set = set(edges)
     active = [version for version in supported if version not in retired]
     if split_list(dotnet):
         frameworks = select_frameworks(dotnet)
@@ -215,7 +228,7 @@ def full_cells(supported: list[str], retired: set[str], dotnet: str) -> list[dic
     primary = FRAMEWORKS[-1]
     cells: list[dict[str, str]] = []
     for version in active:
-        target_frameworks = FRAMEWORKS if version in edges else (primary,)
+        target_frameworks = FRAMEWORKS if version in edge_set else (primary,)
         for framework in target_frameworks:
             cells.append(cell(version, framework, True))
     return cells
@@ -338,6 +351,22 @@ def outputs(result: dict[str, t.Any]) -> dict[str, str]:
     }
 
 
+def _verify_tmux_version(
+    binary: str,
+    expected: str,
+    *,
+    env: dict[str, str] | None = None,
+    label: str = "tmux",
+) -> None:
+    """Run `binary -V` and require an exact `tmux <expected>` match."""
+    try:
+        reported = subprocess.check_output([binary, "-V"], env=env, text=True).strip()
+    except (subprocess.CalledProcessError, OSError) as error:
+        raise PlanError(f"{label} -V failed: {error}") from error
+    if reported != f"tmux {expected}":
+        raise PlanError(f"expected {label} 'tmux {expected}', got {reported!r}")
+
+
 def run_edges(
     cells: list[dict[str, str]],
     tmux_map: dict[str, str],
@@ -351,13 +380,18 @@ def run_edges(
     failures: list[str] = []
 
     def invoke(command: list[str], env: dict[str, str], label: str) -> None:
-        if runner is not None:
-            outcome = runner(command, env)
-            code = (
-                outcome.returncode if isinstance(outcome, subprocess.CompletedProcess) else outcome
-            )
-        else:
-            code = subprocess.run(command, env=env, check=False).returncode
+        try:
+            if runner is not None:
+                outcome = runner(command, env)
+                code = (
+                    outcome.returncode
+                    if isinstance(outcome, subprocess.CompletedProcess)
+                    else outcome
+                )
+            else:
+                code = subprocess.run(command, env=env, check=False).returncode
+        except OSError as error:
+            raise PlanError(f"{label} failed to start: {error}") from error
         if code != 0:
             raise PlanError(f"{label} exited with {code}")
 
@@ -393,11 +427,7 @@ def run_edges(
         try:
             if expected:
                 if runner is None:
-                    reported = subprocess.check_output(
-                        [binary, "-V"], env=cell_env, text=True
-                    ).strip()
-                    if reported != f"tmux {expected}":
-                        raise PlanError(f"expected 'tmux {expected}', got {reported!r}")
+                    _verify_tmux_version(binary, expected, env=cell_env)
                 else:
                     invoke([binary, "-V"], cell_env, "tmux -V")
             invoke(
@@ -444,13 +474,7 @@ def run_edges(
                 raise
             if stop_floor:
                 if runner is None:
-                    floor_reported = subprocess.check_output(
-                        [floor_binary, "-V"], env=cell_env, text=True
-                    ).strip()
-                    if floor_reported != f"tmux {stop_floor}":
-                        raise PlanError(
-                            f"expected floor 'tmux {stop_floor}', got {floor_reported!r}"
-                        )
+                    _verify_tmux_version(floor_binary, stop_floor, env=cell_env, label="floor")
                 else:
                     invoke([floor_binary, "-V"], cell_env, "floor tmux -V")
                 invoke(
@@ -510,6 +534,7 @@ def run_rejected(
     versions: list[str],
     floor_binary: str,
     rejected_map: dict[str, str],
+    floor_version: str = "3.3a",
     *,
     runner: t.Callable[[list[str], dict[str, str]], subprocess.CompletedProcess[str] | int]
     | None = None,
@@ -520,9 +545,7 @@ def run_rejected(
     if not floor_binary:
         raise PlanError("missing floor tmux binary path")
     if runner is None:
-        reported_client = subprocess.check_output([floor_binary, "-V"], text=True).strip()
-        if reported_client != "tmux 3.3a":
-            raise PlanError(f"expected floor client 'tmux 3.3a', got {reported_client!r}")
+        _verify_tmux_version(floor_binary, floor_version, label="floor client")
     failures: list[str] = []
     for version in versions:
         rejected_binary = rejected_map.get(version, "")
@@ -537,14 +560,21 @@ def run_rejected(
         lane_env.setdefault("TMUX_TMPDIR", "/tmp/libtmux-dotnet-test")
         try:
             if runner is None:
-                reported = subprocess.check_output([rejected_binary, "-V"], text=True).strip()
-                if reported != f"tmux {version}":
-                    raise PlanError(f"expected 'tmux {version}', got {reported!r}")
-                code = subprocess.run(
-                    ["uv", "run", "scripts/rejected-lane/rejected_lane.py", "--version", version],
-                    env=lane_env,
-                    check=False,
-                ).returncode
+                _verify_tmux_version(rejected_binary, version, label="rejected")
+                try:
+                    code = subprocess.run(
+                        [
+                            "uv",
+                            "run",
+                            "scripts/rejected-lane/rejected_lane.py",
+                            "--version",
+                            version,
+                        ],
+                        env=lane_env,
+                        check=False,
+                    ).returncode
+                except OSError as error:
+                    raise PlanError(f"rejected_lane failed to start: {error}") from error
             else:
                 outcome = runner(
                     ["uv", "run", "scripts/rejected-lane/rejected_lane.py", "--version", version],
@@ -613,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if arguments.run_rejected:
         try:
+            manifest = load_manifest(arguments.manifest)
+            floor_version = str(manifest["minimum"])
             versions = t.cast(list[str], json.loads(os.environ.get("REJECTED_JSON", "[]")))
             floor_binary = os.environ.get("LIBTMUX_FLOOR_TMUX", "")
             rejected_map: dict[str, str] = {}
@@ -621,8 +653,8 @@ def main(argv: list[str] | None = None) -> int:
                 binary = os.environ.get(f"REJECTED_{index}_BINARY", "")
                 if ver:
                     rejected_map[ver] = binary
-            run_rejected(versions, floor_binary, rejected_map)
-        except (PlanError, KeyError, json.JSONDecodeError) as error:
+            run_rejected(versions, floor_binary, rejected_map, floor_version=floor_version)
+        except (PlanError, KeyError, json.JSONDecodeError, OSError) as error:
             print(f"rejected: {error}", file=sys.stderr)
             return 1
         return 0
