@@ -53,6 +53,41 @@ public sealed class ServerGenerationTests
         Assert.Equal(0, initialized);
     }
 
+    [UnixFact]
+    public async Task Named_buffer_availability_agrees_with_the_daemons_command_guard()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext context = await RawTmuxTestContext.StartAsync(token);
+        Server connected = await Server.ConnectAsync(new ServerConnectionOptions
+        {
+            TmuxBinaryPath = context.TmuxBinaryPath,
+            SocketPath = context.SocketPath,
+            ConfigurationFile = "/dev/null",
+        }, token);
+        const string id = "buffer-delete-named";
+        TmuxCapability capability = connected.Capabilities[id];
+        Assert.Equal("3.4", capability.Since.Raw);
+        await connected.Buffers.SetAsync("keep", "example", cancellationToken: token);
+
+        if (connected.Version >= TmuxVersion.Parse("3.4"))
+        {
+            Assert.Equal(TmuxCapabilityState.Supported, capability.State);
+            await connected.Buffers.DeleteAsync("example", token);
+            Assert.DoesNotContain(await connected.Buffers.GetAllAsync(token), item => item.Name == "example");
+        }
+        else
+        {
+            Assert.Equal(TmuxCapabilityState.Unsupported, capability.State);
+            TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+                () => connected.Buffers.DeleteAsync("example", token));
+            Assert.Equal(id, refusal.CapabilityId);
+            Assert.Equal(capability.Since, refusal.RequiredVersion);
+            Assert.Equal(connected.Version, refusal.ActualVersion);
+            Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
+            Assert.Equal("keep", await connected.Buffers.GetAsync("example", token));
+        }
+    }
+
     public static TheoryData<TmuxColorMode> SupportedColorModes =>
         [
             TmuxColorMode.Default,

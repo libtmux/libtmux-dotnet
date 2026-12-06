@@ -280,6 +280,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val newSession: cancellationToken: CancellationToken -> spec: SessionSpec -> server: LibTmux.Server -> Task<LibTmux.Session>` | Creates a session as described: its windows, and each window's splits. |
 | `val panes: server: LibTmux.Server -> Query<LibTmux.Pane>` | Queries every pane. |
 | `val sessions: server: LibTmux.Server -> Query<LibTmux.Session>` | Queries every session. |
+| `val tryFindCapability: id: string -> server: LibTmux.Server -> TmuxCapability option` | Returns a manifest capability and its daemon support, or None for an unknown ID. |
 | `val tryFindClient: cancellationToken: CancellationToken -> name: string -> server: LibTmux.Server -> Task<Client option>` | Returns the client with an exact name or None after a successful listing finds no match. |
 | `val tryFindPane: cancellationToken: CancellationToken -> id: PaneId -> server: LibTmux.Server -> Task<LibTmux.Pane option>` | Returns a pane or None after a successful lookup establishes absence. |
 | `val tryFindSession: cancellationToken: CancellationToken -> id: SessionId -> server: LibTmux.Server -> Task<LibTmux.Session option>` | Returns a session or None after a successful lookup establishes absence. |
