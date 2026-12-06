@@ -23,10 +23,22 @@ internal sealed partial class TmuxGenerationGuard(
         IReadOnlyList<string> logicalArguments = [.. commands.SelectMany(static command => command)];
         string marker = markerFactory();
         ArgumentException.ThrowIfNullOrWhiteSpace(marker);
-        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence);
+        // display-message can run an after hook before the daemon is stopped.
+        bool reportGeneration = commands is not [["kill-server"]];
+        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence, reportGeneration);
         TmuxCommandResult grouped = await ExecuteRequestAsync(request, logicalArguments, cancellationToken)
             .ConfigureAwait(false);
-        return InterpretResult(expected, logicalArguments, marker, grouped);
+        if (reportGeneration)
+        {
+            return InterpretResult(expected, logicalArguments, marker, grouped);
+        }
+
+        if (grouped.ExitCode == 1 && IsExactMarkerFailure(grouped.StandardError.Span, marker))
+        {
+            throw new StaleServerGenerationException("The tmux server generation changed before the stop command.", expected);
+        }
+
+        return TmuxCommandResultProjection.Remap(grouped, logicalArguments, grouped.StandardOutput);
     }
 
     private async Task<TmuxCommandResult> ExecuteRequestAsync(
@@ -101,12 +113,17 @@ internal sealed partial class TmuxGenerationGuard(
         ServerGeneration expected,
         IReadOnlyList<IReadOnlyList<string>> commands,
         string marker,
-        IReadOnlyList<string>? fence = null) =>
-        TmuxCommandRequest.Group(preventServerStart: true, [
-            ["display-message", "-p", TmuxConnection.GenerationFormat],
+        IReadOnlyList<string>? fence = null,
+        bool reportGeneration = true)
+    {
+        IReadOnlyList<IReadOnlyList<string>> generation = reportGeneration
+            ? [["display-message", "-p", TmuxConnection.GenerationFormat]] : [];
+        return TmuxCommandRequest.Group(preventServerStart: true, [
+            .. generation,
             Conditional(expected, marker),
             .. fence is null ? Array.Empty<IReadOnlyList<string>>() : [fence],
             .. commands]);
+    }
 
     private static string GenerationText(ServerGeneration expected) =>
         $"{expected.ProcessId.ToString(CultureInfo.InvariantCulture)}:"

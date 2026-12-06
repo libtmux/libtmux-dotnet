@@ -330,6 +330,7 @@ public sealed class MinimumTmuxVersionTests
         TmuxCommandResult result = await daemon.Server.ExecuteCommandAsync(
             ["kill-server"],
             TestContext.Current.CancellationToken);
+        await daemon.Server.KillAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(daemon.Commands);
@@ -342,6 +343,8 @@ public sealed class MinimumTmuxVersionTests
 
         await Assert.ThrowsAsync<TmuxVersionTooLowException>(
             () => daemon.Server.ExecuteCommandAsync(["kill-server"], TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => daemon.Server.KillAsync(TestContext.Current.CancellationToken));
 
         Assert.Empty(daemon.Commands);
     }

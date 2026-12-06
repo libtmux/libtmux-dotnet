@@ -246,6 +246,7 @@ public sealed class MinimumTmuxVersionTests
         // and the executable's own diagnostics stay available below the floor.
         Assert.Equal(0, (await server.ExecuteCommandAsync(["kill-server"], token)).ExitCode);
         await server.KillAsync(token);
+        Assert.False(File.Exists(socket));
         TmuxCommandResult banner = await server.ExecuteCommandAsync(["-V"], token);
         Assert.Contains("tmux", Assert.Single(banner.StandardOutputLines), StringComparison.Ordinal);
     }
@@ -345,6 +346,27 @@ public sealed class MinimumTmuxVersionTests
 
         Assert.Equal(string.Empty, await daemon.OptionAsync("@after-display", token));
         Assert.Equal(string.Empty, await daemon.OptionAsync("@command-error", token));
+    }
+
+    [UnixFact]
+    public async Task Stopping_a_daemon_does_not_fire_its_after_display_hook()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using var daemon = await TestDaemon.StartAsync(Qualified(), token);
+        using var directory = new ScratchDirectory();
+        string marker = Path.Join(directory.Path, "display-hook");
+        string touch = $"touch {PaneRunner.ShellQuote(marker)}";
+        await daemon.RequireAsync(
+            ["set-hook", "-g", "after-display-message", $"run-shell {PaneRunner.ShellQuote(touch)}"], token);
+
+        await daemon.RequireAsync(["display-message", "-p", "control"], token);
+        Assert.True(File.Exists(marker));
+        File.Delete(marker);
+
+        Server server = Server.Open(daemon.Options(Qualified()));
+        await server.KillAsync(token);
+
+        Assert.False(File.Exists(marker));
     }
 
     [UnixFact]

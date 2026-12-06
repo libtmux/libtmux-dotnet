@@ -192,7 +192,19 @@ internal sealed class TmuxConnection
             Options.CommandTimeout,
             cancellationToken,
             Options.Clock);
-        return await _dialect.ReadIdentityAsync(deadline.Token).ConfigureAwait(false);
+        try
+        {
+            return await _dialect.ReadIdentityAsync(deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException error)
+            when (deadline.Expired && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TmuxTransportException(
+                $"tmux did not answer within {Options.CommandTimeout}.",
+                ["run-shell", "-C"],
+                TmuxDispatchState.NotDispatched,
+                error);
+        }
     }
 
     internal Task<string> ReadClientVersionAsync(CancellationToken cancellationToken) =>

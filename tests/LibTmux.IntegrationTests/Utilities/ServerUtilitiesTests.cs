@@ -168,7 +168,7 @@ public sealed class ServerUtilitiesTests
                 {
                     await stop.CancelAsync();
                     await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
-                    TmuxCommandException retry = await Assert.ThrowsAsync<TmuxCommandException>(() => server.KillAsync(token));
+                    TmuxProtocolException retry = await Assert.ThrowsAsync<TmuxProtocolException>(() => server.KillAsync(token));
                     Assert.Contains("server exited unexpectedly", retry.Message, StringComparison.Ordinal);
                 }
                 else

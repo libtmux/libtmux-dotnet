@@ -84,23 +84,15 @@ public sealed partial class Server
         using var deadline = new TmuxCommandDispatcher.Deadline(StopTimeout, cancellationToken, ConnectionOptions.Clock);
         try
         {
-            TmuxCommandResult result = await Dispatch(["display-message", "-p", ServerGeneration.DisplayFormat], deadline.Token)
-                .ConfigureAwait(false);
+            ServerGeneration? generation = await ReadStopGenerationAsync(deadline.Token).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
-            if (TmuxCommandFailure.NamesMissingServer(result))
+            if (generation is not ServerGeneration selected)
             {
                 return;
             }
 
-            TmuxCommandFailure.ThrowIfFailed(result, "server stop probe");
-            if (result.StandardOutputLines is not [string line])
-            {
-                throw new TmuxProtocolException("tmux did not report exactly one server generation.", TmuxDispatchState.Dispatched);
-            }
-
-            ServerGeneration generation = ServerGeneration.Parse(line);
-            var process = IdentifyDaemonProcess(generation.ProcessId);
-            await SendKillAsync(deadline.Token, generation).ConfigureAwait(false);
+            var process = IdentifyDaemonProcess(selected.ProcessId);
+            await SendKillAsync(deadline.Token, selected).ConfigureAwait(false);
             if (process is { } daemon)
             {
                 await WaitForDaemonExitAsync(daemon, deadline.Token).ConfigureAwait(false);
@@ -476,6 +468,29 @@ public sealed partial class Server
 
         // An endpoint still in flux after the deadline is left for the caller's
         // next command to report, rather than failing here with less context.
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<ServerGeneration?> ReadStopGenerationAsync(CancellationToken cancellationToken)
+    {
+        TmuxConnection connection = Connection ?? throw new InvalidOperationException("The server handle has no connection.");
+        if (await connection.ReadIdentityAsync(cancellationToken).ConfigureAwait(false) is { } identity)
+        {
+            return identity.Generation;
+        }
+
+        TmuxCommandResult result = await connection.ServerDispatcher
+            .ExecuteAsync(["display-message", "-p", ServerGeneration.DisplayFormat], cancellationToken)
+            .ConfigureAwait(false);
+        if (TmuxCommandFailure.NamesMissingServer(result))
+        {
+            return null;
+        }
+
+        TmuxCommandFailure.ThrowIfFailed(result, "server stop probe");
+        return result.StandardOutputLines is [string line]
+            ? ServerGeneration.Parse(line)
+            : throw new TmuxProtocolException("tmux did not report exactly one server generation.", TmuxDispatchState.Dispatched);
     }
 
     private static bool NamesAbsentOrDyingServer(TmuxCommandResult result) =>
