@@ -477,7 +477,17 @@ def verify(root: pathlib.Path) -> list[str]:
         and plan_env.get("TMATE") == "${{ inputs.tmate }}",
         "dotnet-tmux.build.plan must read the event and every input through env",
     )
-    for output in ("matrix", "run_matrix", "rejected", "exact_3_7", "advisory"):
+    for output in (
+        "matrix",
+        "run_matrix",
+        "rejected",
+        "rejected_0",
+        "rejected_1",
+        "rejected_2",
+        "rejected_3",
+        "exact_3_7",
+        "advisory",
+    ):
         require(
             producer.get("outputs", {}).get(output) == "${{ steps.plan.outputs." + output + " }}",
             f"dotnet-tmux.build must publish the {output} output",
@@ -555,10 +565,18 @@ def verify(root: pathlib.Path) -> list[str]:
             "".join(str(planned_lane.get("if", "")).split()) == "".join(condition.split()),
             f"dotnet-tmux.{lane}.if must be the plan's {lane} output",
         )
-    rejected_matrix = job("dotnet-tmux", "rejected").get("strategy", {}).get("matrix", {})
+    rejected_job = job("dotnet-tmux", "rejected")
+    rejected_step = required_step("dotnet-tmux", "rejected", "run-rejected")
+    rejected_env = rejected_step.get("env", {})
     require(
-        "".join(str(rejected_matrix.get("rejected-version", "")).split())
-        == "${{fromJSON(needs.build.outputs.rejected)}}",
+        "scripts/tmux-plan/plan.py --run-rejected" in rejected_step.get("run", "")
+        and rejected_env.get("REJECTED_JSON") == "${{ needs.build.outputs.rejected }}"
+        and rejected_env.get("LIBTMUX_FLOOR_TMUX") == "${{ steps.floor.outputs.binary }}"
+        and all(
+            rejected_env.get(f"REJECTED_{i}") == f"${{{{ needs.build.outputs.rejected_{i} }}}}"
+            for i in range(4)
+        )
+        and "matrix" not in rejected_job.get("strategy", {}),
         "dotnet-tmux.rejected must take its versions from the plan",
     )
     advisory = documents["dotnet-tmux"]["jobs"].get("advisory", {})

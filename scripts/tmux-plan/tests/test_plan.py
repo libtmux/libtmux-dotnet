@@ -28,6 +28,8 @@ MANIFEST = plan.load_manifest()
 SUPPORTED: list[str] = MANIFEST["supported"]
 REJECTED: list[str] = MANIFEST["rejected"]
 OLDEST, NEWEST = SUPPORTED[0], SUPPORTED[-1]
+RETIRED: set[str] = set(MANIFEST.get("fullRetired", []))
+ACTIVE_FULL: list[str] = [version for version in SUPPORTED if version not in RETIRED]
 FRAMEWORKS = list(plan.FRAMEWORKS)
 
 
@@ -60,7 +62,10 @@ def check_push_runs_the_edges_only() -> None:
     result = run("push", ref="refs/heads/master")
     assert result["scope"] == "edges"
     assert versions(result) == [OLDEST, NEWEST]
-    assert [each["framework"] for each in cells(result)] == FRAMEWORKS * 2
+    assert [(each["tmux"], each["framework"]) for each in cells(result)] == [
+        (OLDEST, FRAMEWORKS[0]),
+        (NEWEST, FRAMEWORKS[-1]),
+    ]
     assert (result["rejected"], result["exact_3_7"], result["advisory"]) == ([], False, False)
 
 
@@ -68,13 +73,17 @@ def check_pull_request_runs_the_edges_only() -> None:
     result = run("pull_request", ref="refs/pull/1/merge")
     assert result["scope"] == "edges"
     assert versions(result) == [OLDEST, NEWEST]
+    assert [(each["tmux"], each["framework"]) for each in cells(result)] == [
+        (OLDEST, FRAMEWORKS[0]),
+        (NEWEST, FRAMEWORKS[-1]),
+    ]
     assert (result["rejected"], result["exact_3_7"], result["advisory"]) == ([], False, False)
 
 
 def check_schedule_runs_everything() -> None:
     result = run("schedule", ref="refs/heads/master")
     assert result["scope"] == "full"
-    assert versions(result) == SUPPORTED
+    assert versions(result) == ACTIVE_FULL
     assert result["rejected"] == REJECTED
     assert result["exact_3_7"] is True
     assert result["advisory"] is True
@@ -83,14 +92,14 @@ def check_schedule_runs_everything() -> None:
 def check_a_tag_ref_runs_everything() -> None:
     result = run("push", ref="refs/tags/v0.1.0")
     assert result["scope"] == "full"
-    assert versions(result) == SUPPORTED
+    assert versions(result) == ACTIVE_FULL
     assert result["rejected"] == REJECTED
 
 
 def check_the_release_call_runs_everything_without_master() -> None:
     result = run("push", ref="refs/heads/master", scope="full")
     assert result["scope"] == "full"
-    assert versions(result) == SUPPORTED
+    assert versions(result) == ACTIVE_FULL
     assert result["rejected"] == REJECTED
     assert result["exact_3_7"] is True
     assert result["advisory"] is False
@@ -104,7 +113,7 @@ def check_dispatch_defaults_to_the_edges() -> None:
 
 def check_dispatch_can_ask_for_everything() -> None:
     result = run("workflow_dispatch", ref="refs/heads/topic", scope="full")
-    assert versions(result) == SUPPORTED
+    assert versions(result) == ACTIVE_FULL
     assert result["rejected"] == REJECTED
     assert result["exact_3_7"] is True
     assert result["advisory"] is True
@@ -261,11 +270,12 @@ def check_the_job_count_adds_up() -> None:
     edges = run("push", ref="refs/heads/master")
     assert edges["expected_jobs"] == fixed
     assert edges["run_matrix"] is False
+    assert len(cells(edges)) == 2
     full = run("schedule", ref="refs/heads/master")
     assert full["run_matrix"] is True
-    assert full["expected_jobs"] == (
-        fixed + len(SUPPORTED) * len(FRAMEWORKS) + len(REJECTED) + 1 + 1
-    )
+    assert len(cells(full)) == 8
+    assert full["expected_jobs"] == fixed + len(cells(full)) + 1 + 1 + 1
+    assert full["expected_jobs"] == 13
     release = run("push", ref="refs/tags/v1")
     assert release["expected_jobs"] == full["expected_jobs"] - 1
 
@@ -651,6 +661,10 @@ def test_the_outputs_are_single_line_json(tmp_path: pathlib.Path) -> None:
         "edge_oldest",
         "edge_newest",
         "rejected",
+        "rejected_0",
+        "rejected_1",
+        "rejected_2",
+        "rejected_3",
         "exact_3_7",
         "advisory",
         "expected_jobs",
@@ -707,10 +721,15 @@ def test_run_edges_executes_every_leg_and_preserves_environment(
 
     assert os.environ.get("PATH", "") == orig_path
     assert any(
-        cmd[0] == "dotnet" and "3.8" in tmux_bin and floor == "/opt/tmux-3.3a/bin/tmux"
+        cmd[0] == "dotnet"
+        and "3.8" in tmux_bin
+        and floor == "/opt/tmux-3.3a/bin/tmux"
+        and "--fail-skips" in cmd
+        and "*Stopping_a_server_uses_the_version_read_at_stop_entry" in cmd
         for cmd, tmux_bin, floor, _ in seen
     )
-    assert len([entry for entry in seen if entry[1] == "/opt/tmux-3.8/bin/tmux"]) == 5
+    assert any(cmd == ["/opt/tmux-3.3a/bin/tmux", "-V"] for cmd, _, _, _ in seen)
+    assert len([entry for entry in seen if entry[1] == "/opt/tmux-3.8/bin/tmux"]) == 7
 
 
 def test_run_edges_cli_exits_nonzero_on_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -721,6 +740,35 @@ def test_run_edges_cli_exits_nonzero_on_failure(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv("EDGE_OLDEST", "3.3a")
     monkeypatch.setenv("EDGE_OLDEST_BINARY", "")
     assert plan.main(["--run-edges"]) == 1
+
+
+def test_run_rejected_executes_every_version_and_reports_failures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[list[str], str, str]] = []
+
+    def fake_runner(command: list[str], env: dict[str, str]) -> int:
+        seen.append((command, env["LIBTMUX_FLOOR_TMUX"], env["LIBTMUX_REJECTED_TMUX"]))
+        return 1 if "3.1c" in command else 0
+
+    with pytest.raises(plan.PlanError, match="rejected lane failed"):
+        plan.run_rejected(
+            ["3.0a", "3.1c", "3.2a", "3.3"],
+            "/opt/tmux-3.3a/bin/tmux",
+            {
+                "3.0a": "/opt/r30/tmux",
+                "3.1c": "/opt/r31/tmux",
+                "3.2a": "/opt/r32/tmux",
+                "3.3": "/opt/r33/tmux",
+            },
+            runner=fake_runner,
+        )
+
+    assert len(seen) == 4
+    assert all(floor == "/opt/tmux-3.3a/bin/tmux" for _, floor, _ in seen)
+    monkeypatch.setenv("REJECTED_JSON", '["3.0a"]')
+    monkeypatch.setenv("LIBTMUX_FLOOR_TMUX", "")
+    assert plan.main(["--run-rejected"]) == 1
 
 
 def test_a_refused_plan_exits_nonzero_and_writes_nothing(

@@ -259,8 +259,8 @@ def test_commented_dependencies_do_not_gate_publication(
         ),
         (
             "dotnet-tmux",
-            ("jobs", "rejected", "strategy", "matrix", "rejected-version"),
-            ["3.2a"],
+            ("jobs", "rejected", "steps", 12, "env", "REJECTED_JSON"),
+            '["3.2a"]',
             "rejected must take its versions from the plan",
         ),
         ("dotnet-tmux", ("jobs", "matrix", "if"), "true", "matrix.if"),

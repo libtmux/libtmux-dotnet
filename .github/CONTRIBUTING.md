@@ -627,11 +627,14 @@ graph once for both frameworks. An archive named for the source SHA and Release
 configuration supplies every supported tmux lane; consumers check the revision
 stamp and execute test modules and the F# example without restore or build.
 Missing artifacts and empty test selections fail. A push and a pull request
-run the oldest and the newest version in `eng/tmux/versions.json` on net8.0 and
-net10.0. The weekly schedule, a dispatch with `scope=full` and the release
-workflow, which passes `scope: full`, run every version, the four refusal
-lanes and the lane for exactly tmux 3.7. `scripts/tmux-plan/plan.py` decides this from
-the manifest and the event, so the workflow lists no version.
+run the diagonal endpoints inline inside `build` (`3.3a` on `net8.0` and `3.8`
+on `net10.0`). The weekly schedule, a dispatch with `scope=full` and the release
+workflow, which passes `scope: full`, run the endpoints on both frameworks,
+non-retired intermediate minors (`3.4`, `3.5`, `3.6`, `3.7a`) on `net10.0`, the
+consolidated refusal job for `3.0a`, `3.1c`, `3.2a`, and `3.3`, and the lane for
+exactly tmux 3.7 (`3.7b` and `3.7c` share the `3.7a+` capability rules and
+remain runnable through `scope: custom`). `scripts/tmux-plan/plan.py` decides
+this from the manifest and the event, so the workflow lists no version.
 
 The `compatibility` job requires the producer, the matrix and every lane the
 plan put in scope; a lane the plan left out must be skipped. Checks
@@ -918,7 +921,10 @@ sixteen times, so budget half an hour.
 ## Compatibility
 
 Stable tmux **3.3a and newer**, on **net8.0** and **net10.0**. The Linux
-matrix a release runs covers 3.3a through 3.8, and a push runs 3.3a and 3.8. macOS is supported at best effort, with
+full matrix a release runs covers endpoints 3.3a and 3.8 on both frameworks,
+intermediate supported minors (3.4, 3.5, 3.6, 3.7a, plus exact 3.7) on net10.0,
+and a push runs 3.3a on net8.0 and 3.8 on net10.0; 3.7b and 3.7c remain runnable
+through `scope: custom`. macOS is supported at best effort, with
 no CI coverage. Windows is unsupported. The `LibTmux` core package and the
 static `LibTmux.FSharp` snapshot route have Linux NativeAOT execution smoke
 tests. Optional packages make narrower compatibility claims in their project

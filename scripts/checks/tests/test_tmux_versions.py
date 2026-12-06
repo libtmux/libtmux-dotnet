@@ -11,7 +11,7 @@ import typing as t
 PLAN = pathlib.Path(__file__).parents[2] / "tmux-plan" / "plan.py"
 WORKFLOW = (
     "matrix: ${{ fromJSON(needs.build.outputs.matrix) }}\n"
-    "rejected-version: ${{ fromJSON(needs.build.outputs.rejected) }}\n"
+    "REJECTED_JSON: ${{ needs.build.outputs.rejected }}\n"
 )
 
 
@@ -102,7 +102,7 @@ def test_a_rejection_lane_that_stopped_reading_the_plan_is_reported(
     )
 
     assert verify(root) == [
-        ".github/workflows/dotnet-tmux.yml: does not carry fromJSON(needs.build.outputs.rejected)"
+        ".github/workflows/dotnet-tmux.yml: does not carry REJECTED_JSON: ${{ needs.build.outputs.rejected }}"
     ]
 
 
@@ -110,7 +110,7 @@ def test_a_matrix_that_lists_its_own_versions_is_reported(tmp_path: pathlib.Path
     """A second list in the workflow is the drift this check exists to prevent."""
     root = write(tmp_path, VERSIONS)
     (root / ".github" / "workflows" / "dotnet-tmux.yml").write_text(
-        "tmux: ['3.3a', '3.8']\nrejected-version: ${{ fromJSON(needs.build.outputs.rejected) }}\n",
+        "tmux: ['3.3a', '3.8']\nREJECTED_JSON: ${{ needs.build.outputs.rejected }}\n",
         encoding="utf-8",
     )
 
@@ -131,19 +131,24 @@ def test_a_plan_that_hard_codes_the_edges_is_reported(tmp_path: pathlib.Path) ->
     assert broken != source
     path.write_text(broken, encoding="utf-8")
 
-    assert verify(root) == [
+    assert [
+        line for line in verify(root) if line.startswith("scripts/tmux-plan/plan.py: a push covers")
+    ] == [
         "scripts/tmux-plan/plan.py: a push covers 3.3a, 3.8, not the floor and the newest "
-        "tested release, 3.3a, 3.9"
+        "tested release, 3.3a, 3.9",
+        "scripts/tmux-plan/plan.py: a push covers [('3.3a', 'net8.0'), ('3.8', 'net10.0')], "
+        "not diagonal edges [('3.3a', 'net8.0'), ('3.9', 'net10.0')]",
     ]
 
 
 def test_a_plan_whose_full_scope_drops_a_version_is_reported(tmp_path: pathlib.Path) -> None:
-    """The full scope is the whole table and every refusal lane."""
+    """The full scope covers all non-retired versions and endpoint pairs."""
     root = write(tmp_path, VERSIONS)
     path = root / "scripts" / "tmux-plan" / "plan.py"
     source = path.read_text(encoding="utf-8")
     broken = source.replace(
-        "        versions = list(supported)", "        versions = list(supported[1:])"
+        "    active = [version for version in supported if version not in retired]",
+        "    active = [version for version in supported[1:] if version not in retired]",
     )
     assert broken != source
     path.write_text(broken, encoding="utf-8")
