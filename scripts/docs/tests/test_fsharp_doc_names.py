@@ -12,8 +12,8 @@ DOCUMENTS = (ROOT / "src/LibTmux.FSharp/README.md", *sorted((ROOT / "docs/fsharp
 
 # A call written as `Module.function` outside a code block. Code blocks are
 # compiled from examples/, so only prose and tables can name a call that
-# does not exist.
-CALL = re.compile(r"`([A-Z][A-Za-z]*)\.([a-z][A-Za-z]*)\b")
+# does not exist. A quoted name such as `Program.fs` identifies a source file.
+CALL = re.compile(r"`([A-Z][A-Za-z]*)\.(?!fs(?:i|x)?`)([a-z][A-Za-z]*)\b")
 FENCE = re.compile(r"```.*?```", re.DOTALL)
 
 
@@ -38,3 +38,8 @@ def test_guides_name_only_declared_facade_functions():
         if module in modules and f"{module}.{function}" not in calls
     )
     assert unknown == []
+
+
+def test_source_filenames_are_distinct_from_facade_calls() -> None:
+    prose = "Replace `Program.fs` and `Program.fsi`, then use `Program.spawn token spec`."
+    assert CALL.findall(prose) == [("Program", "spawn")]

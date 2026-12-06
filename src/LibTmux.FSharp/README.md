@@ -277,6 +277,10 @@ Against the quick-start server it returns `Some (3, ["ok"])`.
 [`Pane.run`][api-fs-pane-run] needs a POSIX shell prompt and refuses fish,
 PowerShell, and a REPL.
 
+Use `Program.withProgram` on tmux 3.7 or newer to own a terminal application
+in its own session. Cancel one observation and the program stays available
+for another. See the [complete program](https://github.com/libtmux/libtmux-dotnet/blob/master/examples/LibTmux.FSharp.Examples/Programs/OwnedProgram.fs).
+
 ## Choose a call
 
 ### Connect

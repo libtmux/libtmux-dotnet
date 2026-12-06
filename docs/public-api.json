@@ -80,6 +80,7 @@
     "T:LibTmux.OwnedServerScope": "owned",
     "T:LibTmux.OwnedSessionScope": "owned",
     "T:LibTmux.OwnedWindowScope": "owned",
+    "T:LibTmux.Program": "owned",
     "T:LibTmux.Pane": "borrowed",
     "T:LibTmux.Server": "borrowed",
     "T:LibTmux.Session": "borrowed",

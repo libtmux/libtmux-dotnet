@@ -176,6 +176,22 @@ Console.WriteLine(string.Join(", ", oldest.Select(each => each.Id)));
 
 It prints `True`, both names, and the window IDs in the order tmux issued them.
 
+## Run and own a terminal application
+
+### [`Server.RunProgramAsync`][api-server-runprogramasync]: a private program and its final screen
+
+[Complete C# program](examples/LibTmux.Examples/Programs/OwnedProgram.cs) ·
+[Complete F# program](examples/LibTmux.FSharp.Examples/Programs/OwnedProgram.fs)
+
+In C#, hold the program with `await using`. In F#, use
+`Program.withProgram`. `SendTextAsync` types literal input and `WaitAsync`
+reads the exit and final screen. Cancel one wait and you can still type
+or wait again.
+
+Use a running local tmux 3.7+ daemon. Read the foreground application's
+native status or signal and bounded rendered rows. Disposal stops its
+original POSIX process group and preserves other sessions.
+
 ## Run a command and read what it printed
 
 ### [`Pane.RunAsync`][api-pane-runasync]: a command's exit status
@@ -749,6 +765,7 @@ See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
 [api-pane-killasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-killasync/
 [api-pane-refreshasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-refreshasync/
 [api-pane-resizeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-resizeasync/
+[api-server-runprogramasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-runprogramasync/
 [api-pane-runasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-runasync/
 [api-pane-sendtextasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextasync/
 [api-pane-splitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-splitasync/

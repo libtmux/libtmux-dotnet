@@ -338,3 +338,104 @@ module Chain =
     let add (command: TmuxCommand) (chain: TmuxChain) = chain.Then(command)
 
     let run (cancellationToken: CancellationToken) (chain: TmuxChain) = chain.ExecuteAsync(cancellationToken)
+
+// Explicit summaries avoid the compiler's reflection-based formatters in NativeAOT.
+type ProgramSpec =
+    {
+        Executable: string
+        Arguments: string list
+        Directory: string option
+        Environment: Map<string, string>
+        Width: int
+        Height: int
+    }
+
+    override this.ToString() = this.Executable
+
+[<RequireQualifiedAccess>]
+module ProgramSpec =
+    let create executable =
+        {
+            Executable = executable
+            Arguments = []
+            Directory = None
+            Environment = Map.empty
+            Width = 80
+            Height = 24
+        }
+
+// F#'s generated debugger display uses reflection-based formatting.
+[<RequireQualifiedAccess>]
+[<System.Diagnostics.DebuggerDisplay("{ToString(),nq}")>]
+type ProgramExit =
+    | Exited of status: int
+    | Signaled of signal: string
+    | SetupFailed
+    | ExecFailed
+
+    override this.ToString() =
+        match this with
+        | ProgramExit.Exited status -> "exit " + status.ToString(CultureInfo.InvariantCulture)
+        | ProgramExit.Signaled signal -> "signal " + signal
+        | ProgramExit.SetupFailed -> "setup failed"
+        | ProgramExit.ExecFailed -> "exec failed"
+
+type ProgramOutcome =
+    {
+        Exit: ProgramExit
+        Screen: string list
+    }
+
+    override this.ToString() = this.Exit.ToString()
+
+[<RequireQualifiedAccess>]
+module Program =
+    let private options (spec: ProgramSpec) =
+        LibTmux.ProgramOptions(
+            spec.Executable,
+            spec.Arguments,
+            Option.toObj spec.Directory,
+            spec.Environment,
+            spec.Width,
+            spec.Height
+        )
+
+    let private outcome (result: ProgramResult) =
+        let ending =
+            match result.Kind with
+            | ProgramExitKind.Exited -> ProgramExit.Exited result.ExitCode.Value
+            | ProgramExitKind.Signaled -> ProgramExit.Signaled result.Signal
+            | ProgramExitKind.SetupFailed -> ProgramExit.SetupFailed
+            | ProgramExitKind.ExecFailed -> ProgramExit.ExecFailed
+            | _ -> invalidOp "tmux reported an unknown terminal program exit."
+
+        {
+            Exit = ending
+            Screen = List.ofSeq result.Screen
+        }
+
+    let spawn (cancellationToken: CancellationToken) (spec: ProgramSpec) (server: LibTmux.Server) =
+        server.RunProgramAsync(options spec, cancellationToken)
+
+    let wait (cancellationToken: CancellationToken) (program: LibTmux.Program) =
+        backgroundTask {
+            let! result = program.WaitAsync cancellationToken
+            return outcome result
+        }
+
+    let withProgram
+        (cancellationToken: CancellationToken)
+        (timeout: TimeSpan option)
+        (spec: ProgramSpec)
+        (work: CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>)
+        (server: LibTmux.Server)
+        =
+        server.WithProgramAsync(
+            options spec,
+            Func<_, _, _>(fun program token -> work token program),
+            Option.toNullable timeout,
+            cancellationToken
+        )
+
+    let run cancellationToken timeout spec server =
+        withProgram cancellationToken timeout spec wait server
