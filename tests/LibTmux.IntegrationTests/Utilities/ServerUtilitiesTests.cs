@@ -168,6 +168,8 @@ public sealed class ServerUtilitiesTests
                 {
                     await stop.CancelAsync();
                     await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10), token));
+                    TmuxCommandException retry = await Assert.ThrowsAsync<TmuxCommandException>(() => server.KillAsync(token));
+                    Assert.Contains("server exited unexpectedly", retry.Message, StringComparison.Ordinal);
                 }
                 else
                 {
@@ -178,6 +180,7 @@ public sealed class ServerUtilitiesTests
                 Assert.False(File.Exists(finished));
                 File.WriteAllText(release, string.Empty);
                 await raw.WaitForServerExitAsync(token);
+                await server.KillAsync(token);
             }
 
             Assert.True(File.Exists(finished), "the foreground job did not finish during shutdown");

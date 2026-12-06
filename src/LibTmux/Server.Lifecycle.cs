@@ -72,6 +72,8 @@ public sealed partial class Server
     /// tmux can wait for foreground <c>run-shell</c> jobs before it exits.
     /// After tmux accepts the stop, a deadline or caller cancellation ends the
     /// wait while tmux continues shutting down.
+    /// If tmux is already shutting down and cannot report its generation,
+    /// the stop probe fails.
     /// </remarks>
     /// <exception cref="StaleServerGenerationException">A replacement daemon took over the socket before the stop command.</exception>
     /// <exception cref="LibTmuxException">The stop failed or did not complete within five seconds.</exception>
@@ -85,7 +87,7 @@ public sealed partial class Server
             TmuxCommandResult result = await Dispatch(["display-message", "-p", ServerGeneration.DisplayFormat], deadline.Token)
                 .ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
-            if (result.ExitCode != 0 && NamesAbsentOrDyingServer(result))
+            if (TmuxCommandFailure.NamesMissingServer(result))
             {
                 return;
             }
