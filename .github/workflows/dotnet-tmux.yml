@@ -33,7 +33,10 @@ on:
         type: string
         default: ''
       dotnet:
-        description: Comma-separated target frameworks, such as net8.0,net10.0. Empty runs both.
+        description: >-
+          Comma-separated target frameworks, such as net8.0,net10.0. Empty
+          selects the scope default (diagonal on edges; endpoints plus net10.0
+          intermediates on full).
         type: string
         default: ''
       tmate:
@@ -64,18 +67,15 @@ env:
 jobs:
   # What a run covers is decided here from eng/tmux/versions.json and the
   # event, so no job below carries a version list of its own. A push and a pull
-  # request test the oldest and newest release; the whole table runs on the
+  # request test the diagonal endpoints; the active table runs on the
   # schedule, at a release, and when a dispatch asks for it.
   build:
     name: build integration assemblies
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
-      scope: ${{ steps.plan.outputs.scope }}
       matrix: ${{ steps.plan.outputs.matrix }}
       run_matrix: ${{ steps.plan.outputs.run_matrix }}
-      edge_oldest: ${{ steps.plan.outputs.edge_oldest }}
-      edge_newest: ${{ steps.plan.outputs.edge_newest }}
       rejected: ${{ steps.plan.outputs.rejected }}
       rejected_0: ${{ steps.plan.outputs.rejected_0 }}
       rejected_1: ${{ steps.plan.outputs.rejected_1 }}
@@ -250,6 +250,14 @@ jobs:
           uv venv --python 3.13 "${RUNNER_TEMP}/workspace-python"
           uv pip install --python "${RUNNER_TEMP}/workspace-python/bin/python" tmuxp==1.74.0
           uv run scripts/tmux-plan/plan.py --run-edges
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.edge-matrix.outcome == 'failure'
+        with:
+          name: integration-hang-edges
+          path: ${{ runner.temp }}/integration-results/**/dotnet_*_hang.*
+          if-no-files-found: ignore
+          retention-days: 7
 
   matrix:
     needs: build
@@ -523,11 +531,11 @@ jobs:
         run: uv run scripts/tmux-plan/plan.py --run-rejected
 
   # Exactly tmux 3.7 is the one release that ends the server on an unnamed
-  # break-pane and rejects a name with a colon or a period. The matrix runs 3.7a
-  # to 3.7c, which do neither, so the tests that fire these commands at a real
-  # 3.7 daemon skip there. This lane runs them and fails if any is skipped. It
-  # needs that release and no other, so it runs where the plan asks for the
-  # whole table.
+  # break-pane and rejects a name with a colon or a period. The full matrix
+  # runs 3.7a, which does neither, so the tests that fire these commands at a
+  # real 3.7 daemon skip there. This lane runs them and fails if any is
+  # skipped. It needs that release and no other, so it runs where the plan
+  # asks for full.
   exact_3_7:
     needs: build
     if: needs.build.outputs.exact_3_7 == 'true'
