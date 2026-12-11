@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using LibTmux.Internal;
 
 namespace LibTmux.Support;
@@ -36,6 +37,7 @@ internal sealed record CommandClaim(string Command, params string[] Flags);
 /// The <see cref="TmuxCapabilities" /> interval that already records this
 /// release, so the first release is written once.
 /// </param>
+/// <param name="InferPrerelease">Whether a release candidate uses its release's behavior.</param>
 internal sealed record CapabilityClaim(
     string Id,
     string Name,
@@ -45,7 +47,8 @@ internal sealed record CapabilityClaim(
     string? Error,
     IReadOnlyList<string> Apis,
     IReadOnlyList<CommandClaim> Commands,
-    string? Behaviour = null)
+    string? Behaviour = null,
+    bool InferPrerelease = false)
 {
     /// <summary>Gets the first release that has the behaviour.</summary>
     internal TmuxVersion SinceVersion => Behaviour is null
@@ -57,6 +60,20 @@ internal sealed record CapabilityClaim(
 
     /// <summary>Gets the releases that are safe, in words.</summary>
     internal string SafeReleases => $"{SinceText} or newer";
+
+    internal TmuxCapabilityState GetState(TmuxVersion version)
+    {
+        if (!version.IsValid || version < Versions.Minimum)
+        {
+            return TmuxCapabilityState.Unknown;
+        }
+
+        return Behaviour is string behaviour
+            ? TmuxCapabilities.GetState(version, behaviour, InferPrerelease)
+            : version >= SinceVersion
+                ? TmuxCapabilityState.Supported
+                : TmuxCapabilityState.Unsupported;
+    }
 }
 
 /// <summary>A defect in exact releases that the library refuses or repairs.</summary>
@@ -178,7 +195,8 @@ internal static class Capabilities
             "LibTmux.TmuxUnsupportedOnReleaseException",
             ["LibTmux.Window.SelectLayoutAsync"],
             [new("select-layout")],
-            Behaviour: "layout_mirrors"),
+            Behaviour: "layout_mirrors",
+            InferPrerelease: true),
         new(
             "layout-json",
             "JSON layouts",
@@ -286,8 +304,15 @@ internal static class Capabilities
 
     /// <summary>Gets the first release that has a capability.</summary>
     /// <param name="id">The capability's id.</param>
-    internal static TmuxVersion SinceOf(string id) =>
-        All.Single(claim => claim.Id == id).SinceVersion;
+    internal static TmuxVersion SinceOf(string id) => Get(id).SinceVersion;
+
+    internal static CapabilityClaim Get(string id) => All.Single(claim => claim.Id == id);
+
+    internal static FrozenDictionary<string, TmuxCapability> ForVersion(TmuxVersion version) =>
+        All.ToFrozenDictionary(
+            static claim => claim.Id,
+            claim => new TmuxCapability(claim.SinceVersion, claim.GetState(version)),
+            StringComparer.Ordinal);
 
     /// <summary>Gets a workaround by id.</summary>
     /// <param name="id">The workaround's id.</param>

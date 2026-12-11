@@ -368,22 +368,47 @@ Console.WriteLine(hook.Values[0].Command);
 
 ## Check the tmux version
 
+### [`Server.Capabilities`][api-server-capabilities]: report support for an optional feature
+
+`Server.Capabilities` lists optional LibTmux features. Each entry reports the
+first supported tmux release and whether LibTmux can use that feature on the
+recorded daemon version.
+
+```csharp run
+using System.IO;
+using LibTmux;
+
+DirectoryInfo socketRoot = Directory.CreateTempSubdirectory();
+try
+{
+    ServerConnectionOptions capabilityOptions = new()
+    {
+        SocketPath = Path.Combine(socketRoot.FullName, "tmux"),
+        ConfigurationFile = "/dev/null",
+    };
+    await using OwnedServerScope scope =
+        await Server.CreateOwnedAsync(capabilityOptions);
+    await scope.Value.CreateSessionAsync(
+        new NewSessionRequest { Name = "demo" });
+    Server connected = await scope.Value.ConnectAsync();
+    TmuxCapability control = connected.Capabilities["control-mode"];
+    Console.WriteLine(
+        $"Control mode {control.State}, since tmux {control.Since}");
+}
+finally
+{
+    socketRoot.Delete(recursive: true);
+}
+```
+
+It prints `Control mode Supported, since tmux 3.7` on tmux 3.7 or newer.
+Use `TryGetValue` when a feature ID comes from input. An unconnected handle
+reports `Unknown` for each known feature.
+
 ### [`TmuxVersionTooLowException`][api-tmuxversiontoolowexception]: a command the running tmux lacks
 
 A flag a tmux lacks is left off and a warning names it. A command it lacks
-sends nothing, and this exception names the version that would be needed:
-
-```csharp run
-using LibTmux;
-
-// A handle says what it read: the version is what tmux reported when this
-// server was reached, and null when it reported something unparsable.
-TmuxVersion? version = server.Version;
-bool? has34 = version?.IsAtLeast(TmuxVersion.Parse("3.4"));
-Console.WriteLine($"tmux {version?.Raw} 3.4-or-newer={has34}");
-```
-
-It prints the version tmux reported and whether it is 3.4 or newer.
+sends nothing, and this exception names the version that would be needed.
 
 - A tmux below 3.3a is refused the same way. Upgrade tmux and restart its
   server.
@@ -764,6 +789,7 @@ See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
 [api-query-querypushdown-require]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-require/
 [api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
 [api-server-chain]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-chain/
+[api-server-capabilities]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-capabilities/
 [api-server-connectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-connectasync/
 [api-server-createownedasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-createownedasync/
 [api-server-entercontrolmodeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-entercontrolmodeasync/

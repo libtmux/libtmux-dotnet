@@ -40,6 +40,19 @@ module AbsentEntity =
         | _ -> guarded
 
 module ContractTests =
+    [<Fact>]
+    let ``capability lookup distinguishes an unknown ID from unknown daemon support`` () =
+        let server =
+            LibTmux.Server.Open(ServerConnectionOptions(SocketName = "fsharp-capabilities"))
+
+        match server |> Server.tryFindCapability "layout-json" with
+        | Some capability ->
+            Assert.Equal("3.8", capability.Since.Raw)
+            Assert.Equal(TmuxCapabilityState.Unknown, capability.State)
+        | None -> Assert.Fail("The layout-json capability is missing.")
+
+        Assert.True((server |> Server.tryFindCapability "future-feature").IsNone)
+
     let private versionReply (arguments: string array) =
         let output = Encoding.UTF8.GetBytes("tmux 3.7\n")
 

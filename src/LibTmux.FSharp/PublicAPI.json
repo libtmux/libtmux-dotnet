@@ -3819,6 +3819,42 @@
       "returnType": "LibTmux.FSharp.Query<LibTmux.Session>"
     },
     {
+      "id": "M:LibTmux.FSharp.Server.tryFindCapability(System.String,LibTmux.Server)",
+      "package": "LibTmux.FSharp",
+      "name": "tryFindCapability",
+      "declaringType": "T:LibTmux.FSharp.Server",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val tryFindCapability: id: Microsoft.FSharp.Core.string -> server: LibTmux.Server -> LibTmux.TmuxCapability Microsoft.FSharp.Core.option",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.string -> LibTmux.Server -> LibTmux.TmuxCapability Microsoft.FSharp.Core.option"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "server",
+          "optional": false,
+          "type": "LibTmux.Server"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1
+      ],
+      "compiledName": "tryFindCapability",
+      "genericParameters": [],
+      "returnType": "LibTmux.TmuxCapability Microsoft.FSharp.Core.option"
+    },
+    {
       "id": "M:LibTmux.FSharp.Server.tryFindClient(System.Threading.CancellationToken,System.String,LibTmux.Server)",
       "package": "LibTmux.FSharp",
       "name": "tryFindClient",

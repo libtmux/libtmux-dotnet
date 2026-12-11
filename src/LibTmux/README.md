@@ -442,6 +442,9 @@ which is `/tmp` when unset. A name resolves under the same root.
 
 ### Three ways to send a command
 
+Use [`Server.Capabilities`][api-server-capabilities] on a connected handle to
+check `"control-mode"` before opening a control client.
+
 Which one a call uses is visible where the call starts. One-shot calls and
 chains work on every supported tmux; explicit control mode needs tmux 3.7+.
 
@@ -785,6 +788,7 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
 [api-server-capturesnapshotasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-capturesnapshotasync/
 [api-server-chain]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-chain/
+[api-server-capabilities]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-capabilities/
 [api-server-connectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-connectasync/
 [api-server-createownedasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-createownedasync/
 [api-server-entercontrolmodeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-entercontrolmodeasync/
