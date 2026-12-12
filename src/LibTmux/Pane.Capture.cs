@@ -31,9 +31,10 @@ public sealed partial class Pane
     /// A read captures what is new rather than everything the pane holds, so
     /// it costs about the same however long the pane has been printing, until
     /// history nears <c>history-limit</c>: a read then captures all of it to
-    /// find its place. Lines a program rewrote in place, such as a progress
-    /// bar or a prompt redraw, are reported again when they change. A pane
-    /// whose program has exited reads as it stands.
+    /// find its place. A program can redraw rows above the tracked cursor
+    /// without advancing it, even when <see cref="PaneOutputSince.LinesMissed"/>
+    /// is false. Use <see cref="CaptureAsync"/> for the visible screen,
+    /// including those rows. A pane whose program has exited reads as it stands.
     /// </remarks>
     /// <exception cref="ArgumentException">The position came from another pane.</exception>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the pane.</exception>
