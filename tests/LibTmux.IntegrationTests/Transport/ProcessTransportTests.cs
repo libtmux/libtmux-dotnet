@@ -5,7 +5,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 
 using LibTmux.IntegrationTests.Infrastructure;
-using LibTmux.IntegrationTests.Parity;
 using LibTmux.Internal;
 
 namespace LibTmux.IntegrationTests.Transport;
@@ -31,6 +30,46 @@ internal sealed class UnixFactAttribute : FactAttribute
 [UnsupportedOSPlatform("windows")]
 public sealed class ProcessTransportTests
 {
+    [UnixFact]
+    public async Task Entity_commands_use_the_same_transport_as_the_dispatcher()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext context = await RawTmuxTestContext.StartAsync(token);
+        var transport = new TmuxProcessTransport(context.TmuxBinaryPath, context.BuildInvocationArguments([]));
+        var dispatcher = new TmuxCommandDispatcher(transport);
+        string[] list = ["list-sessions", "-F", "#{session_name}"];
+
+        Check(await transport.ExecuteAsync(list, token));
+        Check(await dispatcher.ExecuteAsync(list, token));
+        Check(await new Server(dispatcher).ExecuteCommandAsync(
+            ["display-message", "-p", "#{socket_path}"], token));
+        Check(await new Session(dispatcher, context.SessionName).ExecuteCommandAsync(
+            ["display-message", "-p", "#{session_name}"], cancellationToken: token));
+        Check(await new Window(dispatcher, $"{context.SessionName}:0").ExecuteCommandAsync(
+            ["display-message", "-p", "#{window_id}"], cancellationToken: token));
+        Check(await new Pane(dispatcher, $"{context.SessionName}:0.0").ExecuteCommandAsync(
+            ["display-message", "-p", "#{pane_id}"], cancellationToken: token));
+
+        static void Check(TmuxCommandResult result)
+        {
+            Assert.Equal(0, result.ExitCode);
+            Assert.NotEmpty(result.StandardOutputLines);
+        }
+    }
+
+    [UnixFact]
+    public async Task An_unknown_command_preserves_the_failed_result_in_the_exception()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext context = await RawTmuxTestContext.StartAsync(token);
+        var transport = new TmuxProcessTransport(context.TmuxBinaryPath, context.BuildInvocationArguments([]));
+        TmuxCommandResult failed = await transport.ExecuteAsync(["definitely-not-a-libtmux-command"], token);
+
+        TmuxCommandException error = Assert.Throws<TmuxCommandException>(
+            () => TmuxCommandFailure.ThrowIfFailed(failed, "display message"));
+        Assert.Same(failed, error.Result);
+    }
+
     [UnixFact]
     public async Task Test_child_preserves_concurrent_raw_stdout_and_stderr()
     {
@@ -462,19 +501,13 @@ public sealed class ProcessTransportPlatformContractTests
     [Fact]
     public void Process_transport_tests_have_runtime_Unix_skip_metadata()
     {
-        AssertUnixProcessTestsHaveRuntimeSkip(typeof(ProcessTransportTests));
-        AssertUnixProcessTestsHaveRuntimeSkip(typeof(Component01ParityTests));
-    }
-
-    private static void AssertUnixProcessTestsHaveRuntimeSkip(Type testType)
-    {
         PropertyInfo? condition = typeof(UnixTestEnvironment).GetProperty(
             nameof(UnixTestEnvironment.IsUnix),
             BindingFlags.Public | BindingFlags.Static);
 
         Assert.NotNull(condition);
         Assert.Equal(typeof(bool), condition.PropertyType);
-        foreach (MethodInfo method in testType.GetMethods())
+        foreach (MethodInfo method in typeof(ProcessTransportTests).GetMethods())
         {
             FactAttribute? fact = method.GetCustomAttribute<FactAttribute>();
             if (fact is null)

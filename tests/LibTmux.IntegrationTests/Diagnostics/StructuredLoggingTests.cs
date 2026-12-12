@@ -33,6 +33,9 @@ public sealed class StructuredLoggingTests
         Assert.Equal(0, recorded.ExitCode);
         Assert.Contains("set-option", recorded.CommandLine, StringComparison.Ordinal);
 
+        await session.Hooks.SetAsync(new SetHookRequest("alert-bell", "display-message rang"), token);
+        Assert.Single(logger.Entries, entry => entry.Subcommand == "set-hook");
+
         // A failure is recorded at a level that survives a production filter,
         // and says what tmux objected to.
         logger.Clear();
@@ -49,6 +52,7 @@ public sealed class StructuredLoggingTests
         logger.Clear();
         string wide = new('x', 4096);
         await server.Buffers.SetAsync(wide, "libtmux-wide", cancellationToken: token);
+        Assert.Single(logger.Entries, entry => entry.Subcommand == "set-buffer");
         await server.Buffers.GetAsync("libtmux-wide", token);
         Assert.All(
             logger.Entries,

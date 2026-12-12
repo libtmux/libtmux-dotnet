@@ -168,25 +168,33 @@ public sealed class TmuxCapabilitiesTests
     {
         Assert.Equal(TmuxVersion.Parse("3.3a"), LibTmuxInfo.MinimumTmuxVersion);
         Assert.Equal(TmuxVersion.Parse("3.8"), LibTmuxInfo.MaximumTestedTmuxVersion);
-        Assert.NotNull(LibTmuxInfo.Version);
+        Assert.True(LibTmuxInfo.Version.Major >= 0);
+        Assert.True(typeof(LibTmuxInfo).IsAbstract && typeof(LibTmuxInfo).IsSealed);
+        Assert.Equal(
+            ["MaximumTestedTmuxVersion", "MinimumTmuxVersion", "Version"],
+            typeof(LibTmuxInfo).GetProperties().Select(static property => property.Name).Order(StringComparer.Ordinal));
         Assert.True(TmuxVersion.Parse("next-3.8").IsAtLeast(LibTmuxInfo.MinimumTmuxVersion));
     }
 
     [Fact]
     public void Closed_enum_values_and_command_flags_match_tmux()
     {
+        Assert.Equal(4, Enum.GetValues<OptionScope>().Length);
         Assert.Equal(0, (int)OptionScope.Server);
         Assert.Equal(1, (int)OptionScope.Session);
         Assert.Equal(2, (int)OptionScope.Window);
         Assert.Equal(3, (int)OptionScope.Pane);
+        Assert.Equal(4, Enum.GetValues<PaneDirection>().Length);
         Assert.Equal(0, (int)PaneDirection.Above);
         Assert.Equal(1, (int)PaneDirection.Below);
         Assert.Equal(2, (int)PaneDirection.Left);
         Assert.Equal(3, (int)PaneDirection.Right);
+        Assert.Equal(4, Enum.GetValues<ResizeDirection>().Length);
         Assert.Equal(0, (int)ResizeDirection.Up);
         Assert.Equal(1, (int)ResizeDirection.Down);
         Assert.Equal(2, (int)ResizeDirection.Left);
         Assert.Equal(3, (int)ResizeDirection.Right);
+        Assert.Equal(2, Enum.GetValues<WindowDirection>().Length);
         Assert.Equal(0, (int)WindowDirection.Before);
         Assert.Equal(1, (int)WindowDirection.After);
 
@@ -232,7 +240,7 @@ public sealed class TmuxCapabilitiesTests
     }
 
     [Fact]
-    public void Format_projections_preserve_pinned_python_order()
+    public void Format_projections_preserve_their_wire_order()
     {
         string[] clients =
         [

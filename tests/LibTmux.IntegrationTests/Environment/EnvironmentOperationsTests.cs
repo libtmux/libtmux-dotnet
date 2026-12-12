@@ -38,6 +38,11 @@ public sealed class EnvironmentOperationsTests
             expandFormats: true,
             cancellationToken: token);
         Assert.Equal(session.Name, expanded.Value);
+        Assert.Equal(session.Name, (await session.Environment.GetAsync(expanded.Name, token))?.Value);
+        Assert.Null(await server.Environment.GetAsync(expanded.Name, token));
+        Assert.Equal(stored.Value, (await server.Environment.GetAsync(stored.Name, token))?.Value);
+        Assert.Contains(await server.Environment.GetAllAsync(token),
+            entry => entry.Name == stored.Name && entry.Value == stored.Value);
 
         // Hidden values are omitted from ordinary environment reads and from
         // newly spawned processes; tmux can still use them in formats.

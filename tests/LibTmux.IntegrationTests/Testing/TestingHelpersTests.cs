@@ -9,6 +9,50 @@ namespace LibTmux.IntegrationTests.Testing;
 public sealed class TestingHelpersTests
 {
     [UnixFact]
+    public void Overriding_the_timeout_keeps_the_default_session_prefix()
+    {
+        TmuxTestOptions defaults = TmuxTestOptions.Default;
+        Assert.True(defaults.PollInterval > TimeSpan.Zero);
+        Assert.True(defaults.PollInterval < defaults.Timeout);
+        Assert.Equal("lt", defaults.SessionNamePrefix);
+
+        TmuxTestOptions patient = new(timeout: TimeSpan.FromMinutes(1));
+        Assert.Equal(TimeSpan.FromMinutes(1), patient.Timeout);
+        Assert.Equal(defaults.SessionNamePrefix, patient.SessionNamePrefix);
+    }
+
+    [UnixFact]
+    public async Task A_borrowed_server_keeps_its_host_session_when_temporary_scopes_end()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        TmuxTestFactory factory = new();
+        TmuxTestOptions options = HarnessOptions();
+        await using TemporaryServerScope server = await factory.CreateServerAsync(options, token);
+        await using TemporarySessionScope host = await factory.CreateSessionAsync(server.Server, options, token);
+        string name;
+        await using (TemporarySessionScope scope = await factory.CreateSessionAsync(server.Server, options, token))
+        {
+            name = scope.Session.Name;
+            Assert.True(await server.Server.HasSessionAsync(name, true, token));
+        }
+
+        Assert.False(await server.Server.HasSessionAsync(name, true, token));
+        Assert.True(await server.Server.HasSessionAsync(host.Session.Name, true, token));
+        var names = new TmuxNameGenerator();
+        string available = await names.CreateAvailableWindowNameAsync(host.Session, cancellationToken: token);
+        Assert.DoesNotContain(await host.Session.GetWindowsAsync(token), window => window.Name == available);
+
+        WindowId id;
+        await using (TemporaryWindowScope scope = await factory.CreateWindowAsync(host.Session, options, token))
+        {
+            id = scope.Window.Id;
+            Assert.Contains(await host.Session.GetWindowsAsync(token), window => window.Id == id);
+        }
+
+        Assert.DoesNotContain(await host.Session.GetWindowsAsync(token), window => window.Id == id);
+    }
+
+    [UnixFact]
     public async Task Default_options_give_each_scope_its_own_socket()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -38,6 +82,7 @@ public sealed class TestingHelpersTests
             options,
             token))
         {
+            Assert.Equal("/dev/null", context.Server.ConnectionOptions.ConfigurationFile);
             socket = context.Server.ConnectionOptions.SocketName
                 ?? context.Server.ConnectionOptions.SocketPath!;
             // A tmux server with no sessions is not one list-sessions reports,
@@ -81,6 +126,8 @@ public sealed class TestingHelpersTests
 
         // The four agree with each other, which is what makes them worth
         // handing out together.
+        Assert.NotNull(scope.Server.Connection);
+        Assert.StartsWith("%", scope.Pane.Id.ToString(), StringComparison.Ordinal);
         Assert.Equal(scope.Session.Id, scope.Pane.Session.Id);
         Assert.Equal(scope.Window.Id, scope.Pane.Window.Id);
         // A handle that has read tmux is a replacement rather than the object
@@ -118,6 +165,8 @@ public sealed class TestingHelpersTests
         ServerConnectionOptions endpoint = scope.Session.Server.ConnectionOptions;
         try
         {
+            Assert.StartsWith("lt", scope.Session.Name, StringComparison.Ordinal);
+            Assert.True(await scope.Session.Server.HasSessionAsync(scope.Session.Name, true, token));
             Assert.True(await scope.Session.Server.IsAliveAsync(token));
         }
         finally

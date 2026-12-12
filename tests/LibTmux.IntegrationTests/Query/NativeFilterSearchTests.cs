@@ -1,12 +1,37 @@
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
+using LibTmux.Query;
 
 namespace LibTmux.IntegrationTests.Query;
 
 [UnsupportedOSPlatform("windows")]
 public sealed class NativeFilterSearchTests
 {
+    [UnixFact]
+    public async Task Session_name_filters_match_the_live_session_and_its_windows_and_panes()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        await raw.ExecuteAsync(["rename-session", "-t", "$0", "devbox"], token);
+        await raw.ExecuteAsync(["new-session", "-d", "-s", "prod"], token);
+
+        var filter = new UnsafeTmuxFilter("#{==:#{session_name},devbox}");
+        Session match = Assert.Single(await server.SearchSessionsAsync(filter, token));
+        Assert.Equal("devbox", match.Snapshot?["session_name"]);
+        Assert.Single(await server.SearchWindowsAsync(filter, token));
+        Assert.Single(await server.SearchPanesAsync(filter, token));
+
+        QueryDocument document = QueryEdgeParser.ParseNameContains(QueryTarget.Session, "dev");
+        Assert.Equal(QueryTarget.Session, document.Target);
+        Assert.Equal(QueryDocument.CurrentSchema, document.Schema);
+        Assert.Equal(QueryDocument.CurrentVersion, document.Version);
+        Func<Session, bool> matches = document.Compile<Session>();
+        Session local = Assert.Single(await server.GetSessionsAsync(token), session => matches(session));
+        Assert.Equal(match.Id, local.Id);
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

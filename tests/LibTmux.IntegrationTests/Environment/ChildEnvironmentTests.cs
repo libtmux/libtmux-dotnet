@@ -12,6 +12,26 @@ namespace LibTmux.IntegrationTests;
 [UnsupportedOSPlatform("windows")]
 public sealed class ChildEnvironmentTests
 {
+    [UnixFact]
+    public async Task The_exported_environment_resolves_the_same_server_session_window_and_pane()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        RawTmuxResult identity = await raw.ExecuteAsync(
+            ["list-panes", "-a", "-F", "#{pane_id}\t#{session_id}\t#{window_id}\t#{pid}"], token);
+        string[] fields = Assert.Single(identity.StandardOutputLines).Split('\t');
+        Dictionary<string, string> exported = new(StringComparer.Ordinal)
+        {
+            ["TMUX"] = $"{raw.SocketPath},{fields[3]},{fields[1].TrimStart('$')}",
+            ["TMUX_PANE"] = fields[0],
+        };
+
+        Assert.Equal(raw.SocketPath, Server.FromEnvironment(exported).ConnectionOptions.SocketPath);
+        Assert.Equal(fields[0], (await Pane.FromEnvironmentAsync(exported, token)).Id.ToString());
+        Assert.Equal(fields[1], (await Session.FromEnvironmentAsync(exported, token)).Id.ToString());
+        Assert.Equal(fields[2], (await Window.FromEnvironmentAsync(exported, token)).Id.ToString());
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

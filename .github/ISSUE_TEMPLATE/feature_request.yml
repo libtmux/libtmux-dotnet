@@ -14,8 +14,3 @@ body:
     attributes:
       label: How you do it today
       description: Including "shell out to tmux directly", which is a fair answer.
-  - type: input
-    id: python-parity
-    attributes:
-      label: Does Python libtmux do this?
-      description: If so, name the symbol; it shortens the discussion.

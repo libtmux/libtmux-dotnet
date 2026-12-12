@@ -8,6 +8,47 @@ namespace LibTmux.IntegrationTests.Options;
 public sealed class TmuxOptionsTests
 {
     [UnixFact]
+    public async Task Every_scope_can_write_read_and_unset_its_own_options()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+        Pane pane = await TestHierarchy.RequireFirstPaneAsync(window, token);
+
+        TmuxOptions[] scopes = [server.Options, session.Options, window.Options, pane.Options];
+        foreach (TmuxOptions options in scopes)
+        {
+            await options.SetAsync(new SetOptionRequest("@local", "value"), token);
+            TmuxOption option = Assert.Single(await options.GetAsync(new GetOptionRequest("@local"), token));
+            Assert.Equal("@local", option.Name);
+            Assert.Equal("value", option.Value.Raw);
+            await options.UnsetAsync(new UnsetOptionRequest("@local"), token);
+            Assert.Empty(await options.GetAsync(new GetOptionRequest("@local") { Quiet = true }, token));
+        }
+    }
+
+    [UnixFact]
+    public async Task Window_options_do_not_appear_in_the_session_table()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        TmuxOptionValue stored = await window.Options.SetAsync(new SetOptionRequest("automatic-rename", "off"), token);
+        Assert.Equal(TmuxOptionState.Off, stored.State);
+        Assert.False(stored.Boolean);
+        await window.Options.SetAsync(new SetOptionRequest("@listed", "yes"), token);
+        Assert.Empty(await session.Options.GetAsync(new GetOptionRequest("@listed") { Quiet = true }, token));
+        Assert.Contains(await window.Options.GetAllAsync(cancellationToken: token), option => option.Name == "@listed");
+        Assert.DoesNotContain(
+            await session.Options.GetAllAsync(cancellationToken: token), option => option.Name == "@listed");
+    }
+
+    [UnixFact]
     public async Task Typed_keys_write_and_read_numbers_flags_text_and_inherited_values()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

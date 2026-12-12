@@ -1,4 +1,3 @@
-using System.Reflection;
 using LibTmux.Internal;
 
 namespace LibTmux.UnitTests.Diagnostics;
@@ -147,49 +146,47 @@ public sealed class ExceptionContractTests
     }
 
     [Fact]
-    public void Excluded_python_exceptions_have_exact_replacements()
+    public void Every_exported_exception_has_the_expected_base_type()
     {
-        Assert.NotEmpty(SupportedAliases.PythonSymbolIds);
-
-        foreach (string pythonSymbolId in SupportedAliases.PythonSymbolIds)
+        // Every libtmux failure shares one base, except a stale handle (an
+        // InvalidOperationException) and a timed-out wait (a TimeoutException).
+        Dictionary<string, Type> byDesign = new(StringComparer.Ordinal)
         {
-            string replacement = Assert.IsType<string>(
-                SupportedAliases.Replacement(pythonSymbolId));
+            [nameof(StaleServerGenerationException)] = typeof(InvalidOperationException),
+            [nameof(TmuxWaitTimeoutException)] = typeof(TimeoutException),
+        };
 
-            // Naming a replacement is only worth anything if the name is one
-            // something actually answers to.
+        foreach (Type type in typeof(LibTmuxException).Assembly.GetExportedTypes()
+            .Where(candidate => candidate.IsSubclassOf(typeof(Exception))))
+        {
+            if (byDesign.TryGetValue(type.Name, out Type? expected))
+            {
+                Assert.True(
+                    expected.IsAssignableFrom(type),
+                    $"{type.Name} no longer answers to {expected.Name}.");
+                continue;
+            }
+
             Assert.True(
-                Resolves(replacement),
-                $"{pythonSymbolId} names {replacement}, which does not exist.");
+                typeof(LibTmuxException).IsAssignableFrom(type)
+                    || typeof(OperationCanceledException).IsAssignableFrom(type),
+                $"{type.Name} is neither a libtmux failure nor a cancellation.");
         }
-
-        // A name nobody excluded has no replacement to give.
-        Assert.Null(SupportedAliases.Replacement("libtmux.server:Server.new_session"));
-        Assert.Throws<ArgumentException>(() => SupportedAliases.Replacement(" "));
     }
 
-    private static bool Resolves(string identifier)
+    [Fact]
+    public void Session_names_reject_separators_and_control_characters()
     {
-        if (identifier.StartsWith("T:", StringComparison.Ordinal))
-        {
-            string name = identifier[2..];
-            return Type.GetType(name) is not null
-                || typeof(LibTmuxException).Assembly.GetType(name) is not null;
-        }
-
-        if (!identifier.StartsWith("M:", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        // A member identifier names its type up to the last dot before the
-        // argument list, and the method after it.
-        string body = identifier[2..];
-        int arguments = body.IndexOf('(', StringComparison.Ordinal);
-        string qualified = arguments < 0 ? body : body[..arguments];
-        int split = qualified.LastIndexOf('.');
-        Type? owner = typeof(LibTmuxException).Assembly.GetType(qualified[..split]);
-        return owner?.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .Any(method => method.Name == qualified[(split + 1)..]) == true;
+        // tmux reads a colon or a full stop in a target as a separator, so a
+        // session named with one only resolves with an explicit terminator
+        // this library never emits.
+        Assert.Throws<ArgumentException>(() => SessionName.Validate("has:colon"));
+        Assert.Throws<ArgumentException>(() => SessionName.Validate("has.dot"));
+        Assert.Throws<ArgumentException>(() => SessionName.Validate(" "));
+        Assert.Throws<ArgumentNullException>(() => SessionName.Validate(null));
+        // NUL cannot appear in a process argument, and every other control
+        // character reads as blank or garbled wherever the name is displayed.
+        Assert.Throws<ArgumentException>(() => SessionName.Validate("has\ncontrol"));
+        Assert.Equal("ordinary", SessionName.Validate("ordinary"));
     }
 }

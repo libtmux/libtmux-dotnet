@@ -8,6 +8,37 @@ namespace LibTmux.IntegrationTests.Materialization;
 [UnsupportedOSPlatform("windows")]
 public sealed class MaterializationTests
 {
+    [UnixFact]
+    public async Task Materialized_rows_resolve_to_the_same_live_objects()
+    {
+        await using Fixture fixture = await Fixture.StartAsync();
+        Assert.Same(fixture.Server, fixture.Context.Server);
+        FormatProjection projection = FormatProjection.Create("list-sessions", fixture.TmuxVersion);
+        Assert.Equal(projection.Fields.Count, projection.FramedFieldCount);
+        Assert.DoesNotContain('\t', projection.Template);
+        Assert.DoesNotContain('#', FormatProjection.RowSeparator);
+        Assert.True(FormatProjection.RowSeparator.Length >= 16);
+
+        var session = await FetchAsync("list-sessions", "session_id");
+        Assert.True(Materializer.MaterializeSession(fixture.Context, session).Id.Value >= 0);
+        var window = Materializer.MaterializeWindow(fixture.Context, await FetchAsync("list-windows", "window_id"));
+        var pane = Materializer.MaterializePane(fixture.Context, await FetchAsync("list-panes", "pane_id"));
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Assert.Equal(window.Id, (await fixture.Server.GetWindowAsync(window.Id, token)).Id);
+        Assert.Equal(pane.Id, (await fixture.Server.GetPaneAsync(pane.Id, token)).Id);
+
+        async Task<IReadOnlyDictionary<string, string?>> FetchAsync(string command, string key)
+        {
+            CancellationToken cancellation = TestContext.Current.CancellationToken;
+            string[] extra = command is "list-windows" or "list-panes" ? ["-a"] : [];
+            var row = Assert.Single(await fixture.Query.FetchAsync(command, extra, cancellation));
+            string id = Assert.IsType<string>(row[key]);
+            var found = await fixture.Query.FetchOneAsync(command, key, id, cancellationToken: cancellation);
+            Assert.NotNull(found);
+            return found;
+        }
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

@@ -8,6 +8,56 @@ namespace LibTmux.IntegrationTests.Hooks;
 [UnsupportedOSPlatform("windows")]
 public sealed class HookOperationsTests
 {
+    [UnixFact]
+    public async Task Each_hook_table_removes_the_entry_it_owns()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+        Pane pane = await TestHierarchy.RequireFirstPaneAsync(window, token);
+
+        (TmuxHooks Hooks, string Name)[] scopes =
+        [
+            (server.Hooks, "alert-bell"),
+            (session.Hooks, "alert-bell"),
+            (window.Hooks, "window-renamed"),
+            (pane.Hooks, "pane-focus-in"),
+        ];
+
+        foreach ((TmuxHooks hooks, string name) in scopes)
+        {
+            await hooks.SetAsync(new SetHookRequest(name, "display-message mixed"), token);
+            Assert.NotNull(await hooks.GetAsync(new HookRequest(name), token));
+            await hooks.UnsetAsync(new HookRequest(name), token);
+            Assert.Null(await hooks.GetAsync(new HookRequest(name), token));
+        }
+    }
+
+    [UnixFact]
+    public async Task Listing_and_running_server_hooks_observes_the_installed_commands()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        Assert.Empty(await server.Hooks.GetAllAsync(cancellationToken: token));
+        TmuxHook bell = await server.Hooks.SetAsync(
+            new SetHookRequest("alert-bell", "set-option -g @hook-ran yes"), token);
+        Assert.Equal("alert-bell", bell.Name);
+        Assert.Equal(0, Assert.Single(bell.Values).Index);
+        Assert.Null(await server.Hooks.GetAsync(new HookRequest("alert-silence"), token));
+        await server.Hooks.SetAsync(new SetHookRequest("alert-silence", "display-message quiet"), token);
+        IReadOnlyList<TmuxHook> hooks = await server.Hooks.GetAllAsync(new ListHooksRequest { Global = true }, token);
+        Assert.Equal(["alert-bell", "alert-silence"], hooks.Select(hook => hook.Name).Order(StringComparer.Ordinal));
+
+        GetOptionRequest written = new("@hook-ran") { Scope = OptionScope.Session, Global = true, Quiet = true };
+        Assert.Empty(await server.Options.GetAsync(written, token));
+        await server.Hooks.RunAsync(new HookRequest("alert-bell"), token);
+        Assert.Equal("yes", Assert.Single(await server.Options.GetAsync(written, token)).Value.Raw);
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

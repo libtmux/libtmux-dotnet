@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
 using LibTmux.Internal;
+using LibTmux.Query;
 using Microsoft.Extensions.Logging;
 
 namespace LibTmux.IntegrationTests.Hierarchy;
@@ -9,6 +10,186 @@ namespace LibTmux.IntegrationTests.Hierarchy;
 [UnsupportedOSPlatform("windows")]
 public sealed class WindowTopologyTests
 {
+    private sealed record PaneRow(string PaneId);
+
+    [UnixFact]
+    public async Task A_refreshed_window_keeps_its_identity_and_exposes_its_live_dimensions()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Assert.StartsWith("@", window.Id.ToString(), StringComparison.Ordinal);
+        Assert.NotEmpty(window.Name);
+        Assert.Equal(session.Generation, window.Generation);
+        Assert.True(window.Index >= 0);
+        Assert.True(window.Height > 0);
+        Assert.True(window.Width > 0);
+        Assert.Same(server, window.Server);
+        Assert.Equal(session.Id, window.Session.Id);
+        Assert.Equal(window.Id, (await window.RefreshAsync(token)).Id);
+        Assert.Equal("renamed", (await window.RenameAsync("renamed", token)).Name);
+        IReadOnlyList<string>? printed = await window.DisplayMessageAsync(
+            new DisplayMessageRequest { Message = "#{window_id}", ReturnText = true }, token);
+        Assert.NotNull(printed);
+        Assert.Equal(window.Id.ToString(), Assert.Single(printed));
+    }
+
+    [UnixFact]
+    public async Task Selecting_the_last_window_returns_to_the_new_neighbor()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Window second = await window.CreateWindowAsync(
+            new NewWindowRequest { Name = "next", Direction = WindowDirection.After, Attach = true }, token);
+        Assert.Equal("next", second.Name);
+        Assert.Equal(window.Index + 1, second.Index);
+        Window selected = await window.SelectAsync(token);
+        Assert.Equal("1", selected.Snapshot?["window_active"]);
+        Window back = await session.SelectLastWindowAsync(token);
+        Assert.Equal(second.Id, back.Id);
+        await second.KillAsync(cancellationToken: token);
+        Assert.DoesNotContain(await session.GetWindowsAsync(token), candidate => candidate.Id == second.Id);
+    }
+
+    [UnixFact]
+    public async Task Looking_up_and_selecting_panes_uses_their_current_ids()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Pane only = Assert.Single(await window.GetPanesAsync(token));
+        Assert.Single(await window.SearchPanesAsync(new UnsafeTmuxFilter("1"), token));
+        Assert.Equal(only.Id, (await window.FindPaneAsync(only.Id.ToString(), token))?.Id);
+        Assert.Null(await window.FindPaneAsync("%9999", token));
+        Pane created = await window.SplitPaneAsync(cancellationToken: token);
+        IReadOnlyList<Pane> panes = await window.GetPanesAsync(token);
+        Assert.Equal(2, panes.Count);
+        Assert.Contains(panes, pane => pane.Id == created.Id);
+        IReadOnlyList<PaneRow> rows = [.. panes.Select(pane => new PaneRow(pane.Id.ToString()))];
+        string first = panes[0].Id.ToString();
+        Assert.Equal(first, Assert.Single(rows.Matching<PaneRow>(row => row.PaneId == first)).PaneId);
+        Assert.Equal(created.Id, (await window.SelectPaneAsync(created.Id.ToString(), token))?.Id);
+    }
+
+    [UnixFact]
+    public async Task Unlinking_a_window_removes_the_requested_guest_placement()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Session guest = await server.CreateSessionAsync(new NewSessionRequest { Name = "guest" }, token);
+        await window.LinkAsync(new LinkWindowRequest(guest.Id.ToString()) { TargetIndex = "7" }, token);
+        Window linked = Assert.Single(await guest.GetWindowsAsync(token), item => item.Id == window.Id);
+        Assert.Equal(7, linked.Index);
+        await linked.UnlinkAsync(cancellationToken: token);
+        Assert.DoesNotContain(await guest.GetWindowsAsync(token), item => item.Id == window.Id);
+    }
+
+    [UnixFact]
+    public async Task Moving_and_swapping_a_window_preserves_its_id_and_changes_its_index()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Window moved = await window.MoveAsync(new MoveWindowRequest { Destination = "6" }, token);
+        Assert.Equal(6, moved.Index);
+        Assert.Equal(window.Id, moved.Id);
+        Window partner = await session.CreateWindowAsync(new NewWindowRequest { Name = "swap" }, token);
+        int partnerIndex = partner.Index;
+        await moved.SwapAsync(partner.Id, cancellationToken: token);
+        Assert.Equal(partnerIndex, (await moved.RefreshAsync(token)).Index);
+    }
+
+    [UnixFact]
+    public async Task Resizing_and_rotating_a_split_window_reorders_its_panes()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        Window resized = await window.ResizeAsync(new ResizeWindowRequest { Width = 88, Height = 29 }, token);
+        Assert.Equal(88, resized.Width);
+        Assert.Equal(29, resized.Height);
+
+        Pane created = await window.SplitPaneAsync(cancellationToken: token);
+        IReadOnlyList<Pane> before = await window.GetPanesAsync(token);
+        await window.RotateAsync(WindowRotationDirection.Down, cancellationToken: token);
+        IReadOnlyList<Pane> after = await window.GetPanesAsync(token);
+        Assert.Equal(before.Count, after.Count);
+        Assert.Contains(after, pane => pane.Id == created.Id);
+        Assert.NotEqual(before.Select(pane => pane.Id), after.Select(pane => pane.Id));
+    }
+
+    [UnixFact]
+    public async Task Respawning_a_live_window_requires_permission_to_kill_its_panes()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        await window.SplitPaneAsync(cancellationToken: token);
+        await Assert.ThrowsAsync<TmuxCommandException>(() => window.RespawnAsync(cancellationToken: token));
+        await window.RespawnAsync(new RespawnRequest { KillExistingProcess = true }, token);
+        Assert.Single(await window.GetPanesAsync(token));
+    }
+
+    [UnixFact]
+    public async Task Cycling_layouts_keeps_the_original_window()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        await window.SplitPaneAsync(cancellationToken: token);
+        Window applied = await window.SelectLayoutAsync(
+            new SelectLayoutRequest { Layout = "even-horizontal" }, token);
+        Window next = await applied.SelectNextLayoutAsync(token);
+        Window previous = await next.SelectPreviousLayoutAsync(token);
+        Assert.Equal(window.Id, previous.Id);
+    }
+
+    [UnixFact]
+    public async Task Creating_a_floating_pane_requires_the_new_pane_capability()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        Window window = await TestHierarchy.RequireFirstWindowAsync(session, token);
+
+        if (!TmuxCapabilities.IsSupported(Assert.IsType<TmuxVersion>(server.Version), "new_pane_command"))
+        {
+            await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+                () => window.CreatePaneAsync(cancellationToken: token));
+            return;
+        }
+
+        Pane created = await window.CreatePaneAsync(new NewPaneRequest { Width = 20, Height = 5, X = 2, Y = 2 }, token);
+        Assert.Contains(await window.GetPanesAsync(token), pane => pane.Id == created.Id);
+    }
+
     [Theory(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

@@ -11,6 +11,156 @@ namespace LibTmux.IntegrationTests.Hierarchy;
 [UnsupportedOSPlatform("windows")]
 public sealed class ServerSessionLifecycleTests
 {
+    [UnixFact]
+    public async Task A_live_session_belongs_to_the_connected_server_generation()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+
+        Assert.True(server.IsMaterialized);
+        Assert.Equal(session.Generation, server.Generation);
+        Assert.True(server.Version is { IsValid: true });
+        Assert.StartsWith("$", session.Id.ToString(), StringComparison.Ordinal);
+        Assert.NotEmpty(session.Name);
+        Assert.Same(server, session.Server);
+        Assert.True(await server.IsAliveAsync(token));
+        Assert.True(await server.HasSessionAsync(session.Name, true, token));
+        Assert.False(await server.HasSessionAsync("absent", true, token));
+        Assert.Equal(session.Id, (await session.RefreshAsync(token)).Id);
+        Assert.Equal("renamed", (await session.RenameAsync("renamed", token)).Name);
+    }
+
+    [UnixFact]
+    public async Task Throw_if_dead_reports_an_absent_socket()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await server.ThrowIfDeadAsync(token);
+        Server absent = Server.Open(IsolatedOptions());
+        await Assert.ThrowsAsync<TmuxCommandException>(() => absent.ThrowIfDeadAsync(token));
+        Assert.False(await absent.IsAliveAsync(token));
+    }
+
+    [UnixFact]
+    public async Task An_owned_server_remains_usable_after_an_empty_server_exits()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        Server bare = Server.Open(IsolatedOptions());
+        Assert.False(bare.IsMaterialized);
+
+        // Starting a server that holds no sessions cannot claim a materialized
+        // handle, because tmux exits again immediately.
+        await bare.StartServerAsync(token);
+        Assert.False(bare.IsMaterialized);
+
+        // The owning helper waits out that teardown, so the endpoint it hands
+        // back is usable at once: the first session is what makes it durable.
+        await using OwnedServerScope scope = await Server.CreateOwnedAsync(
+            IsolatedOptions(),
+            token);
+        Session created = await scope.Value.CreateSessionAsync(
+            new NewSessionRequest { Name = "started" },
+            token);
+        Assert.Equal("started", created.Name);
+        Assert.True(await scope.Value.IsAliveAsync(token));
+    }
+
+    [UnixFact]
+    public async Task Killing_a_session_requires_its_exact_name()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        Session created = await server.CreateSessionAsync(new NewSessionRequest { Name = "doomed" }, token);
+        Assert.Equal("doomed", created.Name);
+        Assert.Equal(2, (await server.GetSessionsAsync(token)).Count);
+        await server.KillSessionAsync("doomed", token);
+        Assert.False(await server.HasSessionAsync("doomed", true, token));
+
+        Session survivor = await server.CreateSessionAsync(new NewSessionRequest { Name = "doomsday" }, token);
+        await Assert.ThrowsAsync<TmuxCommandException>(() => server.KillSessionAsync("doom", token));
+        Assert.True(await server.HasSessionAsync("doomsday", true, token));
+        await survivor.KillAsync(cancellationToken: token);
+        Assert.False(await server.HasSessionAsync("doomsday", true, token));
+    }
+
+    [UnixFact]
+    public async Task Killing_a_stopped_server_succeeds()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await server.KillAsync(token);
+        await server.KillAsync(token);
+        Assert.False(await server.IsAliveAsync(token));
+    }
+
+    [UnixFact]
+    public async Task Selecting_previous_and_next_windows_returns_to_the_selected_window()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+
+        Window first = Assert.Single(await session.GetWindowsAsync(token));
+        Assert.Single(await session.SearchWindowsAsync(new UnsafeTmuxFilter("1"), token));
+        Assert.Single(await session.SearchPanesAsync(new UnsafeTmuxFilter("1"), token));
+        Window second = await session.CreateWindowAsync(new NewWindowRequest { Name = "second" }, token);
+        Assert.Equal("second", second.Snapshot?["window_name"]);
+        await session.SelectWindowAsync("second", token);
+        Assert.Equal(second.Id, (await session.RefreshAsync(token)).ActiveWindow.Value.Id);
+        await session.SelectPreviousWindowAsync(token);
+        Assert.Equal(first.Id, (await session.RefreshAsync(token)).ActiveWindow.Value.Id);
+        await session.SelectNextWindowAsync(token);
+        Assert.Equal(second.Id, (await session.RefreshAsync(token)).ActiveWindow.Value.Id);
+        await session.KillWindowAsync("second", token);
+        Assert.Equal(first.Id, Assert.Single(await session.GetWindowsAsync(token)).Id);
+    }
+
+    [UnixFact]
+    public async Task Locking_an_unattached_session_preserves_it_and_client_operations_report_their_targets()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+
+        await session.LockAsync(token);
+        Assert.Equal(session.Id, (await session.RefreshAsync(token)).Id);
+        TmuxCommandException detach = await Assert.ThrowsAsync<TmuxCommandException>(
+            () => session.DetachClientAsync(cancellationToken: token));
+        Assert.NotEqual(0, detach.Result.ExitCode);
+        Assert.Equal(["detach-client", "-s", session.Id.ToString()], detach.Result.Arguments);
+        TmuxCommandException change = await Assert.ThrowsAsync<TmuxCommandException>(
+            () => session.SwitchClientAsync(token));
+        Assert.Equal(["switch-client", "-t", session.Id.ToString()], change.Result.Arguments);
+    }
+
+    [UnixFact]
+    public async Task Attaching_without_a_terminal_reports_the_same_target_through_the_server_and_session()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+
+        TmuxCommandException viaServer = await Assert.ThrowsAsync<TmuxCommandException>(
+            () => server.AttachSessionAsync(new AttachSessionRequest { Target = session.Id.ToString() }, token));
+        TmuxCommandException viaSession = await Assert.ThrowsAsync<TmuxCommandException>(
+            () => session.AttachAsync(cancellationToken: token));
+        string[] expected = ["attach-session", "-t", session.Id.ToString()];
+        Assert.Equal(expected, viaServer.Result.Arguments);
+        Assert.Equal(expected, viaSession.Result.Arguments);
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

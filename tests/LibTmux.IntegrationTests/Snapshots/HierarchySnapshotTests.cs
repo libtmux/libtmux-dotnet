@@ -7,6 +7,32 @@ namespace LibTmux.IntegrationTests.Snapshots;
 [UnsupportedOSPlatform("windows")]
 public sealed class HierarchySnapshotTests
 {
+    [UnixFact]
+    public async Task A_captured_pane_and_its_active_window_agree_on_the_session()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Server snapshot = await server.CaptureSnapshotAsync(SnapshotDepth.Panes, token);
+        Session session = Assert.Single(snapshot.Sessions);
+        Window window = Assert.Single(await session.GetWindowsAsync(token));
+        Pane pane = Assert.Single(await session.GetPanesAsync(token));
+
+        Assert.Same(snapshot, pane.Server);
+        Assert.Equal(session.Id, pane.Session.Id);
+        Assert.Equal(window.Id, pane.Window.Id);
+        Assert.Equal(window.Id, session.ActiveWindow.Value.Id);
+        Assert.Equal(pane.Id, session.ActivePane.Value.Id);
+        Assert.Equal(pane.Id, window.ActivePane.Value.Id);
+        Assert.Equal(pane.Id, Assert.Single(await window.GetPanesAsync(token)).Id);
+
+        await raw.ExecuteAsync(["new-session", "-d", "-s", "linked"], token);
+        await raw.ExecuteAsync(["link-window", "-s", window.Id.ToString(), "-t", "linked:"], token);
+        IReadOnlyList<Session> linked = await window.GetLinkedSessionsAsync(token);
+        Assert.Equal(2, linked.Count);
+        Assert.Distinct(linked.Select(static entry => entry.Id));
+    }
+
     [Theory(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),

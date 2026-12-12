@@ -10,6 +10,18 @@ namespace LibTmux.IntegrationTests.Utilities;
 public sealed class ServerUtilitiesTests
 {
     [UnixFact]
+    public async Task A_cleared_prompt_history_still_lists_the_history_headings()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await server.ClearPromptHistoryAsync(cancellationToken: token);
+        IReadOnlyList<string> history = await server.GetPromptHistoryAsync(cancellationToken: token);
+        Assert.Contains(history, line => line.StartsWith("History for", StringComparison.Ordinal));
+    }
+
+    [UnixFact]
     public async Task Keys_prompts_menus_buffers_and_shell_commands_use_exact_argv()
     {
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(
@@ -28,6 +40,7 @@ public sealed class ServerUtilitiesTests
             line => line.Contains("F12", StringComparison.Ordinal));
 
         // A buffer holds what it was given and gives it back whole.
+        Assert.Empty(await server.Buffers.GetAllAsync(token));
         await server.Buffers.SetAsync("first payload", "libtmux-buffer", cancellationToken: token);
         Assert.Equal("first payload", await server.Buffers.GetAsync("libtmux-buffer", token));
         Assert.Contains(
@@ -51,10 +64,11 @@ public sealed class ServerUtilitiesTests
             token);
         await WaitForOptionAsync(server, "@shell-ran", "yes", token);
 
-        // The server knows its own commands, and one of them is the one just used.
-        Assert.Contains(
-            await server.GetCommandsAsync(cancellationToken: token),
-            line => line.StartsWith("run-shell", StringComparison.Ordinal));
+        IReadOnlyList<string> commands = await server.GetCommandsAsync(cancellationToken: token);
+        Assert.Contains(commands, line => line.StartsWith("run-shell", StringComparison.Ordinal));
+        Assert.Contains(commands, line => line.StartsWith("list-commands", StringComparison.Ordinal));
+        string single = Assert.Single(await server.GetCommandsAsync("list-buffers", token));
+        Assert.StartsWith("list-buffers", single, StringComparison.Ordinal);
     }
 
     [UnixFact]
@@ -212,6 +226,7 @@ public sealed class ServerUtilitiesTests
 
         IReadOnlyList<string> bound = await server.Keys.GetAllAsync("root", cancellationToken: token);
         Assert.Contains(bound, line => line.Contains("F11", StringComparison.Ordinal));
+        Assert.True(bound.Count < (await server.Keys.GetAllAsync(cancellationToken: token)).Count);
 
         // Unbinding one key leaves the table's other bindings alone.
         await server.Keys.BindAsync(
@@ -268,6 +283,7 @@ public sealed class ServerUtilitiesTests
             token);
         Assert.NotNull(rendered);
         Assert.NotEmpty(rendered);
+        Assert.Null(await server.DisplayMessageAsync(new DisplayMessageRequest { Message = "hello" }, token));
 
         // An unfinished format is not an error to tmux: it renders to nothing
         // and says so by printing nothing.
@@ -398,6 +414,7 @@ public sealed class ServerUtilitiesTests
             await server.WaitForAsync(new WaitForRequest("libtmux", TmuxWaitMode.Signal), token);
             await server.WaitForAsync(new WaitForRequest("libtmux", TmuxWaitMode.Lock), token);
             await server.WaitForAsync(new WaitForRequest("libtmux", TmuxWaitMode.Unlock), token);
+            Assert.Throws<ArgumentException>(() => new WaitForRequest(" ", TmuxWaitMode.Signal));
 
             // Locking every client is possible with none attached.
             await server.LockAsync(token);
@@ -407,6 +424,10 @@ public sealed class ServerUtilitiesTests
             // they will answer at all, and say so rather than reporting nothing.
             await ReadMessagesAsync(server, ShowMessagesMode.Messages, token);
             await ReadMessagesAsync(server, ShowMessagesMode.Terminals, token);
+            await ReadMessagesAsync(server, ShowMessagesMode.Jobs, token);
+            Assert.NotNull(await server.ConfigureAccessAsync(new ServerAccessRequest { List = true }, token));
+            await Assert.ThrowsAsync<TmuxCommandException>(
+                () => server.ConfigureAccessAsync(new ServerAccessRequest(), token));
 
             // A request that both grants and withdraws cannot mean anything.
             await Assert.ThrowsAsync<ArgumentException>(
