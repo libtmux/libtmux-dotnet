@@ -495,7 +495,6 @@ def test_command_gate_validation_handles_unhashable_fields() -> None:
     document = copy.deepcopy(seed_document())
     row = next(item for item in document["capabilities"] if "tmuxFlags" in item)
     row["tmuxFlags"] = [{}]
-    row["pythonSourceSymbolIds"] = [{}]
 
     assert namespace["validate"](document) == [f"invalid command gate: {row['capability']}"]
 
@@ -1234,7 +1233,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             row["introducedIn"],
             row["removedIn"],
             row["unsupportedBehavior"],
-            tuple(row["pythonSourceSymbolIds"]),
         )
         for name, row in rows.items()
     }
@@ -1249,7 +1247,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "3.7a",
             "apply_only_in_affected_version",
-            ("libtmux.pane:Pane.break_pane",),
         ),
         "capture_pane_3_7_metadata": (
             "flags",
@@ -1258,7 +1255,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.capture_pane",),
         ),
         "capture_pane_mode_screen": (
             "flag",
@@ -1267,7 +1263,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.6",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.capture_pane",),
         ),
         "choose_tree_sort_time": (
             "removed_flag",
@@ -1276,7 +1271,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "unknown",
             "3.7",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.choose_tree",),
         ),
         "capture_pane_trim_trailing": (
             "flag",
@@ -1285,7 +1279,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.capture_pane",),
         ),
         "clear_history_hyperlinks": (
             "flag",
@@ -1294,7 +1287,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.clear_history",),
         ),
         "command_prompt_3_7_behavior": (
             "flags",
@@ -1303,7 +1295,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.command_prompt",),
         ),
         "command_prompt_literal": (
             "flag",
@@ -1312,7 +1303,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.6",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.command_prompt",),
         ),
         "confirm_before_acceptance": (
             "flags",
@@ -1321,7 +1311,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.confirm_before",),
         ),
         "copy_mode_page_down": (
             "flag",
@@ -1330,7 +1319,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.5",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.copy_mode",),
         ),
         "display_menu_mouse": (
             "flag",
@@ -1339,7 +1327,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.5",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.display_menu",),
         ),
         "display_menu_styles": (
             "flags",
@@ -1348,7 +1335,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.display_menu",),
         ),
         "display_message_literal": (
             "flag",
@@ -1357,11 +1343,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            (
-                "libtmux.pane:Pane.display_message",
-                "libtmux.server:Server.display_message",
-                "libtmux.window:Window.display_message",
-            ),
         ),
         "display_message_update_pane": (
             "flag",
@@ -1370,7 +1351,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.6",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.display_message",),
         ),
         "display_popup_3_6_key_policy": (
             "flags",
@@ -1379,7 +1359,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.6",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.display_popup",),
         ),
         "hook_scope_pane_window_set": (
             "flags",
@@ -1388,11 +1367,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.2",
             "unknown",
             hook_unsupported,
-            (
-                "libtmux.hooks:HooksMixin.run_hook",
-                "libtmux.hooks:HooksMixin.set_hook",
-                "libtmux.hooks:HooksMixin.unset_hook",
-            ),
         ),
         "hook_scope_pane_window_show": (
             "flags",
@@ -1401,10 +1375,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.2",
             "unknown",
             hook_unsupported,
-            (
-                "libtmux.hooks:HooksMixin.show_hook",
-                "libtmux.hooks:HooksMixin.show_hooks",
-            ),
         ),
         "kill_session_group": (
             "flag",
@@ -1413,7 +1383,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.session:Session.kill",),
         ),
         "list_clients_filter": (
             "flag",
@@ -1422,7 +1391,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "throw_unsupported_version",
-            ("libtmux.server:Server.clients",),
         ),
         "list_keys_format": (
             "flag",
@@ -1431,7 +1399,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.list_keys",),
         ),
         "new_pane_command": (
             "command",
@@ -1440,7 +1407,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "throw_unsupported_version",
-            ("libtmux.pane:Pane.new_pane",),
         ),
         "paste_buffer_no_vis": (
             "flag",
@@ -1449,7 +1415,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.paste_buffer",),
         ),
         "refresh_client_clipboard_query": (
             "semantic_transition",
@@ -1458,7 +1423,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.refresh_client",),
         ),
         "run_shell_arguments": (
             "positional_arguments",
@@ -1467,7 +1431,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.run_shell",),
         ),
         "run_shell_show_stderr": (
             "flag",
@@ -1476,7 +1439,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.6",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.run_shell",),
         ),
         "run_shell_working_directory": (
             "flag",
@@ -1485,7 +1447,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.server:Server.run_shell",),
         ),
         "send_keys_client_keys": (
             "flags",
@@ -1494,7 +1455,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.4",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.send_keys",),
         ),
         "split_window_appearance": (
             "flags",
@@ -1503,7 +1463,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.split",),
         ),
         "split_window_empty": (
             "flag",
@@ -1512,7 +1471,6 @@ def test_command_flag_capabilities_freeze_version_and_fallback_behavior() -> Non
             "3.7",
             "unknown",
             "warn_and_ignore",
-            ("libtmux.pane:Pane.split",),
         ),
     }
 
@@ -1548,45 +1506,18 @@ def test_refresh_clipboard_is_a_closed_semantic_transition() -> None:
     assert namespace["validate"](document)
 
 
-def test_command_policies_have_exact_later_component_owners() -> None:
-    """Hand every wrapper policy to the component that implements its callers."""
-    rows = {
-        row["capability"]: tuple(row["policyOwnerComponents"])
-        for row in seed_document()["capabilities"]
-        if row.get("kind") == "command_gate"
-    }
+def test_shared_command_policy_requires_every_wrapper_test() -> None:
+    """Display-message needs evidence from window, pane and server wrappers."""
+    namespace = load_reconciler()
+    document = seed_document()
+    row = next(
+        row for row in document["capabilities"] if row["capability"] == "display_message_literal"
+    )
+    assert namespace["validate"](document) == []
+    assert len(row["wrapperPolicyTests"]) == 3
 
-    assert rows == {
-        "break_pane_3_7_workaround": (12,),
-        "capture_pane_3_7_metadata": (12,),
-        "capture_pane_mode_screen": (12,),
-        "choose_tree_sort_time": (12,),
-        "capture_pane_trim_trailing": (12,),
-        "clear_history_hyperlinks": (12,),
-        "command_prompt_3_7_behavior": (16,),
-        "command_prompt_literal": (16,),
-        "confirm_before_acceptance": (16,),
-        "copy_mode_page_down": (12,),
-        "display_menu_mouse": (16,),
-        "display_menu_styles": (16,),
-        "display_message_literal": (11, 12, 16),
-        "display_message_update_pane": (12,),
-        "display_popup_3_6_key_policy": (12,),
-        "hook_scope_pane_window_set": (15,),
-        "hook_scope_pane_window_show": (15,),
-        "kill_session_group": (10,),
-        "list_clients_filter": (13,),
-        "list_keys_format": (16,),
-        "new_pane_command": (12,),
-        "paste_buffer_no_vis": (12,),
-        "refresh_client_clipboard_query": (13,),
-        "run_shell_arguments": (16,),
-        "run_shell_show_stderr": (16,),
-        "run_shell_working_directory": (16,),
-        "send_keys_client_keys": (12,),
-        "split_window_appearance": (12,),
-        "split_window_empty": (12,),
-    }
+    row["wrapperPolicyTests"].pop()
+    assert namespace["validate"](document) == ["invalid command gate: display_message_literal"]
 
 
 def test_hook_flags_are_baseline_supported_without_a_below_floor_policy() -> None:

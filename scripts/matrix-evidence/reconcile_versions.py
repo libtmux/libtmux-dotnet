@@ -31,37 +31,44 @@ PROTOCOL_CAPABILITIES = {
     "option_dollar_double_escape",
     "semicolon_grouping",
 }
-COMMAND_GATE_CAPABILITIES = {
-    "break_pane_3_7_workaround",
-    "capture_pane_3_7_metadata",
-    "capture_pane_mode_screen",
-    "capture_pane_trim_trailing",
-    "choose_tree_sort_time",
-    "clear_history_hyperlinks",
-    "command_prompt_3_7_behavior",
-    "command_prompt_literal",
-    "confirm_before_acceptance",
-    "copy_mode_page_down",
-    "display_menu_mouse",
-    "display_menu_styles",
-    "display_message_literal",
-    "display_message_update_pane",
-    "display_popup_3_6_key_policy",
-    "hook_scope_pane_window_set",
-    "hook_scope_pane_window_show",
-    "kill_session_group",
-    "list_clients_filter",
-    "list_keys_format",
-    "new_pane_command",
-    "paste_buffer_no_vis",
-    "refresh_client_clipboard_query",
-    "run_shell_arguments",
-    "run_shell_show_stderr",
-    "run_shell_working_directory",
-    "send_keys_client_keys",
-    "split_window_appearance",
-    "split_window_empty",
+SESSION_TESTS = "tests/LibTmux.IntegrationTests/Hierarchy/ServerSessionLifecycleTests.cs"
+WINDOW_TESTS = "tests/LibTmux.IntegrationTests/Hierarchy/WindowTopologyTests.cs"
+PANE_TESTS = "tests/LibTmux.IntegrationTests/Hierarchy/PaneOperationsTests.cs"
+CLIENT_TESTS = "tests/LibTmux.IntegrationTests/Clients/ClientAdministrationTests.cs"
+HOOK_TESTS = "tests/LibTmux.IntegrationTests/Hooks/HookOperationsTests.cs"
+UTILITY_TESTS = "tests/LibTmux.IntegrationTests/Utilities/ServerUtilitiesTests.cs"
+POLICY_TEST_FILES = {
+    "break_pane_3_7_workaround": (PANE_TESTS,),
+    "capture_pane_3_7_metadata": (PANE_TESTS,),
+    "capture_pane_mode_screen": (PANE_TESTS,),
+    "capture_pane_trim_trailing": (PANE_TESTS,),
+    "choose_tree_sort_time": (PANE_TESTS,),
+    "clear_history_hyperlinks": (PANE_TESTS,),
+    "command_prompt_3_7_behavior": (UTILITY_TESTS,),
+    "command_prompt_literal": (UTILITY_TESTS,),
+    "confirm_before_acceptance": (UTILITY_TESTS,),
+    "copy_mode_page_down": (PANE_TESTS,),
+    "display_menu_mouse": (UTILITY_TESTS,),
+    "display_menu_styles": (UTILITY_TESTS,),
+    "display_message_literal": (WINDOW_TESTS, PANE_TESTS, UTILITY_TESTS),
+    "display_message_update_pane": (PANE_TESTS,),
+    "display_popup_3_6_key_policy": (PANE_TESTS,),
+    "hook_scope_pane_window_set": (HOOK_TESTS,),
+    "hook_scope_pane_window_show": (HOOK_TESTS,),
+    "kill_session_group": (SESSION_TESTS,),
+    "list_clients_filter": (CLIENT_TESTS,),
+    "list_keys_format": (UTILITY_TESTS,),
+    "new_pane_command": (PANE_TESTS,),
+    "paste_buffer_no_vis": (PANE_TESTS,),
+    "refresh_client_clipboard_query": (CLIENT_TESTS,),
+    "run_shell_arguments": (UTILITY_TESTS,),
+    "run_shell_show_stderr": (UTILITY_TESTS,),
+    "run_shell_working_directory": (UTILITY_TESTS,),
+    "send_keys_client_keys": (PANE_TESTS,),
+    "split_window_appearance": (PANE_TESTS,),
+    "split_window_empty": (PANE_TESTS,),
 }
+COMMAND_GATE_CAPABILITIES = set(POLICY_TEST_FILES)
 LAYOUT_CAPABILITIES = {"layout_mirrors"}
 REQUIRED_CAPABILITIES = PROTOCOL_CAPABILITIES | COMMAND_GATE_CAPABILITIES | LAYOUT_CAPABILITIES
 VERSION_PARITY_TEST = "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::"
@@ -115,52 +122,11 @@ EVIDENCE_COHORT_TESTS: dict[str, dict[str, tuple[str, ...]]] = {
 CAPABILITY_COHORT = "0001"
 CLOSURE_COHORT = "closure"
 WORKSPACE_COHORT = "workspace"
-POLICY_OWNER_COMPONENTS = {
-    "break_pane_3_7_workaround": (12,),
-    "capture_pane_3_7_metadata": (12,),
-    "capture_pane_mode_screen": (12,),
-    "capture_pane_trim_trailing": (12,),
-    "choose_tree_sort_time": (12,),
-    "clear_history_hyperlinks": (12,),
-    "command_prompt_3_7_behavior": (16,),
-    "command_prompt_literal": (16,),
-    "confirm_before_acceptance": (16,),
-    "copy_mode_page_down": (12,),
-    "display_menu_mouse": (16,),
-    "display_menu_styles": (16,),
-    "display_message_literal": (11, 12, 16),
-    "display_message_update_pane": (12,),
-    "display_popup_3_6_key_policy": (12,),
-    "hook_scope_pane_window_set": (15,),
-    "hook_scope_pane_window_show": (15,),
-    "kill_session_group": (10,),
-    "list_clients_filter": (13,),
-    "list_keys_format": (16,),
-    "new_pane_command": (12,),
-    "paste_buffer_no_vis": (12,),
-    "refresh_client_clipboard_query": (13,),
-    "run_shell_arguments": (16,),
-    "run_shell_show_stderr": (16,),
-    "run_shell_working_directory": (16,),
-    "send_keys_client_keys": (12,),
-    "split_window_appearance": (12,),
-    "split_window_empty": (12,),
-}
-POLICY_TEST_FILES_BY_COMPONENT = {
-    10: ("tests/LibTmux.IntegrationTests/Hierarchy/ServerSessionLifecycleTests.cs"),
-    11: ("tests/LibTmux.IntegrationTests/Hierarchy/WindowTopologyTests.cs"),
-    12: ("tests/LibTmux.IntegrationTests/Hierarchy/PaneOperationsTests.cs"),
-    13: ("tests/LibTmux.IntegrationTests/Clients/ClientAdministrationTests.cs"),
-    15: "tests/LibTmux.IntegrationTests/Hooks/HookOperationsTests.cs",
-    16: "tests/LibTmux.IntegrationTests/Utilities/ServerUtilitiesTests.cs",
-}
 POLICY_WRAPPER_TESTS = {
     capability: tuple(
-        f"{POLICY_TEST_FILES_BY_COMPONENT[component]}::"
-        f"{VERSION_PARITY_METHODS[capability]}VersionPolicy"
-        for component in components
+        f"{path}::{VERSION_PARITY_METHODS[capability]}VersionPolicy" for path in test_files
     )
-    for capability, components in POLICY_OWNER_COMPONENTS.items()
+    for capability, test_files in POLICY_TEST_FILES.items()
 }
 POLICY_UNSUPPORTED_PROOFS: dict[str, str] = dict.fromkeys(
     COMMAND_GATE_CAPABILITIES,
@@ -235,9 +201,7 @@ BASE_ROW_KEYS = {
 COMMAND_GATE_KEYS = BASE_ROW_KEYS | {
     "featureKind",
     "kind",
-    "policyOwnerComponents",
     "policyProofContract",
-    "pythonSourceSymbolIds",
     "tmuxCommand",
     "tmuxFlags",
     "tmuxTransitionSources",
@@ -613,9 +577,7 @@ def validate(document: dict[str, t.Any]) -> list[str]:
         if capability in COMMAND_GATE_CAPABILITIES:
             command = row.get("tmuxCommand")
             flags = row.get("tmuxFlags")
-            source_ids = row.get("pythonSourceSymbolIds")
             unsupported = row.get("unsupportedBehavior")
-            policy_owners = row.get("policyOwnerComponents")
             policy_tests = row.get("wrapperPolicyTests")
             proof_contract = row.get("policyProofContract")
             introduced = row.get("introducedIn")
@@ -659,11 +621,6 @@ def validate(document: dict[str, t.Any]) -> list[str]:
                 and isinstance(flags, list)
                 and all(isinstance(flag, str) and flag.startswith("-") for flag in flags)
                 and len(flags) == len(set(flags))
-                and isinstance(source_ids, list)
-                and bool(source_ids)
-                and all(isinstance(source_id, str) and ":" in source_id for source_id in source_ids)
-                and len(source_ids) == len(set(source_ids))
-                and policy_owners == list(POLICY_OWNER_COMPONENTS.get(capability, ()))
                 and policy_tests == list(POLICY_WRAPPER_TESTS[capability])
                 and proof_contract == POLICY_PROOF_CONTRACTS[capability]
                 # A flag older than the supported floor has no introduction

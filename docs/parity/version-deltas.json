@@ -372,9 +372,6 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::BreakPane37Workaround",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "exact_3_7_and_3_7a_transition"
@@ -382,9 +379,6 @@
       "proofTmuxVersions": [
         "3.7",
         "3.7a"
-      ],
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.break_pane"
       ],
       "removedIn": "3.7a",
       "tmuxCommand": "break-pane",
@@ -447,16 +441,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CapturePane37Metadata",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.capture_pane"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "capture-pane",
       "tmuxFlags": [
@@ -519,16 +507,10 @@
       "introducedIn": "3.6",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CapturePaneModeScreen",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.capture_pane"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "capture-pane",
       "tmuxFlags": [
@@ -589,16 +571,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CapturePaneTrimTrailing",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.capture_pane"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "capture-pane",
       "tmuxFlags": [
@@ -659,16 +635,10 @@
       "introducedIn": "unknown",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::ChooseTreeSortTime",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.choose_tree"
-      ],
       "removedIn": "3.7",
       "tmuxCommand": "choose-tree",
       "tmuxFlags": [
@@ -729,16 +699,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::ClearHistoryHyperlinks",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.clear_history"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "clear-history",
       "tmuxFlags": [
@@ -799,16 +763,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CommandPrompt37Behavior",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.command_prompt"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "command-prompt",
       "tmuxFlags": [
@@ -870,16 +828,10 @@
       "introducedIn": "3.6",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CommandPromptLiteral",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.command_prompt"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "command-prompt",
       "tmuxFlags": [
@@ -940,16 +892,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::ConfirmBeforeAcceptance",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.confirm_before"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "confirm-before",
       "tmuxFlags": [
@@ -1011,16 +957,10 @@
       "introducedIn": "3.5",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::CopyModePageDown",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.copy_mode"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "copy-mode",
       "tmuxFlags": [
@@ -1081,16 +1021,10 @@
       "introducedIn": "3.5",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::DisplayMenuMouse",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.display_menu"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "display-menu",
       "tmuxFlags": [
@@ -1151,16 +1085,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::DisplayMenuStyles",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.display_menu"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "display-menu",
       "tmuxFlags": [
@@ -1227,20 +1155,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::DisplayMessageLiteral",
-      "policyOwnerComponents": [
-        11,
-        12,
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.display_message",
-        "libtmux.server:Server.display_message",
-        "libtmux.window:Window.display_message"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "display-message",
       "tmuxFlags": [
@@ -1303,16 +1221,10 @@
       "introducedIn": "3.6",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::DisplayMessageUpdatePane",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.display_message"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "display-message",
       "tmuxFlags": [
@@ -1373,16 +1285,10 @@
       "introducedIn": "3.6",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::DisplayPopup36KeyPolicy",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.display_popup"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "display-popup",
       "tmuxFlags": [
@@ -1444,18 +1350,10 @@
       "introducedIn": "3.2",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::HookScopePaneWindowSet",
-      "policyOwnerComponents": [
-        15
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "not_applicable"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.hooks:HooksMixin.run_hook",
-        "libtmux.hooks:HooksMixin.set_hook",
-        "libtmux.hooks:HooksMixin.unset_hook"
-      ],
       "removedIn": "unknown",
       "supportRange": "baseline",
       "tmuxCommand": "set-hook",
@@ -1518,17 +1416,10 @@
       "introducedIn": "3.2",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::HookScopePaneWindowShow",
-      "policyOwnerComponents": [
-        15
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "not_applicable"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.hooks:HooksMixin.show_hook",
-        "libtmux.hooks:HooksMixin.show_hooks"
-      ],
       "removedIn": "unknown",
       "supportRange": "baseline",
       "tmuxCommand": "show-hooks",
@@ -1591,16 +1482,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::KillSessionGroup",
-      "policyOwnerComponents": [
-        10
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.session:Session.kill"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "kill-session",
       "tmuxFlags": [
@@ -1625,16 +1510,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::ListClientsFilter",
-      "policyOwnerComponents": [
-        13
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "typed_version_exception_zero_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.clients"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "list-clients",
       "tmuxFlags": [
@@ -1695,16 +1574,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::ListKeysFormat",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.list_keys"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "list-keys",
       "tmuxFlags": [
@@ -1765,16 +1638,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::NewPaneCommand",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "typed_version_exception_zero_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.new_pane"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "new-pane",
       "tmuxFlags": [],
@@ -1833,16 +1700,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::PasteBufferNoVis",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.paste_buffer"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "paste-buffer",
       "tmuxFlags": [
@@ -1903,16 +1764,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::RefreshClientClipboardQuery",
-      "policyOwnerComponents": [
-        13
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.refresh_client"
-      ],
       "removedIn": "unknown",
       "semanticTransition": {
         "after": "query_and_store_buffer_only",
@@ -1981,16 +1836,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::RunShellArguments",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.run_shell"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "run-shell",
       "tmuxFlags": [],
@@ -2049,16 +1898,10 @@
       "introducedIn": "3.6",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::RunShellShowStderr",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.run_shell"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "run-shell",
       "tmuxFlags": [
@@ -2119,16 +1962,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::RunShellWorkingDirectory",
-      "policyOwnerComponents": [
-        16
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.server:Server.run_shell"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "run-shell",
       "tmuxFlags": [
@@ -2189,16 +2026,10 @@
       "introducedIn": "3.4",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::SendKeysClientKeys",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.send_keys"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "send-keys",
       "tmuxFlags": [
@@ -2260,16 +2091,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::SplitWindowAppearance",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.split"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "split-window",
       "tmuxFlags": [
@@ -2334,16 +2159,10 @@
       "introducedIn": "3.7",
       "kind": "command_gate",
       "namedRealServerTest": "tests/LibTmux.IntegrationTests/Versioning/VersionParityTests.cs::SplitWindowEmpty",
-      "policyOwnerComponents": [
-        12
-      ],
       "policyProofContract": {
         "supportedBoundary": "exact_argv_single_dispatch",
         "unsupportedBoundary": "warn_omit_single_dispatch"
       },
-      "pythonSourceSymbolIds": [
-        "libtmux.pane:Pane.split"
-      ],
       "removedIn": "unknown",
       "tmuxCommand": "split-window",
       "tmuxFlags": [
