@@ -21,6 +21,10 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- `libtmux-mcp` ships `Microsoft.Extensions.Hosting` 10.0.16, which brings
+  `System.Text.Json` 10.0.16 on `net8.0` and clears two denial-of-service
+  advisories in 10.0.15. (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89)
+
 ### Removed
 
 ## [0.1.2] — 2026-11-29
