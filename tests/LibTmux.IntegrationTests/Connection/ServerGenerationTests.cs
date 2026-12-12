@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
-using LibTmux.IntegrationTests.Parity;
 using LibTmux.IntegrationTests.Transport;
 using LibTmux.Internal;
 
@@ -17,6 +16,35 @@ public sealed class ProcessEnvironmentCollectionDefinition
 [UnsupportedOSPlatform("windows")]
 public sealed class ServerGenerationTests
 {
+    [UnixFact]
+    public async Task The_connection_retains_its_options_and_resolves_each_entity_by_id()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext context = await RawTmuxTestContext.StartAsync(token);
+        var options = new ServerConnectionOptions
+        {
+            TmuxBinaryPath = context.TmuxBinaryPath,
+            SocketPath = context.SocketPath,
+            ConfigurationFile = "/dev/null",
+            ColorMode = TmuxColorMode.Colors256,
+        };
+        Server server = await Server.ConnectAsync(options, token);
+
+        Assert.Equal(options.ColorMode, server.ConnectionOptions.ColorMode);
+        Assert.Equal(options.ConfigurationFile, server.ConnectionOptions.ConfigurationFile);
+        Assert.Equal(options.SocketPath, server.ConnectionOptions.SocketPath);
+        Assert.Equal(options.TmuxBinaryPath, server.ConnectionOptions.TmuxBinaryPath);
+        Server named = Server.Open(new ServerConnectionOptions { SocketName = "named" });
+        Assert.Equal("named", named.ConnectionOptions.SocketName);
+        Assert.Equal("$0", (await server.GetSessionAsync(new SessionId(0), token)).Id.ToString());
+        Assert.Equal("@0", (await server.GetWindowAsync(new WindowId(0), token)).Id.ToString());
+        Assert.Equal("%0", (await server.GetPaneAsync(new PaneId(0), token)).Id.ToString());
+        TmuxCommandResult alive = await server.ExecuteCommandAsync(
+            ["display-message", "-p", "#{pid}:#{start_time}"], token);
+        Assert.Equal(0, alive.ExitCode);
+        Assert.Single(alive.StandardOutputLines);
+    }
+
     [UnixFact]
     public async Task Inspection_reads_live_identity_without_initializing_or_starting_a_daemon()
     {
@@ -962,20 +990,17 @@ public sealed class ConnectionIntegrationPlatformContractTests
     [Fact]
     public void Unix_connection_tests_have_runtime_skip_metadata()
     {
-        foreach (Type testType in new[] { typeof(ServerGenerationTests), typeof(Component02ParityTests) })
+        foreach (MethodInfo method in typeof(ServerGenerationTests).GetMethods())
         {
-            foreach (MethodInfo method in testType.GetMethods())
+            FactAttribute? fact = method.GetCustomAttribute<FactAttribute>();
+            if (fact is null)
             {
-                FactAttribute? fact = method.GetCustomAttribute<FactAttribute>();
-                if (fact is null)
-                {
-                    continue;
-                }
-
-                Assert.Equal("Requires a Unix process environment.", fact.Skip);
-                Assert.Equal(typeof(UnixTestEnvironment), fact.SkipType);
-                Assert.Equal(nameof(UnixTestEnvironment.IsUnix), fact.SkipUnless);
+                continue;
             }
+
+            Assert.Equal("Requires a Unix process environment.", fact.Skip);
+            Assert.Equal(typeof(UnixTestEnvironment), fact.SkipType);
+            Assert.Equal(nameof(UnixTestEnvironment.IsUnix), fact.SkipUnless);
         }
     }
 }

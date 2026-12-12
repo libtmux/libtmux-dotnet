@@ -43,7 +43,13 @@ public sealed class ScopedCollectionTests
         CancellationToken token = TestContext.Current.CancellationToken;
         Server server = await ConnectAsync(raw, token);
 
-        Assert.NotEmpty(await server.GetSessionsAsync(token));
+        IReadOnlyList<Session> sessions = await server.GetSessionsAsync(token);
+        Session first = Assert.Single(sessions);
+        Assert.Single(await server.GetWindowsAsync(token));
+        Assert.Single(await server.GetPanesAsync(token));
+        Assert.Same(first, sessions.ToDictionary(static item => item.Id)[first.Id]);
+        Assert.Same(first, Assert.Single(sessions, item => item.Id == first.Id));
+        Assert.Null(sessions.FirstOrDefault(item => item.Id != first.Id));
         Assert.Empty(await server.GetAttachedSessionsAsync(token));
     }
 

@@ -422,6 +422,21 @@ public sealed class QuerySemanticsTests
     }
 
     [Fact]
+    public void Session_rows_support_text_and_window_count_filters()
+    {
+        IReadOnlyList<SessionCountRow> rows = [new("devbox", 2), new("prod", 1)];
+        Assert.Equal(rows[0], Assert.Single(rows.Matching<SessionCountRow>(
+            row => row.SessionName.Contains("dev") && row.SessionWindows > 1)));
+        Assert.Equal(rows[0], Assert.Single(rows.Matching<SessionCountRow>(
+            row => row.SessionName.StartsWith("dev", StringComparison.Ordinal))));
+        Assert.Equal(rows[0], Assert.Single(rows.Matching<SessionCountRow>(
+            row => row.SessionName.EndsWith("box", StringComparison.Ordinal))));
+        Assert.Equal(rows[0], Assert.Single(rows.Matching<SessionCountRow>(row => row.SessionWindows >= 2)));
+        Assert.Equal(rows[0], Assert.Single(rows.Matching<SessionCountRow>(
+            row => !row.SessionName.Contains("prod"))));
+    }
+
+    [Fact]
     public void The_legacy_name_lookup_is_ordinal_and_target_scoped()
     {
         QueryDocument document =
@@ -433,6 +448,10 @@ public sealed class QuerySemanticsTests
         Assert.Equal(
             new FieldNode(QueryTarget.Session, "session_name"),
             Assert.IsType<FieldNode>(contains.Left));
+
+        Func<SessionCountRow, bool> matches = document.Compile<SessionCountRow>();
+        Assert.True(matches(new SessionCountRow("devbox", 1)));
+        Assert.False(matches(new SessionCountRow("prod", 1)));
 
         // tmux gives panes a command and a title, never a name.
         Assert.Throws<UnsupportedQueryExpressionException>(

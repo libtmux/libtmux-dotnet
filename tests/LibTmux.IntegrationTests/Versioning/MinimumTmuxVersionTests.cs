@@ -21,6 +21,29 @@ namespace LibTmux.IntegrationTests.Versioning;
 [UnsupportedOSPlatform("windows")]
 public sealed class MinimumTmuxVersionTests
 {
+    [UnixFact]
+    public async Task Version_queries_agree_with_the_configured_tmux_binary()
+    {
+        string binary = Qualified();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        TmuxVersion detected = await TmuxVersion.DetectAsync(binary, token);
+        Assert.True(detected.IsValid);
+        string? expected = Environment.GetEnvironmentVariable("LIBTMUX_EXPECTED_TMUX_VERSION");
+        if (!string.IsNullOrEmpty(expected))
+        {
+            Assert.Equal(TmuxVersion.Parse(expected), detected);
+        }
+
+        Assert.Equal(detected.Raw, await TmuxVersion.DetectStringAsync(binary, token));
+        Assert.True(await TmuxVersion.IsInstalledVersionAsync(detected, binary, token));
+        Assert.True(await TmuxVersion.IsInstalledNewerThanAsync(TmuxVersion.Parse("0.0"), binary, token));
+        Assert.True(await TmuxVersion.IsInstalledAtLeastAsync(detected, binary, token));
+        Assert.True(await TmuxVersion.IsInstalledAtMostAsync(detected, binary, token));
+        Assert.False(await TmuxVersion.IsInstalledOlderThanAsync(detected, binary, token));
+        Assert.True(await TmuxVersion.CheckMinimumSupportedVersionAsync(
+            throwIfUnsupported: false, binary, token));
+    }
+
     private const string Sentinel = "kept";
 
     [UnixFact]

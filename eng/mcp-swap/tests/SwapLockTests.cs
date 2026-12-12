@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace LibTmux.McpSwap.Tests;
 
 public sealed class SwapLockTests
@@ -28,7 +30,7 @@ public sealed class SwapLockTests
     }
 
     [Fact]
-    public async Task PythonLockfOwnerSerializesNativeAcquisition()
+    public async Task ExternalRecordLockSerializesNativeAcquisition()
     {
         if (OperatingSystem.IsWindows())
         {
@@ -41,36 +43,27 @@ public sealed class SwapLockTests
         {
         }
 
-        using System.Diagnostics.Process holder = new()
+        using Process holder = TestChild.StartLockClient(runtime.LockFile);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Task<SwapLock> contender;
+        bool acquiredEarly;
+        try
         {
-            StartInfo = new()
-            {
-                FileName = "python3",
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-            },
-        };
-        holder.StartInfo.ArgumentList.Add("-c");
-        holder.StartInfo.ArgumentList.Add(
-            "import fcntl,sys; f=open(sys.argv[1],'r+'); fcntl.lockf(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read()");
-        holder.StartInfo.ArgumentList.Add(runtime.LockFile);
-        Assert.True(holder.Start());
-        Assert.Equal(
-            "ready",
-            await holder.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken)
-                .AsTask()
-                .WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
+            Assert.Equal("acquired", await holder.StandardOutput.ReadLineAsync(token)
+                .AsTask().WaitAsync(TimeSpan.FromSeconds(3), token));
+            contender = Task.Run(() => SwapLock.Acquire(runtime), token);
+            await Task.Delay(100, token);
+            acquiredEarly = contender.IsCompleted;
+        }
+        finally
+        {
+            holder.StandardInput.Close();
+            await holder.WaitForExitAsync(token);
+        }
 
-        Task<SwapLock> contender = Task.Run(() => SwapLock.Acquire(runtime));
-        await Task.Delay(100, TestContext.Current.CancellationToken);
-        Assert.False(contender.IsCompleted);
-
-        holder.StandardInput.Close();
-        await holder.WaitForExitAsync(TestContext.Current.CancellationToken);
-        using SwapLock acquired = await contender.WaitAsync(
-            TimeSpan.FromSeconds(3),
-            TestContext.Current.CancellationToken);
+        using SwapLock acquired = await contender.WaitAsync(TimeSpan.FromSeconds(3), token);
+        Assert.Equal(0, holder.ExitCode);
+        Assert.False(acquiredEarly);
     }
 
     [Fact]
@@ -104,25 +97,12 @@ public sealed class SwapLockTests
                 () => NativeFileSystem.ReadStable(alias, 1024));
             Assert.Contains("aliases the held swap lock", refusal.Message, StringComparison.Ordinal);
 
-            using System.Diagnostics.Process contender = new()
-            {
-                StartInfo = new()
-                {
-                    FileName = "python3",
-                    RedirectStandardOutput = true,
-                    UseShellExecute = false,
-                },
-            };
-            contender.StartInfo.ArgumentList.Add("-c");
-            contender.StartInfo.ArgumentList.Add(
-                "import fcntl,sys; f=open(sys.argv[1],'r+');\ntry: fcntl.lockf(f,fcntl.LOCK_EX|fcntl.LOCK_NB); print('acquired')\nexcept BlockingIOError: print('blocked')");
-            contender.StartInfo.ArgumentList.Add(runtime.LockFile);
-            Assert.True(contender.Start());
-            string result = await contender.StandardOutput.ReadToEndAsync(
-                TestContext.Current.CancellationToken);
+            using Process contender = TestChild.StartLockClient(runtime.LockFile);
+            contender.StandardInput.Close();
             await contender.WaitForExitAsync(TestContext.Current.CancellationToken);
-
-            Assert.Equal("blocked\n", result);
+            Assert.Equal(0, contender.ExitCode);
+            Assert.Equal("blocked", await contender.StandardOutput.ReadLineAsync(
+                TestContext.Current.CancellationToken));
             File.Delete(alias);
 
             // Validate below refuses a lock carrying more than one link, so it

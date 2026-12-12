@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
@@ -10,6 +11,38 @@ namespace LibTmux.IntegrationTests.Clients;
 [UnsupportedOSPlatform("windows")]
 public sealed class ClientAdministrationTests
 {
+    [UnixFact]
+    public async Task Suspending_an_attached_client_preserves_its_process()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using PtyAttachedClientScope attached = await PtyAttachedClientScope.StartAsync(raw, token);
+        Client client = await WaitForClientAsync(server, token);
+        using Process process = Process.GetProcessById(attached.ClientProcessId);
+        await server.SuspendClientAsync(client.Name, token);
+        Assert.False(process.HasExited);
+    }
+
+    [UnixFact]
+    public async Task Detaching_the_only_client_leaves_the_server_with_no_clients()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using PtyAttachedClientScope attached = await PtyAttachedClientScope.StartAsync(raw, token);
+        Client client = await WaitForClientAsync(server, token);
+        await server.DetachClientAsync(client.Name, cancellationToken: token);
+        await TmuxWait.UntilAsync(
+            async cancellation => (await server.GetClientsAsync(cancellation)).Count == 0,
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        Assert.Empty(await server.GetClientsAsync(token));
+    }
+
     [Fact(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),
@@ -79,6 +112,10 @@ public sealed class ClientAdministrationTests
 
         Client client = await WaitForClientAsync(server, token);
         Assert.Equal(attached.Tty, client.Tty);
+        Assert.Equal(client.Tty, client.Name);
+        Assert.NotEmpty(client.RawFormatFields);
+        Assert.Equal(client, await Client.GetAsync(server, client.Name, token));
+        Assert.Single(await server.GetClientsAsync(token));
         Assert.False(client.IsControlClient);
         Assert.NotNull(client.AttachedSessionId);
         Assert.Equal(server.Generation, client.Generation);
@@ -93,6 +130,8 @@ public sealed class ClientAdministrationTests
         Assert.Equal(live.Session.Id, (await client.GetAttachedSessionAsync(token))!.Id);
         Assert.Equal(live.Window!.Id, (await client.GetAttachedWindowAsync(token))!.Id);
         Assert.Equal(live.Pane!.Id, (await client.GetAttachedPaneAsync(token))!.Id);
+        Assert.Contains(await live.Session.GetWindowsAsync(token), candidate => candidate.Id == live.Window.Id);
+        Assert.Contains(await live.Window.GetPanesAsync(token), candidate => candidate.Id == live.Pane.Id);
 
         Client byName = await Client.GetAsync(server, client.Name, token);
         Assert.Equal(client, byName);
@@ -187,6 +226,9 @@ public sealed class ClientAdministrationTests
         // Switching moved the client, which is visible in a fresh reading.
         Client moved = await client.RefreshAsync(token);
         Assert.Equal(other.Id, moved.AttachedSessionId);
+        Assert.Equal(client.Name, moved.Name);
+        Assert.NotEqual(other.Id, client.AttachedSessionId);
+        Assert.Equal(other.Id, (await client.GetAttachedSessionAsync(token))?.Id);
 
         // Keeping a client is spelled with the same target flag as detaching
         // one, so the only difference is the all-but flag. It always spares
@@ -228,6 +270,7 @@ public sealed class ClientAdministrationTests
             "refresh_client_clipboard_query");
 
         await server.RefreshClientAsync(client.Name, requestClipboard: true, cancellationToken: token);
+        Assert.Contains(await server.GetClientsAsync(token), item => item.Name == client.Name);
 
         if (supported)
         {

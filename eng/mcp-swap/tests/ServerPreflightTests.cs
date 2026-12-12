@@ -79,22 +79,8 @@ public sealed class ServerPreflightTests
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        ServerSpec spec = new("python3", ["-c", """
-            import json, os, signal, socket, sys
-
-            signal.alarm(30)
-            if json.loads(sys.stdin.readline())["method"] != "initialize":
-                sys.exit("expected initialize")
-            server = os.getpid()
-            with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=60) as receipt:
-                child = os.fork()
-                if child == 0:
-                    receipt.sendall(f"{server} {os.getpid()}\n".encode())
-                    receipt.recv(1)
-                else:
-                    receipt.close()
-                    os.waitpid(child, 0)
-            """, port.ToString(CultureInfo.InvariantCulture)]);
+        ServerSpec spec = new(TestChild.Executable,
+            ["--swap-quiet-server", port.ToString(CultureInfo.InvariantCulture)]);
         using CancellationTokenSource watchdog =
             CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         watchdog.CancelAfter(TimeSpan.FromSeconds(15));
