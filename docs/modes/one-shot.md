@@ -93,25 +93,24 @@ What follows from it:
   `ServerConnectionOptions.MaxCapturedBytesPerStream`, the same bound a process
   has on each of its streams.
 
-## Ownership and replacement snapshots
+## Create a temporary session on a running server
 
-An owned scope cleans up the resource it created. A listed handle has no
-cleanup responsibility. Mutations return a fresh snapshot; keep the result
-when later calls need the changed state. Give an owned server a socket of its
-own: on the socket tmux picks when you name none, a server already running is
-refused rather than owned, since disposing the scope would stop it.
+Connect to the server selected by tmux, then let tmux name a new session.
+Disposing the session scope closes that session. Other sessions stay open.
 
+<!-- snippet: BorrowForOneSession usings: LibTmux -->
 ```csharp
 using LibTmux;
 
-await using OwnedServerScope ownedServer = await Server.CreateOwnedAsync(
-    new ServerConnectionOptions { SocketName = "work" });
-await using OwnedSessionScope ownedSession =
-    await ownedServer.Value.CreateOwnedSessionAsync(new NewSessionRequest { Name = "work" });
-Session original = ownedSession.Value;
-Session renamed = await original.RenameAsync("review");
-Console.WriteLine($"{original.Name} -> {renamed.Name}");
+Server server = await Server.ConnectAsync();
+await using OwnedSessionScope work = await server.CreateOwnedSessionAsync();
+Console.WriteLine($"Temporary session {work.Value.Id}");
 ```
+<!-- endsnippet -->
+
+An entity such as a window or session holds the fields tmux returned when it
+was read. Keep the returned handle after a rename to read its new name.
+[Rename a window](../../README.md#find-sessions-windows-and-panes)
 
 ## Timeouts and cancellation
 

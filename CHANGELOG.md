@@ -26,6 +26,9 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Fixed
 
+- **The README quick start now uses a private tmux socket.** Running
+  the example preserves sessions on an existing `quickstart` socket. (#209)
+
 ### Changed
 
 ### Removed

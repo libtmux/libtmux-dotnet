@@ -55,25 +55,37 @@ a YAML declaration:
 using LibTmux;
 using LibTmux.Workspace;
 
-await using OwnedServerScope owned = await Server.CreateOwnedAsync(
-    new ServerConnectionOptions { SocketName = "workspace" });
-Server server = owned.Value;
-
-WorkspaceFile workspace = WorkspaceFile.Parse("""
-    session_name: api
-    windows:
-      - window_name: editor
-        panes:
-          - shell_command: echo editing
-      - window_name: server
-        panes:
-          - shell_command: echo serving
-    """);
-
-WorkspaceResult result = await new WorkspaceBuilder(server).BuildAsync(workspace, ct);
-if (result.Session.Name != "api" || result.Windows.Count != 2)
+DirectoryInfo root = Directory.CreateTempSubdirectory();
+try
 {
-    throw new InvalidOperationException("Expected the session api with two windows.");
+    ServerConnectionOptions options = new()
+    {
+        SocketPath = Path.Combine(root.FullName, "tmux"),
+        ConfigurationFile = "/dev/null",
+    };
+    await using OwnedServerScope owned = await Server.CreateOwnedAsync(options);
+    Server server = owned.Value;
+
+    WorkspaceFile workspace = WorkspaceFile.Parse("""
+        session_name: api
+        windows:
+          - window_name: editor
+            panes:
+              - shell_command: echo editing
+          - window_name: server
+            panes:
+              - shell_command: echo serving
+        """);
+
+    WorkspaceResult result = await new WorkspaceBuilder(server).BuildAsync(workspace);
+    if (result.Session.Name != "api" || result.Windows.Count != 2)
+    {
+        throw new InvalidOperationException("Expected the session api with two windows.");
+    }
+}
+finally
+{
+    root.Delete(recursive: true);
 }
 ```
 
