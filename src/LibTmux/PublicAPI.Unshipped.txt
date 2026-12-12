@@ -785,6 +785,32 @@ LibTmux.PipePaneRequest.Toggle.init -> void
 LibTmux.PopupCloseMode
 LibTmux.PopupCloseMode.AnyExit = 0 -> LibTmux.PopupCloseMode
 LibTmux.PopupCloseMode.SuccessfulExit = 1 -> LibTmux.PopupCloseMode
+LibTmux.Program
+LibTmux.Program.DisposeAsync() -> System.Threading.Tasks.ValueTask
+LibTmux.Program.PaneId.get -> LibTmux.PaneId
+LibTmux.Program.ReadScreenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+LibTmux.Program.SendTextAsync(string! text, bool pressEnter = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.Program.SessionId.get -> LibTmux.SessionId
+LibTmux.Program.TerminateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.ProgramResult!>!
+LibTmux.Program.WaitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.ProgramResult!>!
+LibTmux.ProgramExitKind
+LibTmux.ProgramExitKind.ExecFailed = 3 -> LibTmux.ProgramExitKind
+LibTmux.ProgramExitKind.Exited = 0 -> LibTmux.ProgramExitKind
+LibTmux.ProgramExitKind.SetupFailed = 2 -> LibTmux.ProgramExitKind
+LibTmux.ProgramExitKind.Signaled = 1 -> LibTmux.ProgramExitKind
+LibTmux.ProgramOptions
+LibTmux.ProgramOptions.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+LibTmux.ProgramOptions.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+LibTmux.ProgramOptions.Executable.get -> string!
+LibTmux.ProgramOptions.Height.get -> int
+LibTmux.ProgramOptions.ProgramOptions(string! executable, System.Collections.Generic.IEnumerable<string!>? arguments = null, string? workingDirectory = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? environment = null, int width = 80, int height = 24) -> void
+LibTmux.ProgramOptions.Width.get -> int
+LibTmux.ProgramOptions.WorkingDirectory.get -> string?
+LibTmux.ProgramResult
+LibTmux.ProgramResult.ExitCode.get -> int?
+LibTmux.ProgramResult.Kind.get -> LibTmux.ProgramExitKind
+LibTmux.ProgramResult.Screen.get -> System.Collections.Generic.IReadOnlyList<string!>!
+LibTmux.ProgramResult.Signal.get -> string?
 LibTmux.PromptType
 LibTmux.PromptType.Command = 0 -> LibTmux.PromptType
 LibTmux.PromptType.Search = 1 -> LibTmux.PromptType
@@ -1070,6 +1096,7 @@ LibTmux.Server.OpenWaitChannel(string! channel) -> LibTmux.TmuxWaitChannel!
 LibTmux.Server.Options.get -> LibTmux.TmuxOptions!
 LibTmux.Server.Panes.get -> LibTmux.CapturedRelation<LibTmux.Pane!>!
 LibTmux.Server.RefreshClientAsync(string? targetClient = null, bool requestClipboard = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Program!>!
 LibTmux.Server.RunShellAsync(LibTmux.RunShellRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
 LibTmux.Server.SearchClientsAsync(LibTmux.UnsafeTmuxFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Client!>!>!
 LibTmux.Server.SearchPanesAsync(LibTmux.UnsafeTmuxFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Pane!>!>!
@@ -1088,6 +1115,7 @@ LibTmux.Server.ValidateLayoutsAsync(System.Collections.Generic.IEnumerable<(stri
 LibTmux.Server.Version.get -> LibTmux.TmuxVersion?
 LibTmux.Server.WaitForAsync(LibTmux.WaitForRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Server.Windows.get -> LibTmux.CapturedRelation<LibTmux.Window!>!
+LibTmux.Server.WithProgramAsync<TResult>(LibTmux.ProgramOptions! options, System.Func<LibTmux.Program!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! work, System.TimeSpan? timeout = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 LibTmux.Server.Within(System.TimeSpan timeout) -> LibTmux.Server!
 LibTmux.ServerAccessRequest
 LibTmux.ServerAccessRequest.<Clone>$() -> LibTmux.ServerAccessRequest!

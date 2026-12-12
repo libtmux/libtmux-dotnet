@@ -300,7 +300,7 @@ internal sealed class TmuxDialect : MultiplexerDialect
         CancellationToken cancellationToken)
     {
         Supported supported = await CheckVersionAsync(cancellationToken).ConfigureAwait(false);
-        TmuxFeatureGuard.Check(supported.Version, commands);
+        TmuxFeatureGuard.CheckGroup(supported.Version, commands);
         if (_probe is null)
         {
             return await send(null, cancellationToken).ConfigureAwait(false);

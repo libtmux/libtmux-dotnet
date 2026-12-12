@@ -256,6 +256,10 @@ with a bounded rendered tail; the
 [executed example](https://github.com/libtmux/libtmux-dotnet/blob/master/docs/modes/control-mode.md#wait-for-rendered-text)
 shows setup and cleanup.
 
+Use `Server.RunProgramAsync` on tmux 3.7 or newer to own a terminal application
+in its own session. Cancel one observation and the program stays available
+for another. See the [complete program](https://github.com/libtmux/libtmux-dotnet/blob/master/examples/LibTmux.Examples/Programs/OwnedProgram.cs).
+
 ## Change windows, panes, and options
 
 ### [`Window.RenameAsync`][api-window-renameasync]: a changed copy

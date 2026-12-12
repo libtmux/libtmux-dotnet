@@ -73,6 +73,28 @@ let main _ =
                             ]
                     )
 
+                let program =
+                    { ProgramSpec.create "/bin/sh" with
+                        Arguments = [ "-c"; "printf 'program ready\\n'; exit 7" ]
+                    }
+
+                let! programOk =
+                    task {
+                        try
+                            let! outcome =
+                                scope.Server
+                                |> Program.run CancellationToken.None (Some(TimeSpan.FromSeconds 10.)) program
+
+                            match outcome.Exit with
+                            | ProgramExit.Exited 7 -> return List.contains "program ready" outcome.Screen
+                            | _ -> return false
+                        with :? TmuxVersionTooLowException as error when
+                            error.Dispatch = TmuxDispatchState.NotDispatched
+                            && not (error.ActualVersion.IsAtLeast(TmuxVersion("3.7")))
+                            && String.Equals(error.CapabilityId, "owned-terminal-program", StringComparison.Ordinal) ->
+                            return true
+                    }
+
                 // FSharp.Core's Result prints itself with printf, which NativeAOT
                 // rejects, so trimmed code reads cardinality as an option.
                 let! sole =
@@ -94,7 +116,7 @@ let main _ =
                 )
 
                 return
-                    if commands.Length.Equals(1) && withPane.Count.Equals(1) && agree then
+                    if commands.Length.Equals(1) && withPane.Count.Equals(1) && agree && programOk then
                         0
                     else
                         1
