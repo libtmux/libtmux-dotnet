@@ -161,13 +161,20 @@ let runAsync () =
             clients |> Query.matching (Filter.eq true ClientFields.controlMode)
 
         let names (sessions: seq<LibTmux.Session>) =
-            [ for session in sessions -> session.Name ]
+            "["
+            + (sessions |> Seq.map (fun s -> $"\"{s.Name}\"") |> String.concat "; ")
+            + "]"
 
-        printfn "native: %A" (names nativeMatches)
-        printfn "portable: %A" (names portableMatches)
-        printfn "windows: %A" [ for window in matchingWindows -> window.Name ]
+        let windowNames =
+            "["
+            + (matchingWindows |> Seq.map (fun w -> $"\"{w.Name}\"") |> String.concat "; ")
+            + "]"
+
+        printfn "native: %s" (names nativeMatches)
+        printfn "portable: %s" (names portableMatches)
+        printfn "windows: %s" windowNames
         printfn "panes: %d" matchingPanes.Count
-        printfn "parents: %A" (names matchingParents)
+        printfn "parents: %s" (names matchingParents)
         printfn "control clients: %d" controlClients.Count
     }
 
@@ -209,7 +216,7 @@ let sessionsWithCommands commands =
 
 let editorFilter = sessionsWithCommands [ "nvim"; "vim" ]
 
-printfn "capture depth: %A" (Filter.toDocument editorFilter).RequiredSnapshotDepth
+printfn "capture depth: %s" ((Filter.toDocument editorFilter).RequiredSnapshotDepth.ToString())
 ```
 <!-- endfsharp-snippet -->
 

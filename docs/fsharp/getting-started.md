@@ -123,7 +123,13 @@ let runAsync () =
         printfn "counted: %s" (describe counted)
 
         match listing with
-        | PaneRun.Exited status -> printfn "run: exit %d, output %A" status (List.ofSeq listing.Output)
+        | PaneRun.Exited status ->
+            let lines =
+                "["
+                + (listing.Output |> Seq.map (fun line -> $"\"{line}\"") |> String.concat "; ")
+                + "]"
+
+            printfn "run: exit %d, output %s" status lines
         | PaneRun.Ended -> printfn "run: the shell exited first"
         | PaneRun.NotStarted -> printfn "run: start marker not observed"
         | PaneRun.TimedOut -> printfn "run: still running"
@@ -182,8 +188,9 @@ so each wait skips that and takes about as long as one read. Read output
 already there with `Pane.capture`, and wait for output still to come; the
 [wait latency benchmark](../benchmarks/README.md#f-wait-latency) measures each.
 
-`Pane.run` needs the pane at a prompt of `sh`, `ash`, `bash`, `dash`, `zsh` or
-a Korn shell; fish, PowerShell and a REPL are refused. It runs the command in a
+`Pane.run` requires tmux 3.4 or later (exact named buffer deletion) and needs
+the pane at a prompt of `sh`, `ash`, `bash`, `dash`, `zsh` or a Korn shell;
+fish, PowerShell and a REPL are refused. It runs the command in a
 subshell, so `cd` and `export` do not persist into the pane. A command still
 running at the timeout keeps running, and the result reports `TimedOut`. One
 that prints more than scrollback holds reports `LinesMissed`, and its `Output`

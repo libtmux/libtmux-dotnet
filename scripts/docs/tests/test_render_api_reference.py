@@ -253,7 +253,7 @@ def test_fsharp_renderer_refuses_a_task_call_the_facade_lacks() -> None:
 
     with pytest.raises(
         ValueError,
-        match=r"Retry\.ifNotSent, Retry\.ifNotSentAfter, Retry\.ifNotSentUnit",
+        match=r"Retry\.ifNotSent, Retry\.ifNotSentAfter, Retry\.ifNotSentUnit, Retry\.ifNotSentUnitAfter",
     ):
         render_fsharp(
             [
@@ -276,10 +276,11 @@ def test_fsharp_renderer_refuses_a_task_call_the_facade_lacks() -> None:
                 "signature": f"val {name}: int -> unit",
                 "summary": "Retries.",
             }
-            for name in ("ifNotSent", "ifNotSentAfter", "ifNotSentUnit")
+            for name in ("ifNotSent", "ifNotSentAfter", "ifNotSentUnit", "ifNotSentUnitAfter")
         ]
     )
     assert (
         "| Failures and retries | [`Retry.ifNotSent`](#retry), "
-        "[`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry) |" in rendered
+        "[`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry), "
+        "[`Retry.ifNotSentUnitAfter`](#retry) |" in rendered
     )

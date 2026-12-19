@@ -14,8 +14,8 @@ several did, so it suits finding an object or creating it when absent;
 `Query.tryExactlyOne`, like FSharp.Core's `Seq.tryExactlyOne`, returns `None`
 for both. `Query.exactlyOne` returns `Result<_, CardinalityError>`, which works
 under NativeAOT and trimming when matched directly (avoid reflective
-`printf`/`%A` formatting on `Result`, which triggers `IL3050`/`IL2060` in
-`FSharp.Core/printf.fs`); use `Query.atMostOne` or `Query.tryExactlyOne` when
+`printf`/`%A` formatting on structured F# values, which triggers `IL3050`/`IL2060`
+in `FSharp.Core/printf.fs`); use `Query.atMostOne` or `Query.tryExactlyOne` when
 option semantics are preferred.
 
 These complete programs require .NET 8 or 10 and tmux on Linux or macOS.
@@ -236,9 +236,17 @@ let runAsync () =
         | Error NoMatches -> printfn "named: Error NoMatches"
         | Error MultipleMatches -> printfn "named: Error MultipleMatches"
 
-        printfn "tailing: %A" [ for session in tailing -> session.Name ]
-        printfn "make panes: %A" makePanes
-        printfn "error row: %A" errorRow
+        let formatNames (items: seq<string>) =
+            "[" + (items |> Seq.map (sprintf "\"%s\"") |> String.concat "; ") + "]"
+
+        let formatIntOption (value: int option) =
+            match value with
+            | Some n -> $"Some {n}"
+            | None -> "None"
+
+        printfn "tailing: %s" (formatNames (tailing |> Seq.map _.Name))
+        printfn "make panes: %s" (formatIntOption makePanes)
+        printfn "error row: %s" (formatIntOption errorRow)
         printfn "active panes: %d" active.Count
         printfn "deploy: absent %b, then found %b" existing.IsNone found.IsSome
         printfn "at most one of every session: %s" several
@@ -431,19 +439,33 @@ let runAsync () =
         let! missingPane = server |> Server.tryFindPane token (PaneId Int32.MaxValue)
         let! missingClient = server |> Server.tryFindClient token (client.Name + "-missing")
 
-        printfn "session: %A" (foundSession |> Option.map _.Name)
-        printfn "window: %A" (foundWindow |> Option.map _.Name)
-        printfn "pane: %A" (foundPane |> Option.map (fun found -> found.Id = pane.Id))
-        printfn "client: %A" (foundClient |> Option.map (fun found -> found.Name = client.Name))
+        let formatStringOption (value: string option) =
+            match value with
+            | Some text -> $"Some \"{text}\""
+            | None -> "None"
 
-        printfn
-            "missing: %A"
+        let formatBoolOption (value: bool option) =
+            match value with
+            | Some flag ->
+                let text = if flag then "true" else "false"
+                $"Some {text}"
+            | None -> "None"
+
+        let missingFlags =
             [
                 missingSession.IsSome
                 missingWindow.IsSome
                 missingPane.IsSome
                 missingClient.IsSome
             ]
+            |> List.map (fun flag -> if flag then "true" else "false")
+            |> String.concat "; "
+
+        printfn "session: %s" (formatStringOption (foundSession |> Option.map _.Name))
+        printfn "window: %s" (formatStringOption (foundWindow |> Option.map _.Name))
+        printfn "pane: %s" (formatBoolOption (foundPane |> Option.map (fun found -> found.Id = pane.Id)))
+        printfn "client: %s" (formatBoolOption (foundClient |> Option.map (fun found -> found.Name = client.Name)))
+        printfn "missing: [%s]" missingFlags
     }
 
 runAsync().GetAwaiter().GetResult()

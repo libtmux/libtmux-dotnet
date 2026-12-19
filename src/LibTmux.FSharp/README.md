@@ -302,14 +302,14 @@ PowerShell, and a REPL.
 | Split a pane | [`Pane.split`][api-fs-pane-split]` ct request pane`, `Pane.splitWith ct spec pane` | the new `Pane` |
 | Rename a session or window | `Session.rename ct name session`, [`Window.rename`][api-fs-window-rename]` ct name window` | a handle with the new name |
 | Make a window or pane current | [`Window.select`][api-fs-window-select]` ct window`, [`Pane.select`][api-fs-pane-select]` ct pane` | a handle with the state afterwards |
-| Kill a session, window or pane | `Session.kill ct session`, [`Pane.kill`][api-fs-pane-kill]` ct pane` | `Task` |
+| Kill a session, window or pane | `Session.kill ct session`, `Window.kill ct window`, [`Pane.kill`][api-fs-pane-kill]` ct pane` | `Task` |
 | Arrange, resize or move a window | [`Window.setLayout`][api-fs-window-setlayout]` ct layout window`, [`Window.resize`][api-fs-window-resize]` ct request window`, `Window.resizeTo ct width height window`, [`Window.move`][api-fs-window-move]` ct request window` | a handle with the state afterwards |
 | Title, resize, swap, respawn or clear a pane | [`Pane.setTitle`][api-fs-pane-settitle]` ct title pane`, [`Pane.resize`][api-fs-pane-resize], `Pane.resizeTo ct width height pane`, [`Pane.swap`][api-fs-pane-swap], [`Pane.respawn`][api-fs-pane-respawn], [`Pane.clearHistory`][api-fs-pane-clearhistory] | the handle, or `Task` |
 | Add a window to a session | [`Session.newWindow`][api-fs-session-newwindow]` ct request session`, `Session.newWindowNamed ct name session`, `Session.newWindowWith ct spec session` | the new `Window` |
 | Create a session running one command | [`Server.newSession`][api-fs-server-newsession]` ct (`[`SessionSpec.running`][api-fs-sessionspec-running]` name command) server`, `Server.newOwnedSession ct spec server` | `Session`; `OwnedSessionScope` |
 | Create a session with windows | `Server.newSession ct spec server` (use `WindowSpec.running name command` for a command window) | `Session` |
 | Several commands, one tmux call | [`Chain.start`][api-fs-chain-start]`  server \|> … \|>  `[`Chain.run`][api-fs-chain-run]` ct` | `TmuxCommandResult` |
-| Read, set or unset an option | [`Options.get`][api-fs-options-get]` ct key options`, `Options.tryGetRaw ct name options`, `Options.setRaw ct name value options`, `Options.unset ct name options` | the key's value type, `TmuxOption option`, `TmuxOptionValue`, or `Task` |
+| Read, set or unset an option | [`Options.get`][api-fs-options-get]` ct key options`, `Options.set ct key value options`, `Options.tryGetRaw ct name options`, `Options.setRaw ct name value options`, `Options.unset ct name options` | the key's value type, `TmuxOption option`, `TmuxOptionValue`, or `Task` |
 
 ### Observe
 
@@ -386,8 +386,9 @@ gives the order. Code running inside a tmux pane can use
   [`Selection.exactlyOne`][api-fs-selection-exactlyone] and
   [`Query.exactlyOne`][api-fs-query-exactlyone] publish with zero warnings on
   `FSharp.Core 10.1.404`.
-- **Avoid reflective `printf`/`%A`** on `Result` values: `printfn "%A"` triggers
-  `IL3050` and `IL2060` inside `FSharp.Core/printf.fs`.
+- **Avoid reflective `printf`/`%A`** on structured F# values (`Result`, lists,
+  options): `printfn "%A"` triggers `IL3050` and `IL2060` inside
+  `FSharp.Core/printf.fs`.
 - **`FSharp.Core 8.0.100` consumer floor.** On `net8.0`, trimming exits cleanly
   with zero warnings; NativeAOT emits one upstream `IL2091` warning in
   `Microsoft.FSharp.Control.LazyExtensions.Create<T>` (`prim-types.fs`).

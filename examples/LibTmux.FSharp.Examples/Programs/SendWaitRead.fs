@@ -62,7 +62,13 @@ let runAsync () =
         printfn "counted: %s" (describe counted)
 
         match listing with
-        | PaneRun.Exited status -> printfn "run: exit %d, output %A" status (List.ofSeq listing.Output)
+        | PaneRun.Exited status ->
+            let lines =
+                "["
+                + (listing.Output |> Seq.map (fun line -> $"\"{line}\"") |> String.concat "; ")
+                + "]"
+
+            printfn "run: exit %d, output %s" status lines
         | PaneRun.Ended -> printfn "run: the shell exited first"
         | PaneRun.NotStarted -> printfn "run: start marker not observed"
         | PaneRun.TimedOut -> printfn "run: still running"

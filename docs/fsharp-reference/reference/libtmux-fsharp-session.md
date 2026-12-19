@@ -145,7 +145,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Creates a window from a <code>WindowSpec</code>, applies its splits in order, and returns the window.
 
-Full-flag creation (<code>Session.newWindow</code>) intentionally accepts the core request record rather than duplicating multi-field DTOs.
+Full-flag creation (<code>Session.newWindow</code>) intentionally accepts the core request record rather than duplicating multi-field DTOs. If a later split fails, the newly created window remains in the session.
 
 **Parameters:**
 
