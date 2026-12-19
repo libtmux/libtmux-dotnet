@@ -136,7 +136,7 @@ def test_target_must_be_a_public_explicit_fsharp_declaration(example_tree, field
             "displayed entrypoint",
         ),
         ("net8.0;net10.0", "net10.0", "both supported frameworks"),
-        ("[0.1.2]", "[0.1.1]", "exact library"),
+        ("[CURRENT]", "[0.1.1]", "exact library"),
         ("</Project>", '<Import Project="hidden.props" /></Project>', "hidden source"),
         (
             "</Project>",
@@ -147,8 +147,14 @@ def test_target_must_be_a_public_explicit_fsharp_declaration(example_tree, field
 )
 def test_standalone_project_cannot_hide_context(example_tree, old, new, message):
     root, manifest, inventory = example_tree
+    if old == "[CURRENT]":
+        props = (root / "Directory.Build.props").read_text(encoding="utf-8")
+        version = props.split("<VersionPrefix>", 1)[1].split("</VersionPrefix>", 1)[0]
+        old = f"[{version}]"
     project = root / manifest["profiles"]["fsharp"]["projectFile"]
-    project.write_text(project.read_text().replace(old, new))
+    updated = project.read_text().replace(old, new)
+    assert updated != project.read_text()
+    project.write_text(updated)
     with pytest.raises(ValueError, match=message):
         validate(root, manifest, inventory)
 
@@ -470,13 +476,19 @@ def test_csharp_targets_must_belong_to_the_core_package(example_tree):
         ),
         ("<ImplicitUsings>disable", "<ImplicitUsings>enable", "declare nullability, imports"),
         ("<EnableDefaultCompileItems>false", "<EnableDefaultCompileItems>true", "sole entrypoint"),
-        ("[0.1.2]", "[0.1.1]", "exact library"),
+        ("[CURRENT]", "[0.1.1]", "exact library"),
         ("</Project>", '<Import Project="hidden.props" /></Project>', "hidden source"),
     ],
 )
 def test_csharp_standalone_setup_cannot_hide_context(example_tree, old, new, message):
     root, manifest, inventory = example_tree
+    if old == "[CURRENT]":
+        props = (root / "Directory.Build.props").read_text(encoding="utf-8")
+        version = props.split("<VersionPrefix>", 1)[1].split("</VersionPrefix>", 1)[0]
+        old = f"[{version}]"
     project = root / manifest["profiles"]["csharp"]["projectFile"]
-    project.write_text(project.read_text().replace(old, new))
+    updated = project.read_text().replace(old, new)
+    assert updated != project.read_text()
+    project.write_text(updated)
     with pytest.raises(ValueError, match=message):
         validate(root, manifest, inventory)
