@@ -31,6 +31,10 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Removed
 
+## [0.4.2] — 2026-12-19
+
+No cross-package entries. Completed `LibTmux.FSharp` exception docs, quick-table entries, and non-reflective example output. (#309)
+
 ## [0.4.1] — 2026-12-19
 
 No cross-package entries. Polished `LibTmux.FSharp` docs, XML remarks, and validation guards. (#307)
@@ -904,7 +908,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3

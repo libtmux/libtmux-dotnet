@@ -23,6 +23,10 @@ changes under each shipped in the release after.
 
 ### Removed
 
+## [0.4.2] — 2026-12-19
+
+No entries for `LibTmux.Query.Json`.
+
 ## [0.4.1] — 2026-12-19
 
 No entries for `LibTmux.Query.Json`.
@@ -181,7 +185,8 @@ No entries for `LibTmux.Query.Json`.
 
 - `LibTmux.Query.Json` — `System.Text.Json` for query documents.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
