@@ -32,6 +32,7 @@ internal sealed class TmuxControlClient : IDisposable
     internal const int DefaultMaxRegistryEntries = 256;
 
     private static readonly ConcurrentDictionary<string, TmuxControlClient> Registry = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Task> PendingShutdowns = new(StringComparer.Ordinal);
     private static long _lastSweepTimestamp = TimeProvider.System.GetTimestamp();
 
     private readonly string _endpoint;
@@ -44,6 +45,7 @@ internal sealed class TmuxControlClient : IDisposable
     private volatile bool _evicted;
     private long _lastActivityTimestamp;
     private ControlModeSession? _session;
+    private Task? _followTask;
     private volatile OwnControlClient? _own;
     private volatile bool _blocked;
     private volatile string? _configuredPath;
@@ -86,6 +88,9 @@ internal sealed class TmuxControlClient : IDisposable
 
     /// <summary>Gets the current number of entries held in the process-wide registry.</summary>
     internal static int RegistryCount => Registry.Count;
+
+    /// <summary>Gets the current number of in-flight control-client shutdowns being tracked.</summary>
+    internal static int PendingShutdownCount => PendingShutdowns.Count;
 
     /// <summary>Acquires a leased shared client for an endpoint, sweeping stale entries first.</summary>
     internal static Lease Acquire(
@@ -140,16 +145,19 @@ internal sealed class TmuxControlClient : IDisposable
     internal static TmuxControlClient? Find(string endpoint) =>
         Registry.TryGetValue(endpoint, out TmuxControlClient? client) && !client._evicted ? client : null;
 
-    /// <summary>Removes and disposes the shared client for an endpoint, if present.</summary>
+    /// <summary>Removes and disposes the shared client for an endpoint, awaiting any in-flight teardown.</summary>
     /// <param name="endpoint">The endpoint's fingerprint.</param>
     internal static async Task EvictAsync(string endpoint)
     {
-        if (!Registry.TryRemove(endpoint, out TmuxControlClient? client))
+        if (Registry.TryRemove(endpoint, out TmuxControlClient? client))
         {
-            return;
+            await client.ShutdownAsync().ConfigureAwait(false);
         }
 
-        await client.ShutdownAsync().ConfigureAwait(false);
+        if (PendingShutdowns.TryGetValue(endpoint, out Task? pending))
+        {
+            await pending.ConfigureAwait(false);
+        }
     }
 
     /// <summary>Removes idle entries that have exited or exceeded their idle timeout, and enforces an optional cap.</summary>
@@ -303,7 +311,7 @@ internal sealed class TmuxControlClient : IDisposable
                         "The control client has no process to name it by.",
                         TmuxDispatchState.NotDispatched);
                 var joined = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-                _ = Task.Run(() => FollowAsync(started, joined), CancellationToken.None);
+                Task follow = Task.Run(() => FollowAsync(started, joined), CancellationToken.None);
                 string sessionId = await joined.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
                 if (!started.IsRunning || _evicted)
                 {
@@ -321,10 +329,12 @@ internal sealed class TmuxControlClient : IDisposable
                 _watchedPath = _configuredPath;
                 _watchedIdentity = _watchedPath is null ? null : UnixFileIdentity.TryRead(_watchedPath);
                 _own = new OwnControlClient(name, sessionId);
+                Volatile.Write(ref _followTask, follow);
                 Volatile.Write(ref _session, started);
                 if (_evicted)
                 {
                     _ = Interlocked.CompareExchange(ref _session, null, started);
+                    _ = Interlocked.CompareExchange(ref _followTask, null, follow);
                     _own = null;
                     _ = started.DisposeAsync().AsTask();
                     return null;
@@ -435,21 +445,13 @@ internal sealed class TmuxControlClient : IDisposable
     internal async Task ShutdownAsync()
     {
         _evicted = true;
-        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
         ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        Task? follow = Interlocked.Exchange(ref _followTask, null);
         _own = null;
-        if (session is not null)
-        {
-            try
-            {
-                await session.DisposeAsync().ConfigureAwait(false);
-            }
-            catch (Exception)
-            {
-                // The server or client is shutting down either way.
-            }
-        }
-
+        Task disposal = DisposeSessionAndFollowAsync(session, follow);
+        TrackPendingShutdown(_endpoint, disposal);
+        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
+        await disposal.ConfigureAwait(false);
         TryFinalizeDisposal();
     }
 
@@ -491,7 +493,7 @@ internal sealed class TmuxControlClient : IDisposable
         }
     }
 
-    private bool TryEvictIfIdle()
+    private bool TryEvictIfIdle(bool fromFollow = false)
     {
         if (Interlocked.CompareExchange(ref _state, -1, 0) != 0)
         {
@@ -499,16 +501,70 @@ internal sealed class TmuxControlClient : IDisposable
         }
 
         _evicted = true;
-        bool removed = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
         ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        Task? follow = fromFollow ? null : Interlocked.Exchange(ref _followTask, null);
         _own = null;
-        if (session is not null)
+        if (session is not null || follow is not null)
         {
-            _ = session.DisposeAsync().AsTask();
+            Task disposal = DisposeSessionAndFollowAsync(session, follow);
+            TrackPendingShutdown(_endpoint, disposal);
         }
 
+        bool removed = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
         _gate.Dispose();
         return removed;
+    }
+
+    private static async Task DisposeSessionAndFollowAsync(ControlModeSession? session, Task? follow)
+    {
+        if (session is not null)
+        {
+            try
+            {
+                await session.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The server or client is shutting down either way.
+            }
+        }
+
+        if (follow is not null)
+        {
+            try
+            {
+                await follow.ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // FollowAsync already handles teardown errors.
+            }
+        }
+    }
+
+    private static void TrackPendingShutdown(string endpoint, Task disposal)
+    {
+        if (disposal.IsCompleted)
+        {
+            return;
+        }
+
+        Task tracked = PendingShutdowns.AddOrUpdate(
+            endpoint,
+            static (_, next) => next,
+            static (_, existing, next) => existing.IsCompleted ? next : Task.WhenAll(existing, next),
+            disposal);
+
+        _ = tracked.ContinueWith(
+            static (completed, state) =>
+            {
+                string key = (string)state!;
+                _ = PendingShutdowns.TryRemove(new KeyValuePair<string, Task>(key, completed));
+            },
+            endpoint,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private void TryFinalizeDisposal()
@@ -612,7 +668,7 @@ internal sealed class TmuxControlClient : IDisposable
             // Sweep dead entry from the registry when this session ended and no replacement exists.
             if (wasCurrent && _session is null)
             {
-                _ = TryEvictIfIdle();
+                _ = TryEvictIfIdle(fromFollow: true);
             }
         }
     }
