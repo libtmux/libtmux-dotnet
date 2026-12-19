@@ -69,7 +69,10 @@ public sealed record ServerConnectionOptions
         {
             if (!Enum.IsDefined(value))
             {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown tmux transport mode.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    $"Unknown tmux transport mode. Use {nameof(TmuxTransportMode.Automatic)} or {nameof(TmuxTransportMode.Process)}.");
             }
 
             _transportMode = value;

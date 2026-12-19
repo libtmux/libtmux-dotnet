@@ -19,8 +19,8 @@ public enum TmuxTransportMode
     /// control client: <c>exit-unattached</c> and <c>destroy-unattached</c>
     /// keep working, default targets follow tmux's most recently used session,
     /// new panes inherit the caller's <c>PATH</c> and working directory,
-    /// <c>client_*</c> formats do not name a library client, window sizes are
-    /// not pinned on attach, and blocking commands cannot stall a shared queue.
+    /// <c>client_*</c> formats do not name a library client, and blocking
+    /// commands cannot stall a shared queue.
     /// </remarks>
     Process = 1,
 }

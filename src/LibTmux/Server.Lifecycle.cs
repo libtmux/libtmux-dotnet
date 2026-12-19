@@ -82,6 +82,7 @@ public sealed partial class Server
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var deadline = new TmuxCommandDispatcher.Deadline(StopTimeout, cancellationToken, ConnectionOptions.Clock);
+        bool stopSent = false;
         try
         {
             var identity = await ReadStopIdentityAsync(deadline.Token).ConfigureAwait(false);
@@ -98,19 +99,22 @@ public sealed partial class Server
 
             var process = IdentifyDaemonProcess(selected.Generation.ProcessId);
             await SendKillAsync(deadline.Token, selected).ConfigureAwait(false);
+            stopSent = true;
             if (process is { } daemon)
             {
                 await WaitForDaemonExitAsync(daemon, deadline.Token).ConfigureAwait(false);
-            }
-
-            if (Connection is { } connection)
-            {
-                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException error) when (deadline.Expired && !cancellationToken.IsCancellationRequested)
         {
             throw new LibTmuxException("Stopping the tmux server did not complete within five seconds.", error);
+        }
+        finally
+        {
+            if (stopSent && Connection is { } connection)
+            {
+                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();

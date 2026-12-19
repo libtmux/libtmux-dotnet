@@ -87,22 +87,6 @@ internal sealed class TmuxControlClient : IDisposable
     /// <summary>Gets the current number of entries held in the process-wide registry.</summary>
     internal static int RegistryCount => Registry.Count;
 
-    /// <summary>Gets the shared client for an endpoint, creating it on first use.</summary>
-    /// <param name="endpoint">The endpoint's fingerprint.</param>
-    /// <param name="socketPath">The socket path the connection was given, when it was given one.</param>
-    /// <param name="timeProvider">Clock for idle-timeout tracking.</param>
-    /// <param name="idleTimeout">Idle eviction threshold.</param>
-    /// <returns>The client holder.</returns>
-    internal static TmuxControlClient For(
-        string endpoint,
-        string? socketPath = null,
-        TimeProvider? timeProvider = null,
-        TimeSpan? idleTimeout = null)
-    {
-        using Lease lease = Acquire(endpoint, socketPath, timeProvider, idleTimeout);
-        return lease.Client;
-    }
-
     /// <summary>Acquires a leased shared client for an endpoint, sweeping stale entries first.</summary>
     internal static Lease Acquire(
         string endpoint,
@@ -137,13 +121,12 @@ internal sealed class TmuxControlClient : IDisposable
     {
         long now = TimeProvider.System.GetTimestamp();
         long previous = Volatile.Read(ref _lastSweepTimestamp);
-        bool intervalElapsed = TimeProvider.System.GetElapsedTime(previous, now) >= SweepInterval;
-        if (Registry.Count < DefaultMaxRegistryEntries && !intervalElapsed)
+        if (TimeProvider.System.GetElapsedTime(previous, now) < SweepInterval)
         {
             return;
         }
 
-        if (intervalElapsed && Interlocked.CompareExchange(ref _lastSweepTimestamp, now, previous) != previous)
+        if (Interlocked.CompareExchange(ref _lastSweepTimestamp, now, previous) != previous)
         {
             return;
         }
@@ -175,6 +158,7 @@ internal sealed class TmuxControlClient : IDisposable
     internal static int SweepIdle(int maxEntries = DefaultMaxRegistryEntries)
     {
         int evicted = 0;
+        int count = Registry.Count;
         List<(KeyValuePair<string, TmuxControlClient> Pair, TimeSpan Elapsed)>? overflowCandidates = null;
 
         foreach (KeyValuePair<string, TmuxControlClient> pair in Registry)
@@ -192,22 +176,23 @@ internal sealed class TmuxControlClient : IDisposable
                 if (client.TryEvictIfIdle())
                 {
                     evicted++;
+                    count--;
                 }
             }
-            else if (Registry.Count > maxEntries)
+            else if (count > maxEntries)
             {
                 overflowCandidates ??= [];
                 overflowCandidates.Add((pair, elapsed));
             }
         }
 
-        if (overflowCandidates is not null && Registry.Count > maxEntries)
+        if (overflowCandidates is not null && count > maxEntries)
         {
             // Evict longest-idle entries first across potentially mixed TimeProviders.
             overflowCandidates.Sort(static (left, right) => right.Elapsed.CompareTo(left.Elapsed));
             foreach ((KeyValuePair<string, TmuxControlClient> pair, _) in overflowCandidates)
             {
-                if (Registry.Count <= maxEntries)
+                if (count <= maxEntries)
                 {
                     break;
                 }
@@ -215,6 +200,7 @@ internal sealed class TmuxControlClient : IDisposable
                 if (pair.Value.TryEvictIfIdle())
                 {
                     evicted++;
+                    count--;
                 }
             }
         }
@@ -335,7 +321,15 @@ internal sealed class TmuxControlClient : IDisposable
                 _watchedPath = _configuredPath;
                 _watchedIdentity = _watchedPath is null ? null : UnixFileIdentity.TryRead(_watchedPath);
                 _own = new OwnControlClient(name, sessionId);
-                _session = started;
+                Volatile.Write(ref _session, started);
+                if (_evicted)
+                {
+                    _ = Interlocked.CompareExchange(ref _session, null, started);
+                    _own = null;
+                    _ = started.DisposeAsync().AsTask();
+                    return null;
+                }
+
                 TouchActivity();
                 return started;
             }
@@ -521,6 +515,13 @@ internal sealed class TmuxControlClient : IDisposable
     {
         if (Interlocked.CompareExchange(ref _state, -1, 0) == 0)
         {
+            ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+            _own = null;
+            if (session is not null)
+            {
+                _ = session.DisposeAsync().AsTask();
+            }
+
             _gate.Dispose();
         }
     }

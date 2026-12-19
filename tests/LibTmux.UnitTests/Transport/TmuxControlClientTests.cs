@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Threading.Channels;
 using LibTmux.Internal;
 
 namespace LibTmux.UnitTests.Transport;
@@ -136,7 +137,89 @@ public sealed class TmuxControlClientTests
     }
 
     [Fact]
+    public async Task EvictAsync_during_GetAsync_disposes_started_session_and_returns_null()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string key = $"evict-during-attach-{Guid.NewGuid():N}";
+        var process = new DelayedAttachProcess();
+
+        using TmuxControlClient.Lease lease = TmuxControlClient.Acquire(key);
+        Task<ControlModeSession?> attaching = lease.Client.GetAsync(() => new ControlModeSession(process), token);
+
+        await process.Started.WaitAsync(token);
+        await TmuxControlClient.EvictAsync(key);
+        process.EmitSessionChanged();
+
+        ControlModeSession? result = await attaching;
+        Assert.Null(result);
+        Assert.True(process.HasExited);
+        Assert.Null(TmuxControlClient.Find(key));
+    }
+
+    [Fact]
     public void ServerConnectionOptions_rejects_undefined_transport_mode() =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ServerConnectionOptions { TransportMode = (TmuxTransportMode)99 });
+
+    private sealed class DelayedAttachProcess : IControlModeProcess
+    {
+        private readonly Channel<string> _output = Channel.CreateUnbounded<string>();
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _hasExited;
+
+        public DelayedAttachProcess()
+        {
+            _output.Writer.TryWrite("%begin 1 1 0");
+            _output.Writer.TryWrite("%end 1 1 0");
+        }
+
+        internal Task Started => _started.Task;
+
+        public int? ProcessId => 1;
+
+        public bool HasExited => Volatile.Read(ref _hasExited) != 0;
+
+        internal void EmitSessionChanged() => _output.Writer.TryWrite("%session-changed $1 main");
+
+        public Task WriteLineAsync(ReadOnlyMemory<char> command, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public async Task<string?> ReadLineAsync()
+        {
+            _ = _started.TrySetResult();
+            while (await _output.Reader.WaitToReadAsync())
+            {
+                if (_output.Reader.TryRead(out string? line))
+                {
+                    return line;
+                }
+            }
+
+            return null;
+        }
+
+        public void CloseInput() => Stop();
+
+        public void Kill() => Stop();
+
+        public Task WaitForExitAsync(CancellationToken cancellationToken = default) =>
+            _exited.Task.WaitAsync(cancellationToken);
+
+        public void Dispose() => Stop();
+
+        private void Stop()
+        {
+            if (Interlocked.Exchange(ref _hasExited, 1) != 0)
+            {
+                return;
+            }
+
+            _output.Writer.TryWrite("%exit");
+            _output.Writer.TryComplete();
+            _exited.TrySetResult();
+        }
+    }
 }

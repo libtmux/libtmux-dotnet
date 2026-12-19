@@ -86,8 +86,8 @@ What follows from it:
 - **Process mode (`TmuxTransportMode.Process`)** avoids client-attached
   semantics when they matter: `exit-unattached` and `destroy-unattached` keep
   working, new panes inherit the caller's `PATH` and working directory, default
-  targets follow the most recently used session, window sizes are not pinned on
-  attach, and a blocking `if-shell -F` cannot stall other commands.
+  targets follow the most recently used session, and a blocking `if-shell -F`
+  cannot stall other commands.
 - **Its socket connection is long-lived.** Changing the socket's permissions or
   replacing the executable after it attached does not affect commands it
   carries.
