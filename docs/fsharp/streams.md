@@ -16,7 +16,7 @@ earlier releases poll. `Pane.run` learns its exit status from a private
 
 ## Streams are cold
 
-`Control.events` and `Control.watchPane` return an `IAsyncEnumerable`.
+`Control.events`, `Control.watchPane` and `Control.watchPanes` return an `IAsyncEnumerable`.
 Nothing is read until a consumer enumerates it, and the consumer supplies the
 cancellation token. `Control.foldWhile` and `Control.iter` consume a stream,
 await one callback at a time, dispose only their enumerator, and leave the

@@ -258,10 +258,11 @@ type Query<'T>
 [<RequireQualifiedAccess>]
 module Query =
     let where (filter: Filter<'T>) (query: Query<'T>) =
+        ArgumentNullException.ThrowIfNull(filter, nameof filter)
         query.With(filter :: query.Filters, query.Native)
 
     let whereUnsafe (filter: UnsafeTmuxFilter) (query: Query<'T>) =
-        ArgumentNullException.ThrowIfNull(filter)
+        ArgumentNullException.ThrowIfNull(filter, nameof filter)
         query.With(query.Filters, filter.Value :: query.Native)
 
     let showing search (query: Query<LibTmux.Pane>) =

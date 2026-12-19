@@ -175,6 +175,7 @@ module Query =
 
     /// <summary>Reads the sole match, or why there is not exactly one.</summary>
     /// <remarks>Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.</exception>
     val exactlyOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<Result<'T, CardinalityError>>
 
     /// <summary>Reads the sole match, or None when there are none or several.</summary>
@@ -182,6 +183,7 @@ module Query =
     /// As FSharp.Core's <c>Seq.tryExactlyOne</c>, None does not say nothing
     /// matched. To find an object or create it when absent, use <c>atMostOne</c>.
     /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.</exception>
     val tryExactlyOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<'T option>
 
     /// <summary>Reads the sole match, or None when nothing matches; several matches raise.</summary>
@@ -193,6 +195,7 @@ module Query =
     /// (avoid reflective <c>%A</c>/<c>printf</c> formatting).
     /// </remarks>
     /// <exception cref="T:System.InvalidOperationException">tmux reported more than one match.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.</exception>
     val atMostOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<'T option>
 
     /// <summary>Filters captured objects locally, preserving input order and multiplicity.</summary>

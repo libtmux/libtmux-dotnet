@@ -227,8 +227,8 @@ was not observed.
 ### [`Pane.run`][api-fs-pane-run]: the exit status and what it printed
 
 It returns the lines the command printed, and the `PaneRun` case says how it
-ended: the command exited with a status, its shell exited first, it never
-started, or it ran out of time:
+ended: the command exited with a status, its shell exited first, no start
+marker was observed, or it ran out of time:
 
 <!-- fsharp-snippet: RunToExitStatus run -->
 ```fsharp run

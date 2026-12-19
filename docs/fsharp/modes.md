@@ -92,8 +92,9 @@ let readChainOutputAsync (cancellationToken: CancellationToken) (server: Server)
 ```
 <!-- endfsharp-snippet -->
 
-Forty request types, such as `SendKeysRequest`, `SplitPaneRequest` and
-`CapturePaneRequest`, convert to a command with `ToCommand`, so a chain keeps
+Thirty-nine request types, such as `SplitPaneRequest` and
+`CapturePaneRequest`, convert to a command with `ToCommand` (and
+`SendKeysRequest` converts with `ToCommands`), so a chain keeps
 their validation; `Then(name, arguments)` takes any other command as text.
 The `Chain` module builds the same chain as a pipeline, with named steps that
 act on what the step before made: `Chain.newWindow`, `Chain.splitLeftRight`,
