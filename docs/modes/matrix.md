@@ -34,14 +34,15 @@ await server.Chain().Then("new-window", "-d", "-n", "build").ExecuteAsync(ct);
 
 One-shot sends each command over a control client the library keeps, so it pays
 a round trip, and a process only for the few commands that cannot use that
-client (see [one-shot](one-shot.md#how-a-call-reaches-tmux)). Chaining starts
-one process for the whole sequence. `EnterControlModeAsync` starts a client of
-your own and keeps it.
+client (see [one-shot](one-shot.md#how-a-call-reaches-tmux)). On tmux 3.7+,
+chaining rides the shared control client unless a command requires a process;
+on older releases it starts one process for the whole sequence.
+`EnterControlModeAsync` starts a client of your own and keeps it.
 
-The recorded run below was measured on 2026-08-16, before the shared client
-existed: its one-shot rows are a process per command, so on tmux 3.7 and newer
-they overstate what one-shot costs now. This table has not been repeated; run
-the benchmarks to refresh it.
+The recorded run below was measured on 2026-12-19 against tmux 3.8, using the
+shared control client for one-shot commands on tmux 3.7+ (see the earlier
+[2026-08-16 tmux 3.7b run](../benchmarks/runs/2026-08-16-tmux-3.7b.md) for the
+pre-shared-client process-per-command baseline).
 
 The number that belongs to the library is the **marginal** one: what a command
 costs *in addition to* the first, which is the difference between fifty and one
@@ -51,39 +52,40 @@ per run rather than quoted here.
 
 | Mode | Cost of one more command | Because |
 |---|---:|---|
-| One-shot | ~2,300 us | it starts another tmux process |
-| Control | ~205 us | it makes another round trip on an open connection |
-| Chained | ~21 us | it appends to a command line that is already being sent |
+| One-shot | ~259 us | it makes another round trip on the shared control client (tmux 3.7+) |
+| Control | ~197 us | it makes another round trip on an open connection |
+| Chained | ~14 us | it appends to a command line that is already being sent |
 
-Medians of 100 samples, tmux 3.7b, `net10.0`, 2026-08-16 —
-[the full distribution, host and commit](../benchmarks/runs/2026-08-16-tmux-3.7b.md).
+Medians of 100 samples, tmux 3.8, `net10.0`, 2026-12-19 (`v0.2.0`) —
+[the full distribution, host and commit](../benchmarks/runs/2026-12-19-tmux-3.8.md).
 
 ### The absolute numbers, and why they are downstairs
 
 | Commands | Mode | Median | p95 | Allocated |
 |---:|---|---:|---:|---:|
-| 1 | One-shot | 2.81 ms | 4.03 ms | 292 KB |
-| 1 | Chained | 3.02 ms | 4.43 ms | 291 KB |
-| 1 | Control | 0.43 ms | 0.66 ms | — |
-| 50 | One-shot | 115.93 ms | 155.43 ms | 14,490 KB |
-| 50 | Chained | 4.03 ms | 5.76 ms | 368 KB |
-| 50 | Control | 10.49 ms | 15.63 ms | 60 KB |
+| 1 | One-shot | 0.48 ms | 0.79 ms | 25 KB |
+| 1 | Chained | 0.46 ms | 0.78 ms | 22 KB |
+| 1 | Control | 0.39 ms | 0.62 ms | 7 KB |
+| 50 | One-shot | 13.16 ms | 15.82 ms | 1,178 KB |
+| 50 | Chained | 1.14 ms | 1.88 ms | 258 KB |
+| 50 | Control | 10.05 ms | 16.23 ms | 348 KB |
 
-At one command, one-shot and chained are the same measurement: both start
-exactly one process, and the allocations say so — 292 KB against 291 KB. Chaining
+At one command, one-shot and chained are the same measurement: both run
+over the shared control client on tmux 3.8 (25 KB against 22 KB). Chaining
 is not a way to make a single command faster and the table should not be read as
 claiming it is.
 
 At fifty, the modes separate for reasons that survive a change of machine:
-one-shot pays fifty process starts, chaining pays one, control mode pays one
-plus fifty round trips.
+one-shot pays fifty round trips through the shared client dispatcher, chaining
+packs all fifty into one invocation, and control mode sends fifty round trips
+on a dedicated client you own.
 
 **The crossover between chaining and control mode is not portable.** Chaining
-wins here because a process start costs about 2.4 ms while fifty round trips
-cost about 10 ms. On a host where process starts are expensive — a loaded CI
-runner, a container with a cold page cache — the order reverses, and it has
-reversed in a recorded run on this machine. If the choice between those two
-matters to you, measure it where it will run.
+wins here because fifty commands packed into one message finish in ~1.1 ms
+while fifty round trips cost ~10 ms. On a host where process starts are
+expensive — a loaded CI runner, a container with a cold page cache — the order
+can reverse when chaining falls back to process transport. If the choice
+between those two matters to you, measure it where it will run.
 
 **Allocation is the column that does not move.** It repeated byte-for-byte
 across runs whose timings differed by a factor of five, so it is what to check a

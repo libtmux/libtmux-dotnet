@@ -10,6 +10,13 @@ namespace LibTmux;
 /// call. A request may still name another scope, which is what makes a
 /// window-scoped read from a session possible without a second accessor.
 /// </remarks>
+/// <example>
+/// <code>
+/// await window.Options.SetAsync("automatic-rename", "off", ct);
+/// TmuxOption? option = await window.Options.GetAsync("automatic-rename", ct);
+/// Console.WriteLine(option?.Value.Boolean);
+/// </code>
+/// </example>
 [UnsupportedOSPlatform("windows")]
 public sealed class TmuxOptions
 {

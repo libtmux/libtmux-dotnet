@@ -17,6 +17,14 @@ namespace LibTmux;
 /// another caller's additions appearing in it.
 /// </para>
 /// </remarks>
+/// <example>
+/// <code>
+/// await server.Chain()
+///     .Then("new-window", "-d", "-n", "build")
+///     .Then("new-window", "-d", "-n", "test")
+///     .ExecuteAsync(ct);
+/// </code>
+/// </example>
 [UnsupportedOSPlatform("windows")]
 public sealed class TmuxChain
 {

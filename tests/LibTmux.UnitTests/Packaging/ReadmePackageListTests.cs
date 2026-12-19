@@ -609,6 +609,27 @@ public sealed class ReadmePackageListTests
         }
     }
 
+    [Fact]
+    public void Documented_query_field_count_matches_catalog_and_fsharp_logo_is_single()
+    {
+        string root = RepositoryRoot();
+        int fieldCount = Enum.GetValues<LibTmux.Query.QueryTarget>()
+            .Sum(target => LibTmux.Query.QueryFieldCatalog.GetFields(target).Count);
+
+        string readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        Assert.DoesNotContain("twelve queryable fields", readme, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("12 queryable fields", readme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"{fieldCount} queryable fields", readme, StringComparison.Ordinal);
+
+        string coreReadme = File.ReadAllText(Path.Combine(root, "src", "LibTmux", "README.md"));
+        Assert.DoesNotContain("~0.02 ms", coreReadme, StringComparison.Ordinal);
+        Assert.Contains("NativeAOT-safe", coreReadme, StringComparison.Ordinal);
+
+        string fsharpReadme = File.ReadAllText(Path.Combine(root, "src", "LibTmux.FSharp", "README.md"));
+        Assert.Equal(1, Regex.Count(fsharpReadme, @"<!-- libtmux-logo -->"));
+        Assert.Equal(1, Regex.Count(fsharpReadme, @"<!-- /libtmux-logo -->"));
+    }
+
     /// <summary>Returns the name of every package directory, which is each project that packs a README.</summary>
     private static string[] Packages() =>
     [

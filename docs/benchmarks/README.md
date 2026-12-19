@@ -14,6 +14,7 @@ day's date.
 | 2026-10-03 | 3.7d | `0.0.0-alpha.17` + F# branch | [F# query, pushdown, fold and task costs](runs/2026-10-03-tmux-3.7d-fsharp.md) |
 | 2026-10-03 | 3.7c | `0.0.0-alpha.18` + F# branch, hosted runner | [F# costs including the pane watch and mirror](runs/2026-10-03-tmux-3.7c-fsharp.md) |
 | 2026-10-04 | 3.7c | `0.0.0-alpha.18` + F# branch, hosted runner | [F# costs including the pane flood and wait latency](runs/2026-10-04-tmux-3.7c-fsharp.md) |
+| 2026-12-19 | 3.8 | `v0.2.0` (`48f859ec45e0`) | [mode benchmarks with shared control client](runs/2026-12-19-tmux-3.8.md) |
 
 ## Why a record rather than a number
 

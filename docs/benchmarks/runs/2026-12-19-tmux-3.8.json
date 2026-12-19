@@ -1,0 +1,108 @@
+{
+  "schema": "libtmux-benchmark-record-v1",
+  "collected": "2026-12-19",
+  "libraryVersion": "v0.2.0",
+  "commit": "48f859ec45e0daec7df60d5d171062f5dc4ca25e",
+  "tmuxVersion": "3.8",
+  "host": {
+    "os": "Linux Ubuntu 24.04.5 LTS (Noble Numbat)",
+    "processor": "Cortex-X925",
+    "physicalCores": 16,
+    "logicalCores": null,
+    "runtime": ".NET 10.0.15 (10.0.15, 10.0.1526.53008)",
+    "architecture": "Arm64"
+  },
+  "method": {
+    "tool": "BenchmarkDotNet",
+    "runStrategy": "Monitoring",
+    "operationsPerSample": 1,
+    "samplesPerCase": 100,
+    "warmupSamples": 40
+  },
+  "cases": [
+    {
+      "mode": "Chained",
+      "commands": 1,
+      "allocated_bytes": 22904,
+      "samples": 100,
+      "min_ms": 0.247301,
+      "median_ms": 0.464903,
+      "mean_ms": 0.51883089,
+      "p90_ms": 0.6427839000000002,
+      "p95_ms": 0.7756899999999999,
+      "p99_ms": 1.052683070000006,
+      "max_ms": 2.248313,
+      "stdev_ms": 0.21300387796033032
+    },
+    {
+      "mode": "ControlMode",
+      "commands": 1,
+      "allocated_bytes": 7288,
+      "samples": 100,
+      "min_ms": 0.158201,
+      "median_ms": 0.3868525,
+      "mean_ms": 0.41331928,
+      "p90_ms": 0.5219130000000003,
+      "p95_ms": 0.61905895,
+      "p99_ms": 1.1092840300000026,
+      "max_ms": 1.602109,
+      "stdev_ms": 0.17402334348981852
+    },
+    {
+      "mode": "OneShot",
+      "commands": 1,
+      "allocated_bytes": 25416,
+      "samples": 100,
+      "min_ms": 0.310602,
+      "median_ms": 0.4812525,
+      "mean_ms": 0.51315384,
+      "p90_ms": 0.7098640000000002,
+      "p95_ms": 0.79155,
+      "p99_ms": 0.9109770200000018,
+      "max_ms": 1.244807,
+      "stdev_ms": 0.1477005236246109
+    },
+    {
+      "mode": "Chained",
+      "commands": 50,
+      "allocated_bytes": 263896,
+      "samples": 100,
+      "min_ms": 0.695804,
+      "median_ms": 1.1366065,
+      "mean_ms": 1.24998506,
+      "p90_ms": 1.583499,
+      "p95_ms": 1.8828150999999995,
+      "p99_ms": 2.997404040000004,
+      "max_ms": 3.807921,
+      "stdev_ms": 0.42251922719766677
+    },
+    {
+      "mode": "ControlMode",
+      "commands": 50,
+      "allocated_bytes": 356568,
+      "samples": 100,
+      "min_ms": 5.056428,
+      "median_ms": 10.046257,
+      "mean_ms": 10.30673687,
+      "p90_ms": 12.880252,
+      "p95_ms": 16.22861115,
+      "p99_ms": 19.612615010000003,
+      "max_ms": 19.731911,
+      "stdev_ms": 2.5728544298324927
+    },
+    {
+      "mode": "OneShot",
+      "commands": 50,
+      "allocated_bytes": 1205768,
+      "samples": 100,
+      "min_ms": 8.431948,
+      "median_ms": 13.164823,
+      "mean_ms": 13.208253730000001,
+      "p90_ms": 15.3512359,
+      "p95_ms": 15.816272099999999,
+      "p99_ms": 16.470707050000005,
+      "max_ms": 17.175196,
+      "stdev_ms": 1.7737099198501274
+    }
+  ]
+}
