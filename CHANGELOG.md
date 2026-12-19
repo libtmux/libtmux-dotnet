@@ -27,10 +27,10 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 - `LibTmux.Analyzers` (`netstandard2.0`, non-packable project) compiles
   `LIBTMUX001` (discarded immutable replacement handle) and `LIBTMUX002`
-  (double-Enter `SendTextAsync` followed by `SendEnterAsync`) for bundling in
-  `LibTmux.nupkg` under `analyzers/dotnet/cs/LibTmux.Analyzers.dll`.
-  `PackageInspection` verifies the bundled analyzer asset, and `ApiInventory`
-  skips non-packable `src/` projects. (#288)
+  (double-Enter `SendTextAsync` followed by `SendEnterAsync`).
+  `PackageInspection` verifies the analyzer payload layout across packages
+  and skips Roslyn components in tool dependency checks; `ApiInventory` skips
+  non-packable `src/` projects. (#288)
 
 ### Fixed
 

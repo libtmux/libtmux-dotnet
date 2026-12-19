@@ -25,6 +25,36 @@ public sealed class DoubleEnterAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(
             ctx => AnalyzeStatements(ctx, ((SwitchSectionSyntax)ctx.Node).Statements),
             SyntaxKind.SwitchSection);
+        context.RegisterSyntaxNodeAction(
+            AnalyzeCompilationUnit,
+            SyntaxKind.CompilationUnit);
+    }
+
+    private static void AnalyzeCompilationUnit(SyntaxNodeAnalysisContext context)
+    {
+        if (context.Node is not CompilationUnitSyntax unit)
+        {
+            return;
+        }
+
+        SyntaxList<StatementSyntax> run = default;
+        foreach (var member in unit.Members)
+        {
+            if (member is GlobalStatementSyntax global)
+            {
+                run = run.Add(global.Statement);
+            }
+            else if (run.Count > 0)
+            {
+                AnalyzeStatements(context, run);
+                run = default;
+            }
+        }
+
+        if (run.Count > 0)
+        {
+            AnalyzeStatements(context, run);
+        }
     }
 
     private static void AnalyzeStatements(
@@ -155,6 +185,11 @@ internal static class AnalyzerSyntax
 
     internal static InvocationExpressionSyntax? UnwrapConfigureAwait(ExpressionSyntax expression)
     {
+        while (expression is ParenthesizedExpressionSyntax parenthesized)
+        {
+            expression = parenthesized.Expression;
+        }
+
         if (expression is not InvocationExpressionSyntax invocation)
         {
             return null;
@@ -163,10 +198,15 @@ internal static class AnalyzerSyntax
         if (invocation.Expression is MemberAccessExpressionSyntax
             {
                 Name.Identifier.ValueText: "ConfigureAwait",
-                Expression: InvocationExpressionSyntax inner,
+                Expression: ExpressionSyntax innerExpression,
             })
         {
-            return inner;
+            while (innerExpression is ParenthesizedExpressionSyntax innerParenthesized)
+            {
+                innerExpression = innerParenthesized.Expression;
+            }
+
+            return innerExpression as InvocationExpressionSyntax;
         }
 
         return invocation;

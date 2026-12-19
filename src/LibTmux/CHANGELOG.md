@@ -27,8 +27,8 @@ changes under each shipped in the release after.
 
 ### Changed
 
-- `Pane.Waiting`, `SessionName`, and `TmuxFeatureGuard` scan line breaks and
-  target separators with cached `SearchValues<char>`. (#288)
+- `Pane` wait validation, `SessionName`, and `TmuxFeatureGuard` scan line
+  breaks and target separators with cached `SearchValues<char>`. (#288)
 - `ServerMirror`, `PaneRunner`, `PaneActivityHub`, `PendingControlModeCommand`,
   `ControlModeSession`, `SystemControlModeProcess`, `ControlModePaneFlow`,
   `TmuxWaitChannel`, and `ControlModeEventBuffer` use `System.Threading.Lock`

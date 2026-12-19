@@ -31,17 +31,18 @@ public sealed class LibTmuxAnalyzerTests
                     await window.MoveAsync(new MoveWindowRequest { Session = "other" }, ct);
                     await pane.SetWidthAsync(40, ct);
                     await pane.SetTitleAsync("logs", ct).ConfigureAwait(false);
+                    await (session.RefreshAsync(ct));
                 }
             """ + Epilogue;
 
         var diagnostics = await AnalyzeAsync(code, new DiscardedReplacementHandleAnalyzer());
 
-        Assert.Equal(6, diagnostics.Length);
+        Assert.Equal(7, diagnostics.Length);
         Assert.All(diagnostics, d => Assert.Equal("LIBTMUX001", d.Id));
     }
 
     [Fact]
-    public async Task LIBTMUX001_ignores_captured_explicitly_discarded_and_non_replacement_calls()
+    public async Task LIBTMUX001_ignores_captured_explicitly_discarded_and_carved_out_calls()
     {
         const string code = Preamble + """
                 static async Task Run(Session session, Window window, Pane pane, CancellationToken ct)
@@ -72,13 +73,39 @@ public sealed class LibTmuxAnalyzerTests
                     await pane.SendTextAsync("echo again", true, ct).ConfigureAwait(false);
                     var next = await pane.SendEnterAsync(ct).ConfigureAwait(false);
                     _ = next;
+
+                    await (pane.SendTextAsync("wrapped", cancellationToken: ct)).ConfigureAwait(false);
+                    await pane.SendEnterAsync(ct);
                 }
             """ + Epilogue;
 
         var diagnostics = await AnalyzeAsync(code, new DoubleEnterAnalyzer());
 
-        Assert.Equal(2, diagnostics.Length);
+        Assert.Equal(3, diagnostics.Length);
         Assert.All(diagnostics, d => Assert.Equal("LIBTMUX002", d.Id));
+    }
+
+    [Fact]
+    public async Task LIBTMUX002_reports_double_enter_in_top_level_statements()
+    {
+        const string code = """
+            using System.Threading;
+            using LibTmux;
+
+            Pane? maybe = null;
+            if (maybe is not { } pane)
+            {
+                return;
+            }
+
+            await pane.SendTextAsync("echo top");
+            await pane.SendEnterAsync(CancellationToken.None);
+            """;
+
+        var diagnostics = await AnalyzeAsync(code, new DoubleEnterAnalyzer(), executable: true);
+
+        Assert.Single(diagnostics);
+        Assert.Equal("LIBTMUX002", diagnostics[0].Id);
     }
 
     [Fact]
@@ -113,7 +140,8 @@ public sealed class LibTmuxAnalyzerTests
 
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
         string source,
-        params DiagnosticAnalyzer[] analyzers)
+        DiagnosticAnalyzer analyzer,
+        bool executable = false)
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(source);
         var references = AppDomain.CurrentDomain.GetAssemblies()
@@ -129,14 +157,15 @@ public sealed class LibTmuxAnalyzerTests
             "LibTmux.AnalyzerTestInput",
             [syntaxTree],
             references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            new CSharpCompilationOptions(
+                executable ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary));
 
         var errors = compilation.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .ToArray();
         Assert.Empty(errors);
 
-        var withAnalyzers = compilation.WithAnalyzers([.. analyzers]);
+        var withAnalyzers = compilation.WithAnalyzers([analyzer]);
         return await withAnalyzers.GetAnalyzerDiagnosticsAsync();
     }
 }

@@ -89,11 +89,21 @@ internal static class PackageInspection
             var assets = package.GetFiles().Where(path => path.EndsWith($"/{id}.dll", StringComparison.Ordinal)).Order();
             var expectedAssets = frameworks.Select(tfm => $"{(tool ? $"tools/{tfm}/any" : $"lib/{tfm}")}/{id}.dll").Order();
             Require(assets.SequenceEqual(expectedAssets), $"{id}: framework assembly assets differ from project.");
+            var analyzerFiles = package.GetFiles()
+                .Where(path => path.StartsWith("analyzers/", StringComparison.Ordinal))
+                .Order()
+                .ToArray();
             if (id == "LibTmux")
             {
                 Require(
-                    package.GetFiles().Contains("analyzers/dotnet/cs/LibTmux.Analyzers.dll", StringComparer.Ordinal),
-                    "LibTmux: missing bundled Roslyn analyzer analyzers/dotnet/cs/LibTmux.Analyzers.dll.");
+                    analyzerFiles.SequenceEqual(["analyzers/dotnet/cs/LibTmux.Analyzers.dll"]),
+                    "LibTmux: bundled analyzer payload must contain only analyzers/dotnet/cs/LibTmux.Analyzers.dll.");
+            }
+            else
+            {
+                Require(
+                    analyzerFiles.Length == 0,
+                    $"{id}: unexpected analyzer assets in package: {string.Join(", ", analyzerFiles)}.");
             }
             foreach (var framework in frameworks)
             {
@@ -123,7 +133,8 @@ internal static class PackageInspection
                         ["TargetFramework"] = framework,
                     }, projects);
                     var dependencies = graph.ProjectNodes
-                        .Where(node => node.ProjectInstance.FullPath != project.FullPath)
+                        .Where(node => node.ProjectInstance.FullPath != project.FullPath
+                            && node.ProjectInstance.GetPropertyValue("IsRoslynComponent") != "true")
                         .Select(node => node.ProjectInstance.GetPropertyValue("AssemblyName"))
                         .Distinct(StringComparer.Ordinal);
                     foreach (var dependency in dependencies)

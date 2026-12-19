@@ -46,11 +46,13 @@
   </ItemGroup>
 
   <Target Name="_IncludeLibTmuxAnalyzer" BeforeTargets="_GetPackageFiles">
-    <PropertyGroup>
-      <_LibTmuxAnalyzerDll>$(MSBuildThisFileDirectory)../LibTmux.Analyzers/bin/$(Configuration)/netstandard2.0/LibTmux.Analyzers.dll</_LibTmuxAnalyzerDll>
-    </PropertyGroup>
+    <MSBuild Projects="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
+             Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0">
+      <Output TaskParameter="TargetOutputs" ItemName="_LibTmuxAnalyzerDll" />
+    </MSBuild>
     <ItemGroup>
-      <None Include="$(_LibTmuxAnalyzerDll)"
+      <None Include="@(_LibTmuxAnalyzerDll)"
             Pack="true"
             PackagePath="analyzers/dotnet/cs"
             Visible="false" />
