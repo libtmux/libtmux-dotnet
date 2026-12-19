@@ -516,6 +516,21 @@ module ContextTests =
         }
 
     [<Fact>]
+    let ``Control.tryParseNotification maps recognized notifications to Some and unknown to None`` () =
+        let known = TmuxNotificationEvent("window-renamed", [| "@3"; "my"; "window" |])
+        let malformed = TmuxNotificationEvent("window-add", [| "not-a-window" |])
+        let unknown = TmuxNotificationEvent("future-event", [| "arg" |])
+
+        Assert.Equal(
+            Some(TmuxWindowRenamedNotification(WindowId 3, "my window", true) :> TmuxNotification),
+            Control.tryParseNotification known
+        )
+
+        Assert.True(Option.isNone (Control.tryParseNotification malformed))
+        Assert.True(Option.isNone (Control.tryParseNotification unknown))
+        Assert.True(Option.isNone (Control.tryParseNotification (Unchecked.defaultof<TmuxNotificationEvent>)))
+
+    [<Fact>]
     let ``facade sources start every task without the caller's context`` () =
         let sources =
             IO.Directory.GetFiles(IO.Path.Combine(AppContext.BaseDirectory, "facade-source"), "*.fs")

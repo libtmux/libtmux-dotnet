@@ -30,7 +30,7 @@ When work and cleanup both fail, the helpers rethrow the work&#39;s exception
 
 Returns: <code><span>exn&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L134)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L142)
 
 <a name="enter"></a>
 
@@ -109,7 +109,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'State, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L106)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L114)
 
 <a name="iter"></a>
 
@@ -131,7 +131,21 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L92)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L100)
+
+<a name="tryParseNotification"></a>
+
+#### <code><span>Control.tryParseNotification&#32;<span>notification</span></span></code>
+
+Parses a recognized control-mode notification into its typed record, or <code>None</code>.
+
+**Parameters:**
+
+**notification**: <code>TmuxNotificationEvent</code>
+
+Returns: <code><span>TmuxNotification&#32;option</span></code>
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L74)
 
 <a name="useSession"></a>
 
@@ -185,7 +199,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.coll
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The pane&#39;s window left the client&#39;s session while it was watched, so tmux sends none of its output any more.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L74)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L82)
 
 <a name="watchPanes"></a>
 
@@ -212,7 +226,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.coll
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) A pane&#39;s window left the client&#39;s session while it was watched.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L77)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L85)
 
 <a name="withSession"></a>
 

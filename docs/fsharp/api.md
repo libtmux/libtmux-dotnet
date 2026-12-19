@@ -80,6 +80,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val events: session: IControlModeSession -> IAsyncEnumerable<TmuxEvent>` | Streams every event a control client reports. |
 | `val foldWhile: cancellationToken: CancellationToken -> folder: ('State -> 'T -> Task<StreamStep<'State>>) -> initial: 'State -> source: IAsyncEnumerable<'T> -> Task<'State>` | Folds items until the stream ends or the folder returns Stop. |
 | `val iter: cancellationToken: CancellationToken -> handler: ('T -> Task) -> source: IAsyncEnumerable<'T> -> Task<unit>` | Awaits one handler at a time for each item until the stream ends. |
+| `val tryParseNotification: notification: TmuxNotificationEvent -> TmuxNotification option` | Parses a recognized control-mode notification into its typed record, or None. |
 | `val useSession: work: (IControlModeSession -> Task<'State>) -> session: IControlModeSession -> Task<'State>` | Runs work with an owned control client and disposes it after the returned task completes. |
 | `val watchPane: pane: LibTmux.Pane -> session: IControlModeSession -> IAsyncEnumerable<TmuxEvent>` | Streams one pane's output from a borrowed control client. |
 | `val watchPanes: panes: LibTmux.Pane list -> session: IControlModeSession -> IAsyncEnumerable<TmuxEvent>` | Streams several panes' output from one borrowed control client. |

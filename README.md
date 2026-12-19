@@ -235,7 +235,7 @@ Window wide = await window.ResizeAsync(
 Pane right = await pane.SplitAsync(
     new SplitPaneRequest { Direction = PaneDirection.Right }, ct);
 Pane narrow = await right.ResizeAsync(
-    new ResizePaneRequest { Width = "30" }, ct);
+    new ResizePaneRequest { Width = TmuxSize.Cells(30) }, ct);
 
 await narrow.SendTextAsync("echo $((6*7))", cancellationToken: ct);
 await narrow.WaitForTextAsync("42", TimeSpan.FromSeconds(10), ct);

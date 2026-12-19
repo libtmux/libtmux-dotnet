@@ -21,6 +21,9 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- Updated layout write tools to pass `TmuxSize` values to `SplitPaneRequest` and
+  `ResizePaneRequest`. (#277)
+
 ### Removed
 
 ## [0.1.4] — 2026-12-18

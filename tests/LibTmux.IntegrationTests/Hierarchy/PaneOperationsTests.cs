@@ -309,7 +309,7 @@ public sealed class PaneOperationsTests
         // percentage flag itself is broken from 3.4 through 3.6.
         Window other = await session.CreateWindowAsync(new NewWindowRequest { Name = "target" }, token);
         await explicitTarget.MoveAsync(
-            new MovePaneRequest(other.Id.ToString()) { Size = "30%" },
+            new MovePaneRequest(other.Id.ToString()) { Size = TmuxSize.Percent(30) },
             token);
         Assert.Equal(2, (await other.GetPanesAsync(token)).Count);
 
@@ -366,7 +366,7 @@ public sealed class PaneOperationsTests
         await Assert.ThrowsAsync<ArgumentException>(
             () => pane.ResizeAsync(new ResizePaneRequest(), token));
         await Assert.ThrowsAsync<ArgumentException>(
-            () => pane.ResizeAsync(new ResizePaneRequest { Width = "20", Zoom = true }, token));
+            () => pane.ResizeAsync(new ResizePaneRequest { Width = TmuxSize.Cells(20), Zoom = true }, token));
 
         Pane resized = await pane.SetWidthAsync(30, token);
         Assert.True(resized.Width > 0);

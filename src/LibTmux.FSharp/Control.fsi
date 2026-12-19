@@ -55,6 +55,9 @@ module Control =
     /// <remarks>A client has one event stream; reading it while another reader is reading raises <c>InvalidOperationException</c>.</remarks>
     val events: session: IControlModeSession -> IAsyncEnumerable<TmuxEvent>
 
+    /// <summary>Parses a recognized control-mode notification into its typed record, or <c>None</c>.</summary>
+    val tryParseNotification: notification: TmuxNotificationEvent -> TmuxNotification option
+
     /// <summary>Streams one pane's output from a borrowed control client.</summary>
     /// <remarks>
     /// <para>

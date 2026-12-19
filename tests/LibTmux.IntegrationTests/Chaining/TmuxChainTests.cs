@@ -480,7 +480,7 @@ public sealed class TmuxChainTests
         Pane first = (await server.GetPanesAsync(token))[0];
         int before = first.Height;
 
-        await new ResizePaneRequest { Height = "5" }.ExecuteAsync(first, token);
+        await new ResizePaneRequest { Height = TmuxSize.Cells(5) }.ExecuteAsync(first, token);
 
         Pane after = await first.RefreshAsync(token);
         Assert.NotEqual(before, after.Height);
@@ -718,8 +718,8 @@ public sealed class TmuxChainTests
         TmuxCommand command = new DisplayPopupRequest
         {
             Command = "true",
-            Width = "40",
-            Height = "10",
+            Width = TmuxSize.Cells(40),
+            Height = TmuxSize.Cells(10),
             Title = "chained-popup",
         }.ToCommand(pane);
 

@@ -21,6 +21,8 @@ public enum PopupCloseMode
 public sealed record DisplayPopupRequest : ITmuxRequest<Pane>
 {
     private readonly PopupCloseMode? _closeMode;
+    private readonly TmuxSize? _width;
+    private readonly TmuxSize? _height;
     private readonly IReadOnlyDictionary<string, string>? _environment;
 
     /// <summary>Gets the command the popup runs.</summary>
@@ -48,11 +50,31 @@ public sealed record DisplayPopupRequest : ITmuxRequest<Pane>
     /// <summary>Gets the client to show the popup on.</summary>
     public string? TargetClient { get; init; }
 
-    /// <summary>Gets the popup width.</summary>
-    public string? Width { get; init; }
+    /// <summary>Gets the popup width in cells or as a percentage.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Width
+    {
+        get => _width;
+        init
+        {
+            TmuxSize.Validate(value, nameof(Width));
 
-    /// <summary>Gets the popup height.</summary>
-    public string? Height { get; init; }
+            _width = value;
+        }
+    }
+
+    /// <summary>Gets the popup height in cells or as a percentage.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Height
+    {
+        get => _height;
+        init
+        {
+            TmuxSize.Validate(value, nameof(Height));
+
+            _height = value;
+        }
+    }
 
     /// <summary>Gets the column to place the popup at.</summary>
     public string? X { get; init; }

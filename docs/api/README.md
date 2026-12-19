@@ -120,6 +120,8 @@ modes differ.
 | `LibTmux.TmuxChain` | Commands tmux runs together, in one process. |
 | `LibTmux.TmuxChaining` | Runs a request on its own, as a chain of one command. |
 | `LibTmux.TmuxCleanupException` | Reports a failure to clean up a canceled tmux client. |
+| `LibTmux.TmuxClientDetachedNotification` | A client detached (%client-detached). |
+| `LibTmux.TmuxClientSessionChangedNotification` | Another client switched sessions (%client-session-changed). |
 | `LibTmux.TmuxColorMode` | Defines the tmux client color mode. |
 | `LibTmux.TmuxCommand` | One tmux command and the arguments it carries. |
 | `LibTmux.TmuxCommandException` | Reports a command-policy failure. |
@@ -138,8 +140,10 @@ modes differ.
 | `LibTmux.TmuxInterceptor` | Wraps one tmux invocation: observe it, retry it, refuse it, or answer it. |
 | `LibTmux.TmuxInvocation` | One tmux invocation, as a sees it. |
 | `LibTmux.TmuxKeys` | The key bindings of one server. |
+| `LibTmux.TmuxLayoutChangedNotification` | A window's layout changed (%layout-change). |
 | `LibTmux.TmuxMenuItem` | One line of a tmux menu. |
-| `LibTmux.TmuxNotificationEvent` | A notification this library does not parse further. |
+| `LibTmux.TmuxNotification` | A parsed control-mode notification emitted by tmux. |
+| `LibTmux.TmuxNotificationEvent` | A notification emitted by tmux outside pane output, pause, continue, and exit. |
 | `LibTmux.TmuxObjectNotFoundException` | Reports a missing tmux object. |
 | `LibTmux.TmuxOperationCanceledException` | Reports cancellation after a tmux client started. |
 | `LibTmux.TmuxOption` | One option, with its array index when tmux gave it one. |
@@ -153,9 +157,18 @@ modes differ.
 | `LibTmux.TmuxPaneContinuedEvent` | tmux resumed sending a pane's output to this client. |
 | `LibTmux.TmuxPaneException` | Thrown when a pane operation is refused before tmux sees it. |
 | `LibTmux.TmuxPaneGoneEvent` | The pane a stream was watching left its window's arrangement. |
+| `LibTmux.TmuxPaneModeChangedNotification` | A pane entered or left a mode (%pane-mode-changed). |
 | `LibTmux.TmuxPanePausedEvent` | tmux stopped sending a pane's output to this client. |
+| `LibTmux.TmuxPasteBufferChangedNotification` | A paste buffer changed (%paste-buffer-changed). |
+| `LibTmux.TmuxPasteBufferDeletedNotification` | A paste buffer was deleted (%paste-buffer-deleted). |
 | `LibTmux.TmuxProtocolException` | Reports an answer from tmux this library could not read. |
+| `LibTmux.TmuxSessionChangedNotification` | The control client switched sessions (%session-changed). |
 | `LibTmux.TmuxSessionExistsException` | Thrown when a session name is already taken. |
+| `LibTmux.TmuxSessionRenamedNotification` | A session was renamed (%session-renamed). |
+| `LibTmux.TmuxSessionWindowChangedNotification` | A session's active window changed (%session-window-changed). |
+| `LibTmux.TmuxSessionsChangedNotification` | The set of sessions changed (%sessions-changed). |
+| `LibTmux.TmuxSize` | Represents a positive tmux extent in cells or as a percentage (1 to 100). |
+| `LibTmux.TmuxSubscriptionChangedNotification` | A control-mode format subscription changed (%subscription-changed). |
 | `LibTmux.TmuxTransportException` | Reports a process-transport failure. |
 | `LibTmux.TmuxTransportMode` | Defines how one-shot commands reach a tmux server. |
 | `LibTmux.TmuxUnsupportedOnReleaseException` | Reports a command or feature that is unsafe or unavailable on the running tmux release. |
@@ -165,7 +178,11 @@ modes differ.
 | `LibTmux.TmuxWaitChannel` | An open wait on a tmux wait-for channel. |
 | `LibTmux.TmuxWaitMode` | What to do with a wait-for channel. |
 | `LibTmux.TmuxWaitTimeoutException` | Reports an expired bounded wait. |
+| `LibTmux.TmuxWindowAddedNotification` | A window was added (%window-add or %unlinked-window-add). |
+| `LibTmux.TmuxWindowClosedNotification` | A window was closed (%window-close or %unlinked-window-close). |
 | `LibTmux.TmuxWindowException` | Thrown when a window operation is refused before tmux sees it. |
+| `LibTmux.TmuxWindowPaneChangedNotification` | A window's active pane changed (%window-pane-changed). |
+| `LibTmux.TmuxWindowRenamedNotification` | A window was renamed (%window-renamed or %unlinked-window-renamed). |
 | `LibTmux.UnbindKeyRequest` | Describes one unbind-key invocation. |
 | `LibTmux.UnsafeTmuxFilter` | A tmux filter expression passed through without translation. |
 | `LibTmux.UnsetOptionRequest` | Describes one set-option -u invocation. |
@@ -501,6 +518,8 @@ modes differ.
 | `LibTmux.TmuxChaining.ToRunCommand(LibTmux.HookRequest,LibTmux.TmuxHooks)` | Returns running a hook as one tmux command. |
 | `LibTmux.TmuxChaining.ToUnsetCommand(LibTmux.HookRequest,LibTmux.TmuxHooks)` | Returns removing a hook as one tmux command. |
 | `LibTmux.TmuxCleanupException.#ctor(System.String,System.OperationCanceledException,System.Int32,System.Exception)` | Initializes a cleanup exception. |
+| `LibTmux.TmuxClientDetachedNotification.#ctor(System.String)` | A client detached (%client-detached). |
+| `LibTmux.TmuxClientSessionChangedNotification.#ctor(System.String,LibTmux.SessionId,System.String)` | Another client switched sessions (%client-session-changed). |
 | `LibTmux.TmuxCommand.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String})` | Initializes a tmux command. |
 | `LibTmux.TmuxCommand.Create(System.String,System.String[])` | Creates a command from its name and arguments. |
 | `LibTmux.TmuxCommand.Deconstruct(System.String@,System.Collections.Generic.IReadOnlyList{System.String}@)` | Deconstructs the command into its name and arguments. |
@@ -536,8 +555,10 @@ modes differ.
 | `LibTmux.TmuxKeys.BindAsync(LibTmux.BindKeyRequest,System.Threading.CancellationToken)` | Binds a key to a tmux command. |
 | `LibTmux.TmuxKeys.GetAllAsync(System.String,System.String,System.Threading.CancellationToken)` | Reads the bindings as tmux rendered them. |
 | `LibTmux.TmuxKeys.UnbindAsync(LibTmux.UnbindKeyRequest,System.Threading.CancellationToken)` | Removes a binding, or every binding in a table. |
+| `LibTmux.TmuxLayoutChangedNotification.#ctor(LibTmux.WindowId,System.String,System.String,System.String)` | A window's layout changed (%layout-change). |
 | `LibTmux.TmuxMenuItem.#ctor(System.String,System.String,System.String)` | Initializes one menu item. |
-| `LibTmux.TmuxNotificationEvent.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String})` | A notification this library does not parse further. |
+| `LibTmux.TmuxNotificationEvent.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String})` | A notification emitted by tmux outside pane output, pause, continue, and exit. |
+| `LibTmux.TmuxNotificationEvent.TryParse(LibTmux.TmuxNotification@)` | Attempts to parse this notification into a typed record. |
 | `LibTmux.TmuxObjectNotFoundException.#ctor(System.String,System.String,System.Exception)` | Initializes a missing-object exception. |
 | `LibTmux.TmuxOperationCanceledException.#ctor(System.String,System.Threading.CancellationToken,System.Boolean,System.Int32,System.Exception)` | Initializes a tmux cancellation exception. |
 | `LibTmux.TmuxOption.#ctor(System.String,LibTmux.TmuxOptionValue,System.Nullable{System.Int32},System.Boolean)` | Initializes an option. |
@@ -560,10 +581,25 @@ modes differ.
 | `LibTmux.TmuxPaneContinuedEvent.#ctor(LibTmux.PaneId)` | tmux resumed sending a pane's output to this client. |
 | `LibTmux.TmuxPaneException.#ctor(System.String,LibTmux.PaneId,System.Exception)` | Initializes the exception for one pane. |
 | `LibTmux.TmuxPaneGoneEvent.#ctor(LibTmux.PaneId)` | The pane a stream was watching left its window's arrangement. |
+| `LibTmux.TmuxPaneModeChangedNotification.#ctor(LibTmux.PaneId)` | A pane entered or left a mode (%pane-mode-changed). |
 | `LibTmux.TmuxPanePausedEvent.#ctor(LibTmux.PaneId)` | tmux stopped sending a pane's output to this client. |
+| `LibTmux.TmuxPasteBufferChangedNotification.#ctor(System.String)` | A paste buffer changed (%paste-buffer-changed). |
+| `LibTmux.TmuxPasteBufferDeletedNotification.#ctor(System.String)` | A paste buffer was deleted (%paste-buffer-deleted). |
 | `LibTmux.TmuxProtocolException.#ctor(System.String,LibTmux.TmuxDispatchState,System.Exception)` | Initializes the exception for an unreadable answer. |
 | `LibTmux.TmuxProtocolException.#ctor(System.String,System.String,LibTmux.TmuxDispatchState,System.Exception)` | Initializes the exception naming what tmux sent. |
+| `LibTmux.TmuxSessionChangedNotification.#ctor(LibTmux.SessionId,System.String)` | The control client switched sessions (%session-changed). |
 | `LibTmux.TmuxSessionExistsException.#ctor(System.String,System.String,System.Exception)` | Initializes the exception for one taken session name. |
+| `LibTmux.TmuxSessionRenamedNotification.#ctor(LibTmux.SessionId,System.String)` | A session was renamed (%session-renamed). |
+| `LibTmux.TmuxSessionWindowChangedNotification.#ctor(LibTmux.SessionId,LibTmux.WindowId)` | A session's active window changed (%session-window-changed). |
+| `LibTmux.TmuxSessionsChangedNotification.#ctor` | The set of sessions changed (%sessions-changed). |
+| `LibTmux.TmuxSize.Cells(System.Int32)` | Creates a size measured in terminal cells. |
+| `LibTmux.TmuxSize.Parse(System.ReadOnlySpan{System.Char})` | Parses a positive cell count or percentage (1% to 100%) from a span. |
+| `LibTmux.TmuxSize.Parse(System.String)` | Parses a positive cell count or percentage (1% to 100%). |
+| `LibTmux.TmuxSize.Percent(System.Int32)` | Creates a size expressed as a percentage from 1 to 100. |
+| `LibTmux.TmuxSize.ToString` | Formats this size for display or tmux arguments. |
+| `LibTmux.TmuxSize.TryParse(System.ReadOnlySpan{System.Char},LibTmux.TmuxSize@)` | Tries to parse a positive cell count or percentage (1% to 100%) from a span. |
+| `LibTmux.TmuxSize.TryParse(System.String,LibTmux.TmuxSize@)` | Tries to parse a positive cell count or percentage (1% to 100%). |
+| `LibTmux.TmuxSubscriptionChangedNotification.#ctor(System.String,LibTmux.SessionId,System.Nullable{LibTmux.WindowId},System.Nullable{System.Int32},System.Nullable{LibTmux.PaneId},System.String)` | A control-mode format subscription changed (%subscription-changed). |
 | `LibTmux.TmuxTransportException.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String},LibTmux.TmuxDispatchState,System.Exception)` | Initializes a transport exception that knows whether tmux was started. |
 | `LibTmux.TmuxTransportException.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Exception)` | Initializes a transport exception whose dispatch state is unknown. |
 | `LibTmux.TmuxUnsupportedOnReleaseException.#ctor(System.String,LibTmux.TmuxVersion,System.String,System.String,System.String,System.Exception)` | Initializes a release refusal. |
@@ -595,8 +631,12 @@ modes differ.
 | `LibTmux.TmuxWaitChannel.DisposeAsync` | Withdraws the waiter from tmux. |
 | `LibTmux.TmuxWaitChannel.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)` | Waits for the signal, giving this attempt a budget. |
 | `LibTmux.TmuxWaitTimeoutException.#ctor(System.String,System.TimeSpan,System.Exception)` | Initializes a wait-timeout exception. |
+| `LibTmux.TmuxWindowAddedNotification.#ctor(LibTmux.WindowId,System.Boolean)` | A window was added (%window-add or %unlinked-window-add). |
+| `LibTmux.TmuxWindowClosedNotification.#ctor(LibTmux.WindowId,System.Boolean)` | A window was closed (%window-close or %unlinked-window-close). |
 | `LibTmux.TmuxWindowException.#ctor(System.String,LibTmux.WindowId,LibTmux.TmuxDispatchState,System.Exception)` | Initializes the exception for one window, stating whether tmux ran. |
 | `LibTmux.TmuxWindowException.#ctor(System.String,LibTmux.WindowId,System.Exception)` | Initializes the exception for one window. |
+| `LibTmux.TmuxWindowPaneChangedNotification.#ctor(LibTmux.WindowId,LibTmux.PaneId)` | A window's active pane changed (%window-pane-changed). |
+| `LibTmux.TmuxWindowRenamedNotification.#ctor(LibTmux.WindowId,System.String,System.Boolean)` | A window was renamed (%window-renamed or %unlinked-window-renamed). |
 | `LibTmux.UnbindKeyRequest.ToCommand` | Returns a key-unbinding request as one tmux command. |
 | `LibTmux.UnsafeTmuxFilter.#ctor(System.String)` | A tmux filter expression passed through without translation. |
 | `LibTmux.UnsetOptionRequest.#ctor(System.String)` | Initializes a request to unset one option. |
@@ -768,14 +808,14 @@ modes differ.
 | `LibTmux.DisplayPopupRequest.CloseOnAnyKey` | Gets whether any key closes the popup. |
 | `LibTmux.DisplayPopupRequest.Command` | Gets the command the popup runs. |
 | `LibTmux.DisplayPopupRequest.Environment` | Gets the environment entries set on the command. |
-| `LibTmux.DisplayPopupRequest.Height` | Gets the popup height. |
+| `LibTmux.DisplayPopupRequest.Height` | Gets the popup height in cells or as a percentage. |
 | `LibTmux.DisplayPopupRequest.NoBorder` | Gets whether the popup has no border. |
 | `LibTmux.DisplayPopupRequest.NoKeys` | Gets whether the popup ignores keys. |
 | `LibTmux.DisplayPopupRequest.StartDirectory` | Gets the working directory for the command. |
 | `LibTmux.DisplayPopupRequest.Style` | Gets the popup style. |
 | `LibTmux.DisplayPopupRequest.TargetClient` | Gets the client to show the popup on. |
 | `LibTmux.DisplayPopupRequest.Title` | Gets the popup title. |
-| `LibTmux.DisplayPopupRequest.Width` | Gets the popup width. |
+| `LibTmux.DisplayPopupRequest.Width` | Gets the popup width in cells or as a percentage. |
 | `LibTmux.DisplayPopupRequest.X` | Gets the column to place the popup at. |
 | `LibTmux.DisplayPopupRequest.Y` | Gets the row to place the popup at. |
 | `LibTmux.FindWindowRequest.IgnoreCase` | Gets whether the search ignores case. |
@@ -1158,8 +1198,7 @@ modes differ.
 | `LibTmux.SplitPaneRequest.InactiveBorderStyle` | Gets the border style while it is not. |
 | `LibTmux.SplitPaneRequest.KeepOpen` | Gets whether the pane stays after its command exits. |
 | `LibTmux.SplitPaneRequest.Message` | Gets the message shown in the pane. |
-| `LibTmux.SplitPaneRequest.Percentage` | Gets the size as a percentage of the window. |
-| `LibTmux.SplitPaneRequest.Size` | Gets the explicit size in cells. |
+| `LibTmux.SplitPaneRequest.Size` | Gets the explicit size in cells or as a percentage. |
 | `LibTmux.SplitPaneRequest.StartDirectory` | Gets the working directory for the new pane. |
 | `LibTmux.SplitPaneRequest.Style` | Gets the pane style. |
 | `LibTmux.SplitPaneRequest.Target` | Gets the pane to split, or null for the active one. |
@@ -1177,6 +1216,10 @@ modes differ.
 | `LibTmux.TmuxCleanupException.CleanupFailure` | Gets the cleanup failure. |
 | `LibTmux.TmuxCleanupException.ClientProcessId` | Gets the disposable client process identifier. |
 | `LibTmux.TmuxCleanupException.OriginalCancellation` | Gets the original cancellation. |
+| `LibTmux.TmuxClientDetachedNotification.ClientName` | The detached client name. |
+| `LibTmux.TmuxClientSessionChangedNotification.ClientName` | The client name. |
+| `LibTmux.TmuxClientSessionChangedNotification.SessionId` | The session the client switched to. |
+| `LibTmux.TmuxClientSessionChangedNotification.SessionName` | The session name. |
 | `LibTmux.TmuxCommand.Arguments` | Gets the arguments, separated as tmux will receive them. |
 | `LibTmux.TmuxCommand.Name` | Gets the tmux command name. |
 | `LibTmux.TmuxCommand.RequiredGeneration` | Gets the server generation this command's target belongs to. |
@@ -1201,10 +1244,14 @@ modes differ.
 | `LibTmux.TmuxHookEntry.Index` | Gets where the command sits in the hook's order. |
 | `LibTmux.TmuxHooks.Scope` | Gets the scope these hooks are read and written in by default. |
 | `LibTmux.TmuxInvocation.Arguments` | Gets the arguments tmux receives. |
+| `LibTmux.TmuxLayoutChangedNotification.Flags` | The raw window flags, or empty when omitted. |
+| `LibTmux.TmuxLayoutChangedNotification.Layout` | The full window layout. |
+| `LibTmux.TmuxLayoutChangedNotification.VisibleLayout` | The visible window layout. |
+| `LibTmux.TmuxLayoutChangedNotification.WindowId` | The window. |
 | `LibTmux.TmuxMenuItem.Command` | Gets the tmux command it runs. |
 | `LibTmux.TmuxMenuItem.Key` | Gets the key that chooses it. |
 | `LibTmux.TmuxMenuItem.Name` | Gets the text shown for the item. |
-| `LibTmux.TmuxNotificationEvent.Arguments` | The words tmux printed after the name, unparsed. |
+| `LibTmux.TmuxNotificationEvent.Arguments` | The words tmux printed after the name. |
 | `LibTmux.TmuxNotificationEvent.Name` | The notification name without its leading percent, such as window-add. |
 | `LibTmux.TmuxObjectNotFoundException.Target` | Gets the missing tmux target. |
 | `LibTmux.TmuxOperationCanceledException.ClientProcessId` | Gets the disposable client process identifier. |
@@ -1231,9 +1278,26 @@ modes differ.
 | `LibTmux.TmuxPaneContinuedEvent.PaneId` | The resumed pane. |
 | `LibTmux.TmuxPaneException.PaneId` | Gets the pane the request named. |
 | `LibTmux.TmuxPaneGoneEvent.PaneId` | The pane that is gone. |
+| `LibTmux.TmuxPaneModeChangedNotification.PaneId` | The affected pane. |
 | `LibTmux.TmuxPanePausedEvent.PaneId` | The paused pane. |
+| `LibTmux.TmuxPasteBufferChangedNotification.Name` | The buffer name. |
+| `LibTmux.TmuxPasteBufferDeletedNotification.Name` | The buffer name. |
 | `LibTmux.TmuxProtocolException.Payload` | Gets what tmux sent that could not be read. |
+| `LibTmux.TmuxSessionChangedNotification.Name` | The session name. |
+| `LibTmux.TmuxSessionChangedNotification.SessionId` | The newly attached session. |
 | `LibTmux.TmuxSessionExistsException.SessionName` | Gets the session name that is already in use. |
+| `LibTmux.TmuxSessionRenamedNotification.Name` | The new session name. |
+| `LibTmux.TmuxSessionRenamedNotification.SessionId` | The renamed session. |
+| `LibTmux.TmuxSessionWindowChangedNotification.SessionId` | The session. |
+| `LibTmux.TmuxSessionWindowChangedNotification.WindowId` | The new active window. |
+| `LibTmux.TmuxSize.IsPercent` | Gets whether is a percentage rather than a cell count. |
+| `LibTmux.TmuxSize.Value` | Gets the positive numeric value, or zero for . |
+| `LibTmux.TmuxSubscriptionChangedNotification.Name` | The subscription name. |
+| `LibTmux.TmuxSubscriptionChangedNotification.PaneId` | The pane identifier, or null when tmux printed -. |
+| `LibTmux.TmuxSubscriptionChangedNotification.SessionId` | The session reported for the change. |
+| `LibTmux.TmuxSubscriptionChangedNotification.Value` | The expanded format value after :. |
+| `LibTmux.TmuxSubscriptionChangedNotification.WindowId` | The window identifier, or null when tmux printed -. |
+| `LibTmux.TmuxSubscriptionChangedNotification.WindowIndex` | The window index, or null when tmux printed -. |
 | `LibTmux.TmuxTransportException.Arguments` | Gets the logical tmux arguments. |
 | `LibTmux.TmuxUnsupportedOnReleaseException.ActualVersion` | Gets the running tmux release. |
 | `LibTmux.TmuxUnsupportedOnReleaseException.CapabilityId` | Gets the capability or workaround id in capabilities.json, or null when none covers the refusal. |
@@ -1248,7 +1312,16 @@ modes differ.
 | `LibTmux.TmuxWaitChannel.Channel` | Gets the channel being waited on. |
 | `LibTmux.TmuxWaitChannel.Signalled` | Gets whether the wait completed before withdrawal began. |
 | `LibTmux.TmuxWaitTimeoutException.Timeout` | Gets the expired timeout. |
+| `LibTmux.TmuxWindowAddedNotification.Linked` | for window-add; for unlinked-window-add. |
+| `LibTmux.TmuxWindowAddedNotification.WindowId` | The added window. |
+| `LibTmux.TmuxWindowClosedNotification.Linked` | for window-close; for unlinked-window-close. |
+| `LibTmux.TmuxWindowClosedNotification.WindowId` | The closed window. |
 | `LibTmux.TmuxWindowException.WindowId` | Gets the window the request named. |
+| `LibTmux.TmuxWindowPaneChangedNotification.PaneId` | The new active pane. |
+| `LibTmux.TmuxWindowPaneChangedNotification.WindowId` | The window. |
+| `LibTmux.TmuxWindowRenamedNotification.Linked` | for window-renamed; for unlinked-window-renamed. |
+| `LibTmux.TmuxWindowRenamedNotification.Name` | The new window name. |
+| `LibTmux.TmuxWindowRenamedNotification.WindowId` | The renamed window. |
 | `LibTmux.UnbindKeyRequest.All` | Gets whether every binding in the table goes. |
 | `LibTmux.UnbindKeyRequest.Key` | Gets the key to unbind, or null when removing them all. |
 | `LibTmux.UnbindKeyRequest.KeyTable` | Gets the key table, or null for the prefix table. |

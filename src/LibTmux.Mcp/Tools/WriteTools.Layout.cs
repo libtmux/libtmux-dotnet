@@ -125,7 +125,7 @@ internal sealed partial class WriteTools
                 {
                     Direction = direction,
                     StartDirectory = startDirectory,
-                    Percentage = percentage,
+                    Size = percentage is int share ? TmuxSize.Percent(share) : null,
                 },
                 cancellationToken)
             .ConfigureAwait(false);
@@ -213,8 +213,8 @@ internal sealed partial class WriteTools
         Pane resized = await pane.ResizeAsync(
                 new ResizePaneRequest
                 {
-                    Width = width?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    Height = height?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Width = width is int w ? TmuxSize.Cells(w) : null,
+                    Height = height is int h ? TmuxSize.Cells(h) : null,
                     Zoom = zoom,
                 },
                 cancellationToken)

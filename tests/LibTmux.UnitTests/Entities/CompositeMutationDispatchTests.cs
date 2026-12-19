@@ -74,6 +74,65 @@ public sealed class CompositeMutationDispatchTests
     }
 
     [Fact]
+    public void TmuxSize_validates_formats_parses_and_rejects_default_on_requests()
+    {
+        Assert.Equal("30", TmuxSize.Cells(30).ToString());
+        Assert.Equal("25%", TmuxSize.Percent(25).ToString());
+        Assert.Equal(string.Empty, default(TmuxSize).ToString());
+        Assert.True(TmuxSize.Percent(100).IsPercent);
+        Assert.False(TmuxSize.Cells(1).IsPercent);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => TmuxSize.Cells(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TmuxSize.Cells(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TmuxSize.Percent(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TmuxSize.Percent(101));
+
+        Assert.Equal(TmuxSize.Percent(1), TmuxSize.Parse("1%"));
+        Assert.Equal(TmuxSize.Percent(100), TmuxSize.Parse("100%"));
+        Assert.Equal(TmuxSize.Cells(42), TmuxSize.Parse("42"));
+        Assert.Equal(TmuxSize.Percent(35), TmuxSize.Parse("35%".AsSpan()));
+        Assert.Equal(TmuxSize.Cells(15), ParseGeneric<TmuxSize>("15"));
+        Assert.Equal(TmuxSize.Percent(60), ParseSpanGeneric<TmuxSize>("60%".AsSpan()));
+        Assert.False(TmuxSize.TryParse(null, out TmuxSize failed));
+        Assert.Equal(default, failed);
+        Assert.False(TmuxSize.TryParse(string.Empty, out _));
+        Assert.False(TmuxSize.TryParse("0", out _));
+        Assert.False(TmuxSize.TryParse("0%", out _));
+        Assert.False(TmuxSize.TryParse("101%", out _));
+        Assert.False(TmuxSize.TryParse(" 20", out _));
+        Assert.False(TmuxSize.TryParse("20 ", out _));
+        Assert.False(TmuxSize.TryParse("20 %", out _));
+        Assert.False(TmuxSize.TryParse("+5", out _));
+        Assert.False(TmuxSize.TryParse("+5%", out _));
+        Assert.False(TmuxSize.TryParse("-5", out _));
+        Assert.False(TmuxSize.TryParse("٢٠", out _));
+        Assert.False(TmuxSize.TryParse("999999999999", out _));
+        Assert.False(TmuxSize.TryParse("%", out _));
+        Assert.False(TmuxSize.TryParse("12px", out _));
+        FormatException error = Assert.Throws<FormatException>(() => TmuxSize.Parse("101%"));
+        Assert.Contains("101%", error.Message, StringComparison.Ordinal);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ResizePaneRequest { Width = default(TmuxSize) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ResizePaneRequest { Height = default(TmuxSize) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SplitPaneRequest { Size = default(TmuxSize) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MovePaneRequest("@1") { Size = default(TmuxSize) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DisplayPopupRequest { Width = default(TmuxSize) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DisplayPopupRequest { Height = default(TmuxSize) });
+
+        Pane pane = CreatePane((_, _) => throw new InvalidOperationException("Building reached tmux."));
+        Assert.Contains("30%", new SplitPaneRequest { Size = TmuxSize.Percent(30) }.ToCommand(pane).ToArguments());
+        Assert.Contains("40", new ResizePaneRequest { Width = TmuxSize.Cells(40) }.ToCommand(pane).ToArguments());
+        Assert.Contains("25%", new MovePaneRequest("@2") { Size = TmuxSize.Percent(25) }.ToCommand(pane).ToArguments());
+        Assert.Contains("50%", new DisplayPopupRequest { Width = TmuxSize.Percent(50) }.ToCommand(pane).ToArguments());
+    }
+
+    private static T ParseGeneric<T>(string text)
+        where T : IParsable<T> => T.Parse(text, null);
+
+    private static T ParseSpanGeneric<T>(ReadOnlySpan<char> text)
+        where T : ISpanParsable<T> => T.Parse(text, null);
+
+    [Fact]
     public async Task Trim_rejects_combined_modes_before_dispatch()
     {
         int dispatches = 0;
@@ -84,8 +143,8 @@ public sealed class CompositeMutationDispatchTests
         });
         ResizePaneRequest[] requests =
         [
-            new() { TrimBelow = true, Width = "20" },
-            new() { TrimBelow = true, Height = "10" },
+            new() { TrimBelow = true, Width = TmuxSize.Cells(20) },
+            new() { TrimBelow = true, Height = TmuxSize.Cells(10) },
             new() { TrimBelow = true, Zoom = true },
             new() { TrimBelow = true, Mouse = true },
             new() { TrimBelow = true, Direction = ResizeDirection.Up, Adjustment = 2 },

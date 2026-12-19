@@ -17,6 +17,12 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `readonly record struct TmuxSize` (`Cells(int)`, `Percent(int)`,
+  `IParsable<TmuxSize>`, `ISpanParsable<TmuxSize>`). (#277)
+- `TmuxNotification` record hierarchy and
+  `TmuxNotificationEvent.TryParse(out TmuxNotification?)` covering the
+  notifications emitted by tmux `control-notify.c` and `control.c`, including
+  `subscription-changed`. (#277)
 - `Server.FindSessionAsync(string, CancellationToken)` and
   `Server.GetSessionAsync(string, CancellationToken)` for exact ordinal session
   lookup via `display-message -p -t =<name>:`. (#276)
@@ -31,6 +37,10 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- **Breaking:** `ResizePaneRequest.Width`, `ResizePaneRequest.Height`,
+  `SplitPaneRequest.Size`, `MovePaneRequest.Size`, `DisplayPopupRequest.Width`,
+  and `DisplayPopupRequest.Height` now use `TmuxSize?` instead of `string?`.
+  `default(TmuxSize)` is rejected by request initializers. (#277)
 - **Breaking:** `Window.Active` now uses strict snapshot validation (throwing
   `IncompleteSnapshotException` when missing and `TmuxProtocolException` on
   values other than `0` or `1`); removed duplicate `Window.IsActive`. (#276)
@@ -42,6 +52,8 @@ changes under each shipped in the release after.
 
 ### Removed
 
+- **Breaking:** Removed `SplitPaneRequest.Percentage`; use
+  `SplitPaneRequest.Size = TmuxSize.Percent(...)`. (#277)
 - Removed `InternalsVisibleTo` for `LibTmux.Testing`. (#276)
 
 ## [0.1.4] — 2026-12-18

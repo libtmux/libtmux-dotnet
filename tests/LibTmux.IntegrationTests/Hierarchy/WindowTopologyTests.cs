@@ -543,18 +543,13 @@ public sealed class WindowTopologyTests
                 token));
 
         Pane split = await first.SplitPaneAsync(
-            new SplitPaneRequest { Direction = PaneDirection.Right, Percentage = 40 },
+            new SplitPaneRequest { Direction = PaneDirection.Right, Size = TmuxSize.Percent(40) },
             token);
         Assert.Equal(2, (await first.GetPanesAsync(token)).Count);
         Assert.Contains(await first.GetPanesAsync(token), pane => pane.Id == split.Id);
 
-        // A size in cells and a percentage are two ways to say the same thing.
-        // An initializer cannot check one property against another, so the
-        // pairing is refused where the size is resolved - which every split
-        // goes through, so none reaches tmux having skipped it.
-        SplitPaneRequest ambiguous = new() { Size = "10", Percentage = 40 };
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => first.SplitPaneAsync(ambiguous, token));
+        // A default TmuxSize carries zero value and is refused before dispatch.
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SplitPaneRequest { Size = default(TmuxSize) });
 
         // Resizing is exact on every lane, unlike new-session's -x/-y.
         Window resized = await first.ResizeAsync(new ResizeWindowRequest { Width = 92, Height = 31 }, token);

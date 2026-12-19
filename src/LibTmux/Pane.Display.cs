@@ -34,8 +34,8 @@ public sealed partial class Pane
             }
         }
 
-        AddValue(arguments, "-w", request.Width);
-        AddValue(arguments, "-h", request.Height);
+        AddValue(arguments, "-w", request.Width?.ToTmuxArgument());
+        AddValue(arguments, "-h", request.Height?.ToTmuxArgument());
         AddValue(arguments, "-x", request.X);
         AddValue(arguments, "-y", request.Y);
         AddValue(arguments, "-d", StartDirectory.Resolve(request.StartDirectory));

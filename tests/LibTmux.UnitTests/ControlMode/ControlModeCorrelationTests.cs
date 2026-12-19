@@ -111,6 +111,89 @@ public sealed class ControlModeCorrelationTests
     }
 
     [Fact]
+    public void Notification_TryParse_decodes_all_tmux_notifications_and_rejects_malformed()
+    {
+        static TmuxNotification Parse(string name, params string[] args)
+        {
+            var raw = new TmuxNotificationEvent(name, args);
+            Assert.True(raw.TryParse(out TmuxNotification? parsed), $"Expected '{name}' to parse.");
+            return parsed;
+        }
+
+        Assert.Equal(new TmuxPaneModeChangedNotification(new PaneId(3)), Parse("pane-mode-changed", "%3"));
+        Assert.Equal(
+            new TmuxWindowPaneChangedNotification(new WindowId(1), new PaneId(2)),
+            Parse("window-pane-changed", "@1", "%2"));
+        Assert.Equal(new TmuxWindowAddedNotification(new WindowId(4), true), Parse("window-add", "@4"));
+        Assert.Equal(new TmuxWindowAddedNotification(new WindowId(4), false), Parse("unlinked-window-add", "@4"));
+        Assert.Equal(new TmuxWindowClosedNotification(new WindowId(5), true), Parse("window-close", "@5"));
+        Assert.Equal(new TmuxWindowClosedNotification(new WindowId(5), false), Parse("unlinked-window-close", "@5"));
+        Assert.Equal(
+            new TmuxWindowRenamedNotification(new WindowId(6), "my editor", true),
+            Parse("window-renamed", "@6", "my", "editor"));
+        Assert.Equal(
+            new TmuxWindowRenamedNotification(new WindowId(6), "off screen", false),
+            Parse("unlinked-window-renamed", "@6", "off", "screen"));
+        Assert.Equal(
+            new TmuxLayoutChangedNotification(new WindowId(7), "lay1", "vis1", "*"),
+            Parse("layout-change", "@7", "lay1", "vis1", "*"));
+        Assert.Equal(
+            new TmuxLayoutChangedNotification(new WindowId(7), "lay1", "vis1", string.Empty),
+            Parse("layout-change", "@7", "lay1", "vis1"));
+        Assert.Equal(
+            new TmuxLayoutChangedNotification(new WindowId(7), "lay1", "vis1", string.Empty),
+            Parse("layout-change", "@7", "lay1", "vis1", string.Empty));
+        Assert.Equal(
+            new TmuxWindowRenamedNotification(new WindowId(6), "a  b", true),
+            Parse("window-renamed", "@6", "a", string.Empty, "b"));
+        Assert.Equal(
+            new TmuxSessionChangedNotification(new SessionId(8), "dev box"),
+            Parse("session-changed", "$8", "dev", "box"));
+        Assert.Equal(
+            new TmuxClientSessionChangedNotification("/dev/pts/1", new SessionId(8), "dev box"),
+            Parse("client-session-changed", "/dev/pts/1", "$8", "dev", "box"));
+        Assert.Equal(new TmuxClientDetachedNotification("/dev/pts/2"), Parse("client-detached", "/dev/pts/2"));
+        Assert.Equal(
+            new TmuxSessionRenamedNotification(new SessionId(9), "new name"),
+            Parse("session-renamed", "$9", "new", "name"));
+        Assert.Equal(new TmuxSessionsChangedNotification(), Parse("sessions-changed"));
+        Assert.Equal(
+            new TmuxSessionWindowChangedNotification(new SessionId(9), new WindowId(2)),
+            Parse("session-window-changed", "$9", "@2"));
+        Assert.Equal(new TmuxPasteBufferChangedNotification("buf one"), Parse("paste-buffer-changed", "buf", "one"));
+        Assert.Equal(new TmuxPasteBufferDeletedNotification("buf one"), Parse("paste-buffer-deleted", "buf", "one"));
+        Assert.Equal(
+            new TmuxSubscriptionChangedNotification("sub", new SessionId(1), new WindowId(2), 3, new PaneId(4), "a b"),
+            Parse("subscription-changed", "sub", "$1", "@2", "3", "%4", ":", "a", "b"));
+        Assert.Equal(
+            new TmuxSubscriptionChangedNotification("sub", new SessionId(1), null, null, null, "val"),
+            Parse("subscription-changed", "sub", "$1", "-", "-", "-", ":", "val"));
+        Assert.Equal(
+            new TmuxSubscriptionChangedNotification("sub", new SessionId(1), null, null, null, string.Empty),
+            Parse("subscription-changed", "sub", "$1", "-", "-", "-", ":"));
+        Assert.Equal(
+            new TmuxSubscriptionChangedNotification("sub", new SessionId(1), null, null, null, string.Empty),
+            Parse("subscription-changed", "sub", "$1", "-", "-", "-", ":", string.Empty));
+
+        Assert.False(new TmuxNotificationEvent("unknown-event", []).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("sessions-changed", ["extra"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("window-add", ["not-a-window"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("window-add", ["%1"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("window-renamed", ["@1"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("window-renamed", ["@1", null!]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("layout-change", ["@1", "only-two"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("layout-change", ["@1", string.Empty, "vis"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("layout-change", ["@1", "lay", "vis", "*", "extra"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("subscription-changed", ["sub", "$1", "-", "-", "-", "!", "x"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("subscription-changed", ["sub", "$1", "-", "-1", "-", ":", "x"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("subscription-changed", ["sub", "$1", "-", "abc", "-", ":", "x"]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("client-detached", []).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("client-detached", [string.Empty]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent("paste-buffer-changed", [string.Empty]).TryParse(out _));
+        Assert.False(new TmuxNotificationEvent(string.Empty, []).TryParse(out _));
+    }
+
+    [Fact]
     public async Task A_failed_command_keeps_its_typed_diagnostics()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

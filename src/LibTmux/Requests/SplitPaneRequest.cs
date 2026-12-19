@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 
 namespace LibTmux;
 
@@ -12,7 +11,7 @@ namespace LibTmux;
 /// </remarks>
 public sealed record SplitPaneRequest : ITmuxRequest<Pane>
 {
-    private readonly int? _percentage;
+    private readonly TmuxSize? _size;
     private readonly IReadOnlyDictionary<string, string>? _environment;
 
     /// <summary>Gets the pane to split, or null for the active one.</summary>
@@ -48,25 +47,16 @@ public sealed record SplitPaneRequest : ITmuxRequest<Pane>
     /// <summary>Gets the command the new pane runs.</summary>
     public string? Command { get; init; }
 
-    /// <summary>Gets the explicit size in cells.</summary>
-    public string? Size { get; init; }
-
-    /// <summary>Gets the size as a percentage of the window.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is outside 1 to 100.</exception>
-    public int? Percentage
+    /// <summary>Gets the explicit size in cells or as a percentage.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Size
     {
-        get => _percentage;
+        get => _size;
         init
         {
-            if (value is int share && share is < 1 or > 100)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(Percentage),
-                    share,
-                    "A percentage runs from 1 to 100.");
-            }
+            TmuxSize.Validate(value, nameof(Size));
 
-            _percentage = value;
+            _size = value;
         }
     }
 
@@ -101,24 +91,13 @@ public sealed record SplitPaneRequest : ITmuxRequest<Pane>
     /// <summary>Gets whether the pane stays after its command exits.</summary>
     public bool KeepOpen { get; init; }
 
-    /// <summary>Resolves the one size tmux is given, refusing two answers.</summary>
+    /// <summary>Formats the requested size for tmux's <c>-l</c> flag.</summary>
     /// <returns>The <c>-l</c> argument, or null when no size was asked for.</returns>
-    /// <exception cref="ArgumentException">Both a size and a percentage are set.</exception>
     /// <remarks>
-    /// Initializers cannot check one property against another, so the pairing
-    /// is settled where the value is derived. Every caller that sends a split
-    /// needs this value, so none can reach tmux having skipped the check.
     /// tmux 3.4 misreads <c>-p</c>, so a percentage rides <c>-l</c> instead,
     /// which every supported version accepts.
     /// </remarks>
-    internal string? ResolveSize() =>
-        Size is not null && Percentage is not null
-            ? throw new ArgumentException(
-                "A split is sized in cells or as a percentage, not both.",
-                nameof(Percentage))
-            : Percentage is int share
-                ? string.Create(CultureInfo.InvariantCulture, $"{share}%")
-                : Size;
+    internal string? ResolveSize() => Size?.ToTmuxArgument();
 
     /// <summary>Returns a split request as one tmux command.</summary>
     /// <param name="pane">The pane being split.</param>
