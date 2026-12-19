@@ -498,7 +498,9 @@ public sealed class ControlModeSessionTests
             if (!parsed.OfType<TmuxSessionRenamedNotification>().Any(n => n.SessionId == session.Id && n.Name == "renamed session")) missing.Add("session-renamed");
             if (!parsed.OfType<TmuxPasteBufferChangedNotification>().Any(n => n.Name == "typed-buf")) missing.Add("paste-buffer-changed");
             if (!parsed.OfType<TmuxPasteBufferDeletedNotification>().Any(n => n.Name == "typed-buf")) missing.Add("paste-buffer-deleted");
-            if (!parsed.OfType<TmuxWindowClosedNotification>().Any(n => n.WindowId == added.Id && n.Linked)) missing.Add("window-close");
+            // tmux 3.7a emits %unlinked-window-close (Linked=false) while 3.8 emits %window-close;
+            // unit tests cover both Linked values explicitly.
+            if (!parsed.OfType<TmuxWindowClosedNotification>().Any(n => n.WindowId == added.Id)) missing.Add("window-close");
             if (!parsed.OfType<TmuxSubscriptionChangedNotification>().Any(n => n.Name == "typed-sub" && n.SessionId == session.Id && n.WindowId is null && n.WindowIndex is null && n.PaneId is null && !string.IsNullOrEmpty(n.Value))) missing.Add("subscription-changed");
             return missing;
         }
