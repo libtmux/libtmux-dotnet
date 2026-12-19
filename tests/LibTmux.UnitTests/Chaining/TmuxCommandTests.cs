@@ -113,6 +113,31 @@ public sealed class TmuxCommandTests
     }
 
     [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Span_overloads_copy_arguments_and_validate_tokens()
+    {
+        string[] backing = ["-p", "value"];
+        ReadOnlySpan<string> span = backing;
+
+        TmuxCommand command = TmuxCommand.Create("display-message", span);
+        backing[1] = "mutated";
+        Assert.Equal(["-p", "value"], command.Arguments);
+
+        Assert.Empty(TmuxCommand.Create("list-sessions", ReadOnlySpan<string>.Empty).Arguments);
+        Assert.Throws<ArgumentException>(() => TmuxCommand.Create("display-message", (ReadOnlySpan<string>)[null!]));
+        Assert.Throws<ArgumentException>(() => TmuxCommand.Create("display-message", (ReadOnlySpan<string>)["bad\0arg"]));
+
+        var dispatcher = new TmuxCommandDispatcher(
+            (_, _) => throw new InvalidOperationException("Not executed."));
+        TmuxChain chain = new TmuxChain(dispatcher, [])
+            .Then("display-message", span)
+            .Then("list-sessions", ReadOnlySpan<string>.Empty);
+        Assert.Equal(2, chain.Commands.Count);
+        Assert.Equal(["-p", "mutated"], chain.Commands[0].Arguments);
+        Assert.Empty(chain.Commands[1].Arguments);
+    }
+
+    [Fact]
     public void Equal_commands_compare_their_argument_values()
     {
         var left = new TmuxCommand("display-message", ["-p", "value"]);

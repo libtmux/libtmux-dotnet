@@ -26,7 +26,11 @@ internal sealed class ControlModeEventBuffer
     private long _bufferedBytes;
     private readonly Action<int>? _afterDequeue;
     private readonly Action<PaneId>? _outputDiscarded;
+#if NET9_0_OR_GREATER
+    private readonly Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private readonly LinkedList<(long Sequence, TmuxEvent Item, long Bytes)> _items = new();
     private readonly Dictionary<PaneId, PaneOutput> _outputs = [];
     private readonly LinkedList<(long First, long Last)> _notificationLosses = [];

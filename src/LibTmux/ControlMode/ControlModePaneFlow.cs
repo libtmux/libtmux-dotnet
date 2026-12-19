@@ -17,7 +17,11 @@ internal sealed class ControlModePaneFlow
     private readonly Func<TmuxCommand, Task> _send;
     private readonly int _capacity;
     private readonly int _resumeAt;
+#if NET9_0_OR_GREATER
+    private readonly Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private readonly HashSet<PaneId> _toPause = [];
     private readonly HashSet<PaneId> _paused = [];
     private TaskCompletionSource _wake = NewSignal();

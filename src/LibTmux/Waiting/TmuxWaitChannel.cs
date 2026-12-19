@@ -23,7 +23,11 @@ namespace LibTmux;
 [UnsupportedOSPlatform("windows")]
 public sealed class TmuxWaitChannel : IAsyncDisposable
 {
+#if NET9_0_OR_GREATER
+    private readonly Lock _disposeGate = new();
+#else
     private readonly object _disposeGate = new();
+#endif
     private readonly Server _server;
     private readonly CancellationTokenSource _waiterLifetime = new();
     private readonly Task _waiter;

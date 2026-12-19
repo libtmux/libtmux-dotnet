@@ -465,7 +465,11 @@ internal sealed partial class PaneActivityHub : IAsyncDisposable
     {
         private readonly SemaphoreSlim _gate = new(1, 1);
         private readonly Dictionary<PaneId, PaneSignal> _signals = [];
+#if NET9_0_OR_GREATER
+        private readonly Lock _signalGate = new();
+#else
         private readonly object _signalGate = new();
+#endif
         private WatchRun? _run;
         private bool _retired;
         private int _leases;

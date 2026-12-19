@@ -25,9 +25,21 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Added
 
+- `LibTmux.Analyzers` (`netstandard2.0`, non-packable project) compiles
+  `LIBTMUX001` (discarded immutable replacement handle) and `LIBTMUX002`
+  (double-Enter `SendTextAsync` followed by `SendEnterAsync`) for bundling in
+  `LibTmux.nupkg` under `analyzers/dotnet/cs/LibTmux.Analyzers.dll`.
+  `PackageInspection` verifies the bundled analyzer asset, and `ApiInventory`
+  skips non-packable `src/` projects. (#288)
+
 ### Fixed
 
 ### Changed
+
+- `Directory.Build.props` raises `LangVersion` from `12.0` to `14.0`;
+  `Directory.Packages.props` pins `Microsoft.CodeAnalysis.CSharp` to `4.8.0` for
+  `LibTmux.Analyzers`. `REVIEW.md` records `src/LibTmux.Analyzers` ownership.
+  (#288)
 
 ### Removed
 

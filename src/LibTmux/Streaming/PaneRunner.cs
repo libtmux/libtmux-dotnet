@@ -475,7 +475,11 @@ internal static partial class PaneRunner
         Action? completed,
         Action? unresolved)
     {
+#if NET9_0_OR_GREATER
+        private readonly Lock _gate = new();
+#else
         private readonly object _gate = new();
+#endif
         private readonly long? _daemonProcessStart = CaptureDaemonProcessStart(pane.Generation);
         private RunToken? _token;
         private string? _directory;

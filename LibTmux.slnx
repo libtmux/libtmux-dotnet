@@ -4,6 +4,7 @@
     <Project Path="src/LibTmux.FSharp/LibTmux.FSharp.fsproj" />
     <Project Path="src/LibTmux.Psmux/LibTmux.Psmux.csproj" />
     <Project Path="src/LibTmux.Query.Json/LibTmux.Query.Json.csproj" />
+    <Project Path="src/LibTmux.Analyzers/LibTmux.Analyzers.csproj" />
     <Project Path="src/LibTmux/LibTmux.csproj" />
     <Project Path="src/LibTmux.Testing/LibTmux.Testing.csproj" />
     <Project Path="src/LibTmux.Extensions.DependencyInjection/LibTmux.Extensions.DependencyInjection.csproj" />

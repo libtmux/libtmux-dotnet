@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace LibTmux.Internal;
 
 /// <summary>Validates tmux session names.</summary>
@@ -9,6 +11,8 @@ namespace LibTmux.Internal;
 /// </remarks>
 internal static class SessionName
 {
+    private static readonly SearchValues<char> TargetSeparators = SearchValues.Create(":.");
+
     /// <summary>Validates and returns one tmux session name.</summary>
     /// <param name="name">The candidate name.</param>
     /// <returns>The accepted name.</returns>
@@ -34,7 +38,7 @@ internal static class SessionName
         // tmux parses ':' and '.' as the session:window.pane separators, so a
         // name carrying either would address a different object every time it
         // was used as a target.
-        if (name.AsSpan().IndexOfAny(':', '.') >= 0)
+        if (name.AsSpan().ContainsAny(TargetSeparators))
         {
             throw new ArgumentException(
                 "A session name here cannot contain ':' or '.'. tmux accepts them, but "

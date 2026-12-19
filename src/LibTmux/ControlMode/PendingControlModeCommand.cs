@@ -5,7 +5,11 @@ internal sealed class PendingControlModeCommand(
     string sentinel,
     int? maxReplyStreamBytes = null)
 {
+#if NET9_0_OR_GREATER
+    private readonly Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private readonly TaskCompletionSource _enqueued =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _abandoned;

@@ -88,6 +88,13 @@ public sealed class TmuxChain
     public TmuxChain Then(string name, params string[] arguments) =>
         Then(TmuxCommand.Create(name, arguments));
 
+    /// <summary>Adds one command by name and returns the longer chain.</summary>
+    /// <param name="name">The tmux command name.</param>
+    /// <param name="arguments">Its arguments.</param>
+    /// <returns>A chain ending with the named command.</returns>
+    public TmuxChain Then(string name, params ReadOnlySpan<string> arguments) =>
+        Then(TmuxCommand.Create(name, arguments));
+
     /// <summary>Runs every command in one tmux invocation.</summary>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <returns>What that one invocation produced.</returns>

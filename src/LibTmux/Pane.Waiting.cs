@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
@@ -214,10 +215,12 @@ public sealed partial class Pane
     private static string? PlainText(SendKeysRequest keys) =>
         keys is { Literal: true, ExpandFormats: false, Repeat: null, CopyModeCommand: null } ? keys.Text : null;
 
+    private static readonly SearchValues<char> LineBreakChars = SearchValues.Create("\r\n");
+
     private static Regex Containing(string text, [CallerArgumentExpression(nameof(text))] string? name = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(text, name);
-        if (text.AsSpan().IndexOfAny('\r', '\n') >= 0)
+        if (text.AsSpan().ContainsAny(LineBreakChars))
         {
             throw new ArgumentException("Matching is line by line, so the text cannot contain a line break.", name);
         }

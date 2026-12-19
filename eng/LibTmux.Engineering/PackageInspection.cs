@@ -89,6 +89,12 @@ internal static class PackageInspection
             var assets = package.GetFiles().Where(path => path.EndsWith($"/{id}.dll", StringComparison.Ordinal)).Order();
             var expectedAssets = frameworks.Select(tfm => $"{(tool ? $"tools/{tfm}/any" : $"lib/{tfm}")}/{id}.dll").Order();
             Require(assets.SequenceEqual(expectedAssets), $"{id}: framework assembly assets differ from project.");
+            if (id == "LibTmux")
+            {
+                Require(
+                    package.GetFiles().Contains("analyzers/dotnet/cs/LibTmux.Analyzers.dll", StringComparer.Ordinal),
+                    "LibTmux: missing bundled Roslyn analyzer analyzers/dotnet/cs/LibTmux.Analyzers.dll.");
+            }
             foreach (var framework in frameworks)
             {
                 var prefix = tool ? $"tools/{framework}/any" : $"lib/{framework}";
