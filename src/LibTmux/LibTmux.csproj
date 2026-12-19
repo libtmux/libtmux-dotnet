@@ -40,15 +40,13 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <ProjectReference Include="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
                       ReferenceOutputAssembly="false"
-                      PrivateAssets="all"
-                      SkipGetTargetFrameworkProperties="true"
-                      SetTargetFramework="TargetFramework=netstandard2.0" />
+                      PrivateAssets="all" />
   </ItemGroup>
 
   <Target Name="_IncludeLibTmuxAnalyzer" BeforeTargets="_GetPackageFiles">
     <MSBuild Projects="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
              Targets="GetTargetPath"
-             Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0">
+             Properties="Configuration=$(Configuration)">
       <Output TaskParameter="TargetOutputs" ItemName="_LibTmuxAnalyzerDll" />
     </MSBuild>
     <ItemGroup>
