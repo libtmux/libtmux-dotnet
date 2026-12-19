@@ -114,6 +114,7 @@ open LibTmux
 /// </para>
 /// <para>
 /// <see cref="M:LibTmux.FSharp.Server.newSession" />,
+/// <see cref="M:LibTmux.FSharp.Server.newOwnedSession" />,
 /// <see cref="T:LibTmux.FSharp.Session" />,
 /// <see cref="T:LibTmux.FSharp.Window" />,
 /// <see cref="T:LibTmux.FSharp.Pane" />,
@@ -207,6 +208,20 @@ module Server =
     /// <exception cref="T:LibTmux.TmuxSessionExistsException">The name is already taken.</exception>
     val newSession:
         cancellationToken: CancellationToken -> spec: SessionSpec -> server: LibTmux.Server -> Task<LibTmux.Session>
+
+    /// <summary>Creates an owned session as described and kills it when the scope is disposed.</summary>
+    /// <remarks>
+    /// Validates the spec before starting the session. If creating later windows
+    /// or splits fails, the scope is disposed before rethrowing, and any cleanup
+    /// failure is attached under <c>Control.cleanupFailure</c>.
+    /// </remarks>
+    /// <exception cref="T:System.ArgumentException">
+    /// The session and its first window name different directories, the
+    /// first window sets an environment, or a split's size is out of range.
+    /// </exception>
+    /// <exception cref="T:LibTmux.TmuxSessionExistsException">The name is already taken.</exception>
+    val newOwnedSession:
+        cancellationToken: CancellationToken -> spec: SessionSpec -> server: LibTmux.Server -> Task<OwnedSessionScope>
 
     /// <summary>Returns a new server handle captured to the requested depth.</summary>
     /// <remarks>Acquisition is not atomic; retained handles do not refresh themselves.</remarks>
@@ -337,13 +352,13 @@ module Session =
 
     /// <summary>Creates a detached window in the session with the given name.</summary>
     /// <exception cref="T:System.ArgumentException">The name is blank.</exception>
-    val createWindowNamed:
+    val newWindowNamed:
         cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>
 
     /// <summary>Creates a window from a <c>WindowSpec</c>, applies its splits in order, and returns the window.</summary>
     /// <remarks>Full-flag creation (<c>Session.newWindow</c>) intentionally accepts the core request record rather than duplicating multi-field DTOs.</remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">A split size is out of range.</exception>
-    val newWindowFromSpec:
+    val newWindowWith:
         cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>
 
 /// <summary>Identifies window placements and starts queries confined to one window.</summary>
@@ -382,7 +397,7 @@ module Session =
 /// anything is sent. Resizing and moving take the core request.
 /// </para>
 /// <para>
-/// <see cref="M:LibTmux.FSharp.Window.selectLayout" />,
+/// <see cref="M:LibTmux.FSharp.Window.setLayout" />,
 /// <see cref="M:LibTmux.FSharp.Window.resize" />,
 /// <see cref="M:LibTmux.FSharp.Window.move" />
 /// </para>
@@ -429,12 +444,12 @@ module Window =
     /// <remarks>The core's <c>Window.KillAsync</c> without <c>allExcept</c>.</remarks>
     val kill: cancellationToken: CancellationToken -> window: LibTmux.Window -> Task
 
-    /// <summary>Arranges the window's panes in a layout, such as <c>even-horizontal</c> or <c>tiled</c>, and returns a handle carrying the state afterwards.</summary>
-    /// <remarks>The core's <c>Window.SelectLayoutAsync</c> with a named layout; pass a request to it to cycle layouts instead.</remarks>
-    /// <exception cref="T:System.ArgumentException">The layout name is blank.</exception>
+    /// <summary>Arranges the window's panes in a typed layout and returns a handle carrying the state afterwards.</summary>
+    /// <remarks>The core's <c>Window.SelectLayoutAsync</c> with a typed layout; pass a request to it to cycle layouts instead.</remarks>
+    /// <exception cref="T:System.ArgumentException">A custom layout string is blank.</exception>
     /// <exception cref="T:LibTmux.TmuxWindowException">tmux may not recognise the layout, so it is refused before anything is sent.</exception>
-    val selectLayout:
-        cancellationToken: CancellationToken -> layout: string -> window: LibTmux.Window -> Task<LibTmux.Window>
+    val setLayout:
+        cancellationToken: CancellationToken -> layout: Layout -> window: LibTmux.Window -> Task<LibTmux.Window>
 
     /// <summary>Resizes the window as the request says, and returns a handle carrying the state afterwards.</summary>
     /// <remarks>Full-flag operations (<c>Window.resize</c>, <c>Window.move</c>) accept core request records as escape hatches rather than duplicating multi-field DTOs.</remarks>
@@ -598,6 +613,9 @@ module Pane =
         pane: LibTmux.Pane ->
             Task<IReadOnlyList<string>>
 
+    /// <summary>Captures the rows currently visible on the pane's screen.</summary>
+    val captureVisible: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<IReadOnlyList<string>>
+
     /// <summary>Reads what the pane printed since a position, and where this read finished.</summary>
     /// <remarks>
     /// The core's <c>Pane.ReadOutputSinceAsync</c>. Start with <c>None</c>, which returns no lines and a
@@ -722,10 +740,11 @@ module Pane =
     /// <summary>Presses Enter in the pane and returns a refreshed handle.</summary>
     val sendEnter: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
 
-    /// <summary>Presses one key by its tmux name, such as <c>Enter</c>, <c>C-c</c> or <c>Up</c>.</summary>
-    /// <remarks>tmux types a name it does not know as text. Cancellation can occur after dispatch; it does not undo the key.</remarks>
-    /// <exception cref="T:System.ArgumentException">The key is empty or white space.</exception>
-    val pressKey: cancellationToken: CancellationToken -> key: string -> pane: LibTmux.Pane -> Task
+    /// <summary>Presses one typed tmux key.</summary>
+    /// <remarks>Validates modifier characters, function-key range (<c>F1</c>–<c>F12</c>), and non-blank <c>Key.Named</c> values without whitespace or control characters before dispatch. Cancellation can occur after dispatch; it does not undo the key.</remarks>
+    /// <exception cref="T:System.ArgumentException">A modifier character is a control character, or a named key is blank or contains whitespace or control characters.</exception>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">A function key number is outside <c>1..12</c>.</exception>
+    val pressKey: cancellationToken: CancellationToken -> key: Key -> pane: LibTmux.Pane -> Task
 
     /// <summary>Sends text or key names according to the request's literal and Enter settings.</summary>
     /// <remarks>Cancellation can occur after dispatch; it does not undo sent keys.</remarks>
@@ -761,11 +780,12 @@ module Pane =
     val resize:
         cancellationToken: CancellationToken -> request: ResizePaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
 
-    /// <summary>Resizes the pane to explicit width and/or height using <c>TmuxSize</c> and returns a refreshed handle.</summary>
+    /// <summary>Resizes the pane to explicit width and/or height using <c>PaneSize</c> and returns a refreshed handle.</summary>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">A cell count is less than 1 or a percentage is outside <c>1..100</c>.</exception>
     val resizeTo:
         cancellationToken: CancellationToken ->
-        width: TmuxSize option ->
-        height: TmuxSize option ->
+        width: PaneSize option ->
+        height: PaneSize option ->
         pane: LibTmux.Pane ->
             Task<LibTmux.Pane>
 
@@ -858,8 +878,9 @@ module Chain =
     /// <exception cref="T:System.ArgumentNullException"><paramref name="line" /> is null.</exception>
     val sendLine: line: string -> chain: TmuxChain -> TmuxChain
 
-    /// <summary>Arranges the current window with a tmux layout; the chain checks the name before tmux sees it.</summary>
-    val arrange: layout: string -> chain: TmuxChain -> TmuxChain
+    /// <summary>Arranges the current window with a typed tmux layout; the chain checks the name before tmux sees it.</summary>
+    /// <exception cref="T:System.ArgumentException">A custom layout string is blank.</exception>
+    val setLayout: layout: Layout -> chain: TmuxChain -> TmuxChain
 
     /// <summary>Appends any command, such as a typed request's <c>ToCommand</c>.</summary>
     val add: command: TmuxCommand -> chain: TmuxChain -> TmuxChain

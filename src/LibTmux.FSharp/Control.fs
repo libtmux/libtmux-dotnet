@@ -17,10 +17,33 @@ type StreamStep<'State> =
         | Continue _ -> "continue"
         | Stop _ -> "stop"
 
-module private AsyncCleanup =
+module internal CleanupFailure =
+    let key = "LibTmux.FSharp.CleanupFailure"
+
     let private combinedMarker = obj ()
 
-    let run (cleanupKey: string) (work: unit -> Task<'T>) (cleanup: unit -> Task) =
+    let attach (primary: exn) (cleanup: exn) =
+        primary.Data[key] <-
+            match primary.Data[key] with
+            | :? AggregateException as existing when obj.ReferenceEquals(existing.Data[key], combinedMarker) ->
+                let combined =
+                    AggregateException(
+                        seq {
+                            yield! existing.InnerExceptions
+                            yield cleanup
+                        }
+                    )
+
+                combined.Data[key] <- combinedMarker
+                combined :> exn
+            | :? exn as existing ->
+                let combined = AggregateException([| existing; cleanup |])
+                combined.Data[key] <- combinedMarker
+                combined :> exn
+            | _ -> cleanup
+
+module private AsyncCleanup =
+    let run (work: unit -> Task<'T>) (cleanup: unit -> Task) =
         backgroundTask {
             let mutable outcome: Result<'T, exn> option = None
 
@@ -46,27 +69,7 @@ module private AsyncCleanup =
                 ExceptionDispatchInfo.Capture(primary).Throw()
                 return Unchecked.defaultof<'T>
             | Some(Error primary), Some cleanup ->
-                primary.Data[cleanupKey] <-
-                    match primary.Data[cleanupKey] with
-                    | :? AggregateException as existing when
-                        obj.ReferenceEquals(existing.Data[cleanupKey], combinedMarker)
-                        ->
-                        let combined =
-                            AggregateException(
-                                seq {
-                                    yield! existing.InnerExceptions
-                                    yield cleanup
-                                }
-                            )
-
-                        combined.Data[cleanupKey] <- combinedMarker
-                        combined :> exn
-                    | :? exn as existing ->
-                        let combined = AggregateException([| existing; cleanup |])
-                        combined.Data[cleanupKey] <- combinedMarker
-                        combined :> exn
-                    | _ -> cleanup
-
+                CleanupFailure.attach primary cleanup
                 ExceptionDispatchInfo.Capture(primary).Throw()
                 return Unchecked.defaultof<'T>
             | None, _ -> return invalidOp "The asynchronous resource scope did not finish its work."
@@ -74,9 +77,6 @@ module private AsyncCleanup =
 
 [<RequireQualifiedAccess>]
 module Control =
-    [<Literal>]
-    let private CleanupFailureKey = "LibTmux.FSharp.CleanupFailure"
-
     let enter (cancellationToken: CancellationToken) (server: LibTmux.Server) =
         server.EnterControlModeAsync(cancellationToken = cancellationToken)
 
@@ -84,7 +84,7 @@ module Control =
         session.Server.EnterControlModeAsync(session.Id.ToString(), cancellationToken)
 
     let useSession (work: IControlModeSession -> Task<'State>) (session: IControlModeSession) =
-        AsyncCleanup.run CleanupFailureKey (fun () -> work session) (fun () -> session.DisposeAsync().AsTask())
+        AsyncCleanup.run (fun () -> work session) (fun () -> session.DisposeAsync().AsTask())
 
     let withSession
         (cancellationToken: CancellationToken)
@@ -120,8 +120,7 @@ module Control =
         backgroundTask {
             let reader = source.GetAsyncEnumerator(cancellationToken)
 
-            return!
-                AsyncCleanup.run CleanupFailureKey (fun () -> work reader) (fun () -> reader.DisposeAsync().AsTask())
+            return! AsyncCleanup.run (fun () -> work reader) (fun () -> reader.DisposeAsync().AsTask())
         }
 
     let iter (cancellationToken: CancellationToken) (handler: 'T -> Task) (source: IAsyncEnumerable<'T>) =
@@ -167,7 +166,7 @@ module Control =
             })
 
     let cleanupFailure (error: exn) =
-        match error.Data[CleanupFailureKey] with
+        match error.Data[CleanupFailure.key] with
         | :? exn as cleanup -> Some cleanup
         | _ -> None
 

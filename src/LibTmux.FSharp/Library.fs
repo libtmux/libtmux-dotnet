@@ -278,6 +278,16 @@ module Retry =
         | Some negative -> raise (ArgumentOutOfRangeException(nameof delays, negative, "A delay is negative."))
         | None -> retrying cancellationToken delays operation
 
+    let ifNotSentUnit (cancellationToken: CancellationToken) (retries: int) (operation: CancellationToken -> Task) =
+        ifNotSent cancellationToken retries (fun token -> backgroundTask { do! operation token }) :> Task
+
+    let ifNotSentUnitAfter
+        (cancellationToken: CancellationToken)
+        (delays: TimeSpan list)
+        (operation: CancellationToken -> Task)
+        =
+        ifNotSentAfter cancellationToken delays (fun token -> backgroundTask { do! operation token }) :> Task
+
 module internal Placement =
     let key (window: LibTmux.Window) =
         let edge = window.Edge

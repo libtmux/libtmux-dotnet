@@ -97,7 +97,7 @@ Forty request types, such as `SendKeysRequest`, `SplitPaneRequest` and
 their validation; `Then(name, arguments)` takes any other command as text.
 The `Chain` module builds the same chain as a pipeline, with named steps that
 act on what the step before made: `Chain.newWindow`, `Chain.splitLeftRight`,
-`Chain.splitTopBottom`, `Chain.sendLine` and `Chain.arrange`, then
+`Chain.splitTopBottom`, `Chain.sendLine` and `Chain.setLayout`, then
 `Chain.run`; `Chain.add` appends a typed request's command. The
 [session program](getting-started.md#describe-a-session) uses one.
 Use a chain for a known batch. It returns one `TmuxCommandResult`, not a typed

@@ -31,7 +31,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Parent, 'Child
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L153)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L169)
 
 <a name="allOf"></a>
 
@@ -47,7 +47,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L133)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L149)
 
 <a name="any"></a>
 
@@ -65,7 +65,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Parent, 'Child
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L150)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L166)
 
 <a name="anyOf"></a>
 
@@ -81,7 +81,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L139)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L155)
 
 <a name="contains"></a>
 
@@ -99,7 +99,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L109)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L125)
 
 <a name="containsIgnoreCase"></a>
 
@@ -117,7 +117,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L112)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L128)
 
 <a name="endsWith"></a>
 
@@ -135,7 +135,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L103)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L119)
 
 <a name="endsWithIgnoreCase"></a>
 
@@ -153,7 +153,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L106)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L122)
 
 <a name="eq"></a>
 
@@ -171,7 +171,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Value, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L78)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L87)
 
 <a name="eqIgnoreCase"></a>
 
@@ -189,7 +189,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L91)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L101)
 
 <a name="ge"></a>
 
@@ -207,7 +207,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L130)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L146)
 
 <a name="gt"></a>
 
@@ -225,7 +225,23 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L127)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L143)
+
+<a name="isNone"></a>
+
+#### <code><span>Filter.isNone&#32;<span>field</span></span></code>
+
+Matches an option field with no value (such as a running pane&#39;s <code>deadStatus</code>).
+
+**Parameters:**
+
+**field**: <code><span><a href="../reference/libtmux-fsharp-field-2.md">Field</a>&lt;<span>'T,&#32;<span>'Value&#32;option</span></span>&gt;</span></code>
+
+Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a>&lt;'T&gt;</span></code>
+
+Type parameters: 'T, 'Value
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L107)
 
 <a name="isNull"></a>
 
@@ -241,7 +257,23 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L94)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L104)
+
+<a name="isSome"></a>
+
+#### <code><span>Filter.isSome&#32;<span>field</span></span></code>
+
+Matches an option field that carries a value (such as a dead pane&#39;s <code>deadStatus</code>).
+
+**Parameters:**
+
+**field**: <code><span><a href="../reference/libtmux-fsharp-field-2.md">Field</a>&lt;<span>'T,&#32;<span>'Value&#32;option</span></span>&gt;</span></code>
+
+Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a>&lt;'T&gt;</span></code>
+
+Type parameters: 'T, 'Value
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L110)
 
 <a name="le"></a>
 
@@ -259,7 +291,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L124)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L140)
 
 <a name="lt"></a>
 
@@ -277,7 +309,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L121)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L137)
 
 <a name="matches"></a>
 
@@ -299,7 +331,7 @@ Type parameters: 'T
 
 `UnsupportedQueryExpressionException` The pattern is invalid or longer than 1024 characters.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L115)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L131)
 
 <a name="matchesIgnoreCase"></a>
 
@@ -319,7 +351,7 @@ Type parameters: 'T
 
 `UnsupportedQueryExpressionException` The pattern is invalid or longer than 1024 characters.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L118)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L134)
 
 <a name="ne"></a>
 
@@ -337,7 +369,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Value, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L86)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L95)
 
 <a name="negate"></a>
 
@@ -353,7 +385,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L84)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L93)
 
 <a name="none"></a>
 
@@ -371,7 +403,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Parent, 'Child
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L156)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L172)
 
 <a name="notOneOf"></a>
 
@@ -389,7 +421,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Value, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L148)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L164)
 
 <a name="oneOf"></a>
 
@@ -407,7 +439,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'Value, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L145)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L161)
 
 <a name="startsWith"></a>
 
@@ -425,7 +457,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L97)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L113)
 
 <a name="startsWithIgnoreCase"></a>
 
@@ -443,7 +475,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-filter-1.md">Filter</a
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L100)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L116)
 
 <a name="toDocument"></a>
 
@@ -459,7 +491,7 @@ Returns: <code>QueryDocument</code>
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L157)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L173)
 
 <a name="toPredicate"></a>
 
@@ -475,4 +507,4 @@ Returns: <code><span>'T&#32;->&#32;bool</span></code>
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L158)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L174)

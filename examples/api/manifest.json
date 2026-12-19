@@ -130,7 +130,7 @@
         "M:LibTmux.FSharp.Window.select(System.Threading.CancellationToken,LibTmux.Window)",
         "M:LibTmux.FSharp.Pane.select(System.Threading.CancellationToken,LibTmux.Pane)",
         "M:LibTmux.FSharp.Pane.kill(System.Threading.CancellationToken,LibTmux.Pane)",
-        "M:LibTmux.FSharp.Window.selectLayout(System.Threading.CancellationToken,System.String,LibTmux.Window)",
+        "M:LibTmux.FSharp.Window.setLayout(System.Threading.CancellationToken,LibTmux.FSharp.Layout,LibTmux.Window)",
         "M:LibTmux.FSharp.Pane.setTitle(System.Threading.CancellationToken,System.String,LibTmux.Pane)"
       ],
       "output": "Created session demo and window editor.\nThe split made a new pane: true\nRenamed to notes; current before select: false, after: true\nFirst pane active again: true; titled editor\nWindows: 2; panes after the kill: 2\n"
@@ -142,7 +142,7 @@
       "description": "Type a shell command literally, press the named Enter key, and wait for the line it prints before capturing output. Timeout and command failures escape the program after scoped cleanup; cancellation does not undo dispatched input.",
       "sourceFile": "examples/LibTmux.FSharp.Examples/Programs/InputCapture.fs",
       "targets": [
-        "M:LibTmux.FSharp.Pane.pressKey(System.Threading.CancellationToken,System.String,LibTmux.Pane)",
+        "M:LibTmux.FSharp.Pane.pressKey(System.Threading.CancellationToken,LibTmux.FSharp.Key,LibTmux.Pane)",
         "M:LibTmux.FSharp.Pane.waitFor(System.Threading.CancellationToken,LibTmux.PaneWaitRequest,LibTmux.Pane)",
         "M:LibTmux.FSharp.Pane.capture(System.Threading.CancellationToken,LibTmux.CapturePaneRequest,LibTmux.Pane)"
       ],

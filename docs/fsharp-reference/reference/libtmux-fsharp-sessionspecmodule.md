@@ -20,7 +20,7 @@ A named session with tmux's single default window.
 
 Returns: <code><a href="../reference/libtmux-fsharp-sessionspec.md">SessionSpec</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L79)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L179)
 
 <a name="running"></a>
 
@@ -38,4 +38,4 @@ Such as <code>SessionSpec.running &quot;build&quot; &quot;/bin/sh&quot;</code>, 
 
 Returns: <code><a href="../reference/libtmux-fsharp-sessionspec.md">SessionSpec</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L87)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L187)

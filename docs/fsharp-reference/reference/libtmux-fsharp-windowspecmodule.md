@@ -16,7 +16,7 @@ A window tmux names after its command, running the default shell.
 
 Returns: <code><a href="../reference/libtmux-fsharp-windowspec.md">WindowSpec</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L66)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L161)
 
 <a name="named"></a>
 
@@ -30,4 +30,20 @@ A named window running the default shell.
 
 Returns: <code><a href="../reference/libtmux-fsharp-windowspec.md">WindowSpec</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L75)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L170)
+
+<a name="running"></a>
+
+#### <code><span>WindowSpec.running&#32;<span>name&#32;command</span></span></code>
+
+A named window whose first pane runs a command instead of the default shell.
+
+**Parameters:**
+
+**name**: <code>string</code>
+
+**command**: <code>string</code>
+
+Returns: <code><a href="../reference/libtmux-fsharp-windowspec.md">WindowSpec</a></code>
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fs#L172)
