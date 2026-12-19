@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace LibTmux.Internal;
 
 /// <summary>
@@ -45,7 +43,7 @@ internal static class SeparatedRowFramer
             return rows;
         }
 
-        ReadOnlySpan<byte> separator = Encoding.ASCII.GetBytes(FormatProjection.RowSeparator);
+        ReadOnlySpan<byte> separator = FormatProjection.RowSeparatorBytes.Span;
         int offset = 0;
         while (offset < payload.Length)
         {

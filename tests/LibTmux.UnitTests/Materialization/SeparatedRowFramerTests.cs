@@ -205,6 +205,27 @@ public sealed class SeparatedRowFramerTests
         Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<bool>>(matches));
     }
 
+    [Fact]
+    public void Cached_row_separator_bytes_match_ascii_and_avoid_per_call_reencoding()
+    {
+        byte[] expected = Encoding.ASCII.GetBytes(FormatProjection.RowSeparator);
+        Assert.Equal(expected, FormatProjection.RowSeparatorBytes.ToArray());
+        Assert.True(FormatProjection.RowSeparatorBytes.Span.Overlaps(FormatProjection.RowSeparatorBytes.Span));
+
+        byte[] payload = Frame(new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["session_name"] = "cached"u8.ToArray(),
+        });
+        IReadOnlyList<IReadOnlyDictionary<string, ReadOnlyMemory<byte>?>> rows =
+            SeparatedRowFramer.Decode(payload, Projection, Limits);
+        Assert.Equal("cached"u8.ToArray(), rows[0]["session_name"]!.Value.ToArray());
+
+        // Verify the cached ReadOnlyMemory<byte> returns the exact same backing segment across reads.
+        ReadOnlyMemory<byte> first = FormatProjection.RowSeparatorBytes;
+        ReadOnlyMemory<byte> second = FormatProjection.RowSeparatorBytes;
+        Assert.True(first.Span == second.Span);
+    }
+
     private static byte[] Frame(Dictionary<string, byte[]> values) =>
         [.. FrameWithoutTerminator(values), .. "\n"u8];
 

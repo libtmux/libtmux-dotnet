@@ -47,6 +47,10 @@ internal sealed class FormatProjection
     /// </remarks>
     internal static string RowSeparator { get; } = $"LT{Guid.NewGuid():N}"[..24];
 
+    /// <summary>Gets <see cref="RowSeparator" /> encoded as ASCII bytes once per process.</summary>
+    internal static ReadOnlyMemory<byte> RowSeparatorBytes { get; } =
+        Encoding.ASCII.GetBytes(RowSeparator);
+
     private readonly FrozenSet<string> _wireNames;
 
     private FormatProjection(
