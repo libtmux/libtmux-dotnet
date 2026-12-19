@@ -402,4 +402,53 @@ public sealed class EntityFilterTests
         await Assert.ThrowsAsync<StaleServerGenerationException>(() => plan.ExecuteAsync(inspected, token));
     }
 
+    [UnixFact]
+    public async Task Public_live_query_methods_filter_entities_and_preserve_linked_window_placement()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = Server.Open(new ServerConnectionOptions
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+        });
+
+        Assert.Equal(0, (await raw.ExecuteAsync(["rename-window", "-t", "$0:0", "shared"], token)).ExitCode);
+        Assert.Equal(0, (await raw.ExecuteAsync(["link-window", "-d", "-s", "$0:0", "-t", "$0:7"], token)).ExitCode);
+        Assert.Equal(0, (await raw.ExecuteAsync(["new-session", "-d", "-s", "other"], token)).ExitCode);
+
+        string originName = raw.SessionName;
+        Session origin = Assert.Single(await server.QuerySessionsAsync(s => s.Name == originName, token));
+        Assert.Single(await server.QuerySessionsAsync(
+            s => s.Name == originName && s.Windows.Any(w => w.Name == "shared"),
+            token));
+
+        IReadOnlyList<Window> allShared = await server.QueryWindowsAsync(w => w.Name == "shared", token);
+        Assert.Equal(2, allShared.Count);
+        IReadOnlyList<Window> sessionShared = await origin.QueryWindowsAsync(w => w.Name == "shared", token);
+        Assert.Equal([0, 7], sessionShared.Select(w => w.Index).OrderBy(static i => i));
+
+        IReadOnlyList<Pane> allPanes = await server.QueryPanesAsync(p => p.Window.Name == "shared", token);
+        Assert.Equal(2, allPanes.Count);
+        IReadOnlyList<Pane> sessionPanes = await origin.QueryPanesAsync(p => p.Window.Name == "shared", token);
+        Assert.Equal([0, 7], sessionPanes.Select(p => p.Window.Index).OrderBy(static i => i));
+
+        Window placedAtZero = sessionShared.Single(w => w.Index == 0);
+        Window placedAtSeven = sessionShared.Single(w => w.Index == 7);
+        Pane paneAtZero = Assert.Single(await placedAtZero.QueryPanesAsync(p => p.Index == 0, token));
+        Pane paneAtSeven = Assert.Single(await placedAtSeven.QueryPanesAsync(p => p.Index == 0, token));
+        Assert.Equal(0, paneAtZero.Window.Index);
+        Assert.Equal(7, paneAtSeven.Window.Index);
+
+        // Relation predicate exercises the graph + kept + WindowIndex path.
+        Pane relPaneAtZero = Assert.Single(await placedAtZero.QueryPanesAsync(p => p.Window.Name == "shared", token));
+        Pane relPaneAtSeven = Assert.Single(await placedAtSeven.QueryPanesAsync(p => p.Window.Name == "shared", token));
+        Assert.Equal(0, relPaneAtZero.Window.Index);
+        Assert.Equal(7, relPaneAtSeven.Window.Index);
+
+        IReadOnlyList<Client> clients = await server.QueryClientsAsync(c => c.IsControlClient, token);
+        Assert.Empty(clients);
+    }
+
 }

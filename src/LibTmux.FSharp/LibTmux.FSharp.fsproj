@@ -10,6 +10,8 @@
     <PackageTags>tmux;fsharp;terminal;automation</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>

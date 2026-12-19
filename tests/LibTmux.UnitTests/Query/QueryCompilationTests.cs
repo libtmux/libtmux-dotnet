@@ -158,4 +158,83 @@ public sealed class QueryCompilationTests
                 new Dictionary<string, string?> { [wireName] = "2" })));
         }
     }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Concrete_entity_compile_and_matching_overloads_enforce_targets_and_cancel()
+    {
+        var generation = new ServerGeneration(96, 906);
+        var connection = new TmuxConnection(
+            new ServerConnectionOptions { SocketName = "query-concrete-aot" },
+            (_, _) => throw new InvalidOperationException("No command expected."));
+        var owner = new Server(connection, generation, "tmux 3.8");
+        var session = new Session(owner, connection, generation, new SessionId(1),
+            new Dictionary<string, string?> { ["session_name"] = "build" });
+        var window = new Window(owner, connection, generation, new WindowId(2),
+            new Dictionary<string, string?> { ["window_name"] = "editor" });
+        var pane = new Pane(owner, connection, generation, new PaneId(3),
+            new Dictionary<string, string?> { ["pane_title"] = "shell" });
+        var client = new Client(owner, connection, generation,
+            new Dictionary<string, string?> { ["client_name"] = "/dev/pts/1", ["client_control_mode"] = "1" });
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        QueryDocument sessionDoc = QueryExtensions.Translate<Session>(s => s.Name == "build");
+        QueryDocument windowDoc = QueryExtensions.Translate<Window>(w => w.Name == "editor");
+        QueryDocument paneDoc = QueryExtensions.Translate<Pane>(p => p.Title == "shell");
+        QueryDocument clientDoc = QueryExtensions.Translate<Client>(c => c.IsControlClient);
+
+        Assert.True(sessionDoc.CompileSession(token)(session));
+        Assert.True(windowDoc.CompileWindow(token)(window));
+        Assert.True(paneDoc.CompilePane(token)(pane));
+        Assert.True(clientDoc.CompileClient(token)(client));
+
+        Assert.Throws<UnsupportedQueryExpressionException>(() => windowDoc.CompileSession(token));
+        Assert.Throws<UnsupportedQueryExpressionException>(() => sessionDoc.CompileWindow(token));
+        Assert.Throws<UnsupportedQueryExpressionException>(() => clientDoc.CompilePane(token));
+        Assert.Throws<UnsupportedQueryExpressionException>(() => paneDoc.CompileClient(token));
+        var alwaysTrueWindow = new QueryDocument(
+            QueryDocument.CurrentSchema,
+            QueryDocument.CurrentVersion,
+            QueryTarget.Window,
+            new ConstantNode(new BooleanConstant(true)));
+        Assert.Throws<UnsupportedQueryExpressionException>(() => alwaysTrueWindow.CompileSession(token));
+
+        Assert.Single(new[] { session }.Matching(s => s.Name == "build"));
+        Assert.Single(MatchSessions(session, sessionDoc));
+        Assert.Single(new[] { session }.Matching(sessionDoc, token));
+        Assert.Single(new[] { window }.Matching(w => w.Name == "editor"));
+        Assert.Single(MatchWindows(window, windowDoc));
+        Assert.Single(new[] { window }.Matching(windowDoc, token));
+        Assert.Single(new[] { pane }.Matching(p => p.Title == "shell"));
+        Assert.Single(MatchPanes(pane, paneDoc));
+        Assert.Single(new[] { pane }.Matching(paneDoc, token));
+        Assert.Single(new[] { client }.Matching(c => c.IsControlClient));
+        Assert.Single(MatchClients(client, clientDoc));
+        Assert.Single(new[] { client }.Matching(clientDoc, token));
+
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+        Assert.Throws<ArgumentNullException>(() => ((QueryDocument)null!).CompileSession(token));
+        Assert.Throws<ArgumentNullException>(() => ((IEnumerable<Session>)null!).Matching(sessionDoc, token));
+        Assert.Throws<OperationCanceledException>(() => sessionDoc.CompileSession(canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => windowDoc.CompileWindow(canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => paneDoc.CompilePane(canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => clientDoc.CompileClient(canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => new[] { session }.Matching(sessionDoc, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => new[] { window }.Matching(windowDoc, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => new[] { pane }.Matching(paneDoc, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => new[] { client }.Matching(clientDoc, canceled.Token));
+    }
+
+    private static IReadOnlyList<Session> MatchSessions(Session item, QueryDocument doc) =>
+        new[] { item }.Matching(doc);
+
+    private static IReadOnlyList<Window> MatchWindows(Window item, QueryDocument doc) =>
+        new[] { item }.Matching(doc);
+
+    private static IReadOnlyList<Pane> MatchPanes(Pane item, QueryDocument doc) =>
+        new[] { item }.Matching(doc);
+
+    private static IReadOnlyList<Client> MatchClients(Client item, QueryDocument doc) =>
+        new[] { item }.Matching(doc);
 }

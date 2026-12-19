@@ -283,6 +283,41 @@ public sealed partial class Window
                     created.ToString()));
     }
 
+    /// <summary>Queries this window's panes using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The pane predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        System.Linq.Expressions.Expression<Func<Pane, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryPanesAsync(Query.QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries this window's panes using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable pane predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="Query.QueryTarget.Pane" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        Query.QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        (SessionId? session, int? windowIndex) = PlacementScope();
+        return RequireOwner("panes").QueryAsync<Pane>(
+            new Query.ListingRequest(
+                Query.QueryTarget.Pane,
+                Session: session,
+                Window: Id,
+                Filter: filter,
+                WindowIndex: session.HasValue ? windowIndex : null),
+            cancellationToken);
+    }
+
     /// <summary>Runs a tmux-side filter over this window's panes.</summary>
     /// <param name="filter">The raw tmux filter expression.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>

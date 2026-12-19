@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Runtime.Versioning;
 
 using LibTmux.Internal;
@@ -9,6 +10,114 @@ namespace LibTmux;
 public sealed partial class Server
 {
     private const string ListClientsFilterCapability = "list_clients_filter";
+
+    /// <summary>Queries live sessions using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The session predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching sessions in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Session>> QuerySessionsAsync(
+        Expression<Func<Session, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QuerySessionsAsync(QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries live sessions using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable session predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching sessions in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="QueryTarget.Session" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Session>> QuerySessionsAsync(
+        QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return QueryAsync<Session>(new ListingRequest(QueryTarget.Session, Filter: filter), cancellationToken);
+    }
+
+    /// <summary>Queries live windows across all sessions using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The window predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching windows in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Window>> QueryWindowsAsync(
+        Expression<Func<Window, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryWindowsAsync(QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries live windows across all sessions using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable window predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching windows in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="QueryTarget.Window" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Window>> QueryWindowsAsync(
+        QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return QueryAsync<Window>(new ListingRequest(QueryTarget.Window, Filter: filter), cancellationToken);
+    }
+
+    /// <summary>Queries live panes across all sessions using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The pane predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        Expression<Func<Pane, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryPanesAsync(QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries live panes across all sessions using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable pane predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="QueryTarget.Pane" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return QueryAsync<Pane>(new ListingRequest(QueryTarget.Pane, Filter: filter), cancellationToken);
+    }
+
+    /// <summary>Queries live attached clients using a portable predicate narrowed by tmux 3.4+ when possible.</summary>
+    /// <param name="predicate">The client predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching clients in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Client>> QueryClientsAsync(
+        Expression<Func<Client, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryClientsAsync(QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries live attached clients using a portable query document narrowed by tmux 3.4+ when possible.</summary>
+    /// <param name="filter">The portable client predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching clients in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="QueryTarget.Client" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Client>> QueryClientsAsync(
+        QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return QueryAsync<Client>(new ListingRequest(QueryTarget.Client, Filter: filter), cancellationToken);
+    }
 
     /// <summary>Lists the objects a request describes.</summary>
     /// <remarks>

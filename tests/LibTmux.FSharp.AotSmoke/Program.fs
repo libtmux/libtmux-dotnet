@@ -82,8 +82,25 @@ let main _ =
                     scope.Server |> Server.sessions |> Query.atMostOne CancellationToken.None
 
                 let agree =
-                    match sole, atMost, captured.Sessions |> Seq.tryExactlyOne with
-                    | Some live, Some bounded, Some local -> live.Id.Equals(local.Id) && bounded.Id.Equals(local.Id)
+                    match
+                        sole,
+                        atMost,
+                        Selection.tryExactlyOne withPane,
+                        Selection.atMostOne captured.Sessions,
+                        captured.Sessions |> Seq.tryExactlyOne
+                    with
+                    | Some live, Some bounded, Some filtered, Some localAtMost, Some local ->
+                        live.Id.Equals(local.Id)
+                        && bounded.Id.Equals(local.Id)
+                        && filtered.Id.Equals(local.Id)
+                        && localAtMost.Id.Equals(local.Id)
+                    | _ -> false
+
+                let shapes =
+                    match ScreenSearch.Text "aot" with
+                    | ScreenSearch.Text _ ->
+                        ignore (Window.placementKey scope.Window)
+                        true
                     | _ -> false
 
                 Console.WriteLine(
@@ -94,7 +111,7 @@ let main _ =
                 )
 
                 return
-                    if commands.Length.Equals(1) && withPane.Count.Equals(1) && agree then
+                    if commands.Length.Equals(1) && withPane.Count.Equals(1) && agree && shapes then
                         0
                     else
                         1

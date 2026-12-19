@@ -52,11 +52,30 @@ internal static class QueryInterpreter
         QueryDocument document,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(document);
+        RequireEntityTarget<T>(document.Target);
         return Compile<T>(
             document,
             out _,
             cancellationToken.CanBeCanceled ? cancellationToken.ThrowIfCancellationRequested : null,
             entityOnly: true);
+    }
+
+    internal static void RequireEntityTarget<T>(QueryTarget target)
+    {
+        bool valid = target switch
+        {
+            QueryTarget.Session => typeof(T) == typeof(Session),
+            QueryTarget.Window => typeof(T) == typeof(Window),
+            QueryTarget.Pane => typeof(T) == typeof(Pane),
+            QueryTarget.Client => typeof(T) == typeof(Client),
+            _ => false,
+        };
+        if (!valid)
+        {
+            throw new UnsupportedQueryExpressionException(
+                $"Document target '{target}' does not match entity type '{typeof(T).Name}'.");
+        }
     }
 
     private static Func<T, bool> Compile<T>(
