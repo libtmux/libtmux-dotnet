@@ -1,14 +1,20 @@
 namespace LibTmux;
 
-internal sealed class PendingControlModeCommand(TmuxCommand command, string sentinel)
+internal sealed class PendingControlModeCommand(
+    TmuxCommand command,
+    string sentinel,
+    int? maxReplyStreamBytes = null)
 {
     private readonly object _gate = new();
     private readonly TaskCompletionSource _enqueued =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _abandoned;
     private bool _failed;
+    private bool _callerLimitExceeded;
     private int _replyBlocks;
     private int _replyBytes;
+    private long _replyOutputStreamBytes;
+    private long _replyErrorStreamBytes;
     private int _replyLines;
     private string? _overflow;
 
@@ -46,7 +52,7 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
     {
         lock (_gate)
         {
-            if (!ReserveReply(lines.Count, blockBytes, limits) || _abandoned)
+            if (!ReserveReply(lines.Count, blockBytes, failed, limits) || _abandoned)
             {
                 return;
             }
@@ -58,11 +64,16 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
 
     /// <summary>Records that a block of the reply was dropped for its size.</summary>
     /// <param name="reason">Which limit it passed.</param>
-    internal void Overflow(string reason)
+    /// <param name="callerLimitExceeded">True when the caller's own reply limit was exceeded rather than the session ceiling.</param>
+    internal void Overflow(string reason, bool callerLimitExceeded = false)
     {
         lock (_gate)
         {
-            _overflow ??= reason;
+            if (_overflow is null)
+            {
+                _overflow = reason;
+                _callerLimitExceeded = callerLimitExceeded;
+            }
         }
     }
 
@@ -72,7 +83,7 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
         {
             if (_overflow is not null && !_abandoned)
             {
-                Completion.TrySetException(new ControlModeReplyLimitException(_overflow));
+                Completion.TrySetException(new ControlModeReplyLimitException(_overflow, _callerLimitExceeded));
                 return;
             }
 
@@ -96,6 +107,7 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
     private bool ReserveReply(
         int lineCount,
         int bytes,
+        bool failed,
         ControlModeLimits limits)
     {
         string? exceeded = null;
@@ -104,7 +116,18 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
             return false;
         }
 
-        if (++_replyBlocks > limits.MaxReplyBlocks)
+        // Match TmuxProcessTransport byte accounting: each emitted line is
+        // followed by a newline terminator on its own stream.
+        long blockStreamBytes = (long)bytes + lineCount;
+        long currentStreamBytes = failed ? _replyErrorStreamBytes : _replyOutputStreamBytes;
+        bool callerExceeded = false;
+        if (maxReplyStreamBytes is int callerLimit
+            && blockStreamBytes > callerLimit - currentStreamBytes)
+        {
+            exceeded = $"A tmux output stream exceeded {callerLimit} bytes.";
+            callerExceeded = true;
+        }
+        else if (++_replyBlocks > limits.MaxReplyBlocks)
         {
             exceeded = $"A control-mode reply exceeded its {limits.MaxReplyBlocks}-block limit.";
         }
@@ -125,17 +148,33 @@ internal sealed class PendingControlModeCommand(TmuxCommand command, string sent
             }
 
             _overflow = exceeded;
+            _callerLimitExceeded = callerExceeded;
             return false;
         }
 
         _replyLines += lineCount;
         _replyBytes += bytes;
+        if (failed)
+        {
+            _replyErrorStreamBytes += blockStreamBytes;
+        }
+        else
+        {
+            _replyOutputStreamBytes += blockStreamBytes;
+        }
+
         return true;
     }
 }
 
 /// <summary>A command's reply passed a limit; the session dropped it and went on.</summary>
-internal sealed class ControlModeReplyLimitException(string reason) : Exception(reason);
+internal sealed class ControlModeReplyLimitException(
+    string reason,
+    bool callerLimitExceeded = false) : Exception(reason)
+{
+    /// <summary>Gets whether the limit exceeded was the caller's own output cap rather than the shared session's.</summary>
+    internal bool CallerLimitExceeded { get; } = callerLimitExceeded;
+}
 
 /// <summary>Reports whether a request sent through <c>SendRawAsync</c> reached the point of being written.</summary>
 internal sealed class ControlModeSendProbe

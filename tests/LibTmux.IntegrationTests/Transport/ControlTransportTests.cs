@@ -61,6 +61,63 @@ public sealed class ControlTransportTests
     }
 
     [UnixFact]
+    public async Task Shared_control_client_enforces_each_connections_output_limit_in_either_order()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string payload = new('x', 9000);
+
+        // Order 1: default limit warms the shared client, tighter limit connects second.
+        await using (RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token))
+        {
+            await RawTmuxTestContext.SkipBelowControlClientAsync(token);
+            ServerConnectionOptions options = new()
+            {
+                TmuxBinaryPath = raw.TmuxBinaryPath,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+            };
+            Server wide = await Server.ConnectAsync(options, token);
+            _ = await wide.GetSessionsAsync(token);
+
+            Server capped = await Server.ConnectAsync(
+                options with { MaxCapturedBytesPerStream = 8192 },
+                token);
+            _ = await Assert.ThrowsAsync<TmuxTransportException>(
+                () => capped.ExecuteCommandAsync(["display-message", "-p", payload], token));
+
+            TmuxCommandResult wideReply = await wide.ExecuteCommandAsync(
+                ["display-message", "-p", payload],
+                token);
+            Assert.Equal(9001, wideReply.StandardOutput.Length);
+        }
+
+        // Order 2: tighter limit warms the shared client, default limit connects second.
+        await using (RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token))
+        {
+            await RawTmuxTestContext.SkipBelowControlClientAsync(token);
+            ServerConnectionOptions options = new()
+            {
+                TmuxBinaryPath = raw.TmuxBinaryPath,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+            };
+            Server capped = await Server.ConnectAsync(
+                options with { MaxCapturedBytesPerStream = 8192 },
+                token);
+            _ = await capped.GetSessionsAsync(token);
+
+            Server wide = await Server.ConnectAsync(options, token);
+            TmuxCommandResult wideReply = await wide.ExecuteCommandAsync(
+                ["display-message", "-p", payload],
+                token);
+            Assert.Equal(9001, wideReply.StandardOutput.Length);
+
+            _ = await Assert.ThrowsAsync<TmuxTransportException>(
+                () => capped.ExecuteCommandAsync(["display-message", "-p", payload], token));
+        }
+    }
+
+    [UnixFact]
     public async Task A_client_command_with_no_client_named_acts_on_the_client_that_is_not_the_librarys()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

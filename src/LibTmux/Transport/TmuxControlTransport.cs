@@ -143,19 +143,22 @@ internal sealed class TmuxControlTransport
     private readonly Func<ControlModeSession> _start;
     private readonly Func<TmuxVersion?> _version;
     private readonly Func<CancellationToken, Task<TmuxVersion?>>? _daemonVersion;
+    private readonly int? _maxOutputBytes;
 
     internal TmuxControlTransport(
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> process,
         TmuxControlClient client,
         Func<ControlModeSession> start,
         Func<TmuxVersion?>? version = null,
-        Func<CancellationToken, Task<TmuxVersion?>>? daemonVersion = null)
+        Func<CancellationToken, Task<TmuxVersion?>>? daemonVersion = null,
+        int? maxOutputBytes = null)
     {
         _daemonVersion = daemonVersion;
         _process = process;
         _client = client;
         _start = start;
         _version = version ?? (static () => null);
+        _maxOutputBytes = maxOutputBytes;
     }
 
     /// <summary>Gets whether one-shot commands use the control client unless a connection opts out.</summary>
@@ -217,7 +220,7 @@ internal sealed class TmuxControlTransport
         try
         {
             IReadOnlyList<string> lines = await session
-                .SendRawAsync(commands, probe, cancellationToken)
+                .SendRawAsync(commands, probe, cancellationToken, _maxOutputBytes)
                 .ConfigureAwait(false);
             return Result(request, 0, lines, []);
         }
@@ -230,9 +233,18 @@ internal sealed class TmuxControlTransport
         }
         catch (ControlModeReplyLimitException error)
         {
-            // The client is fine and went on; only this command's answer was too
-            // large to keep. A read can be asked of a process, which has its own
-            // bound; a command that changes things already ran.
+            // When the caller's own output cap was exceeded, surface the limit
+            // immediately without retrying through a process. Only a tighter
+            // shared-session ceiling falls back for reads.
+            if (error.CallerLimitExceeded)
+            {
+                throw new TmuxTransportException(
+                    error.Message,
+                    request.LogicalArguments,
+                    TmuxDispatchState.Dispatched,
+                    error);
+            }
+
             if (commands.All(static command => IsRead(command)))
             {
                 return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);

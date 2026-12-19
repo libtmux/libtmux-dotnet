@@ -102,12 +102,20 @@ public sealed partial class Window
     // psmux's target grammar takes a canonical session, window or pane, so
     // the placement index tmux needs to tell two linkings of one window apart
     // is not a target it accepts; there the window id names the placement.
-    private TmuxTarget? ScopedTarget() =>
+    internal (SessionId? Session, int? WindowIndex) PlacementScope() =>
         RelationReader.CapturedSession(_snapshot) is not SessionId session
-            ? null
+            ? (null, null)
             : TryReadIndex(out int index) && _owner?.Connection?.IsPsmux != true
-                ? TmuxTarget.In(session, index)
-                : TmuxTarget.In(session, _id);
+                ? (session, index)
+                : (session, null);
+
+    private TmuxTarget? ScopedTarget() =>
+        PlacementScope() switch
+        {
+            (SessionId session, int index) => TmuxTarget.In(session, index),
+            (SessionId session, null) => TmuxTarget.In(session, _id),
+            _ => null,
+        };
 
     /// <summary>Reads this window's panes from tmux.</summary>
     /// <param name="cancellationToken">Cancels the tmux command.</param>

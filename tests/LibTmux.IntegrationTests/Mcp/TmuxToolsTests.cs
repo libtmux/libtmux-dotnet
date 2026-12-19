@@ -292,9 +292,11 @@ public sealed class TmuxToolsTests
                 token);
             string suffix = Guid.NewGuid().ToString("N");
             string ready = $"shell-ready-{name}-{suffix}";
+            // Split the marker in the command text so terminal echo cannot
+            // satisfy WaitForTextAsync before the respawned shell executes it.
             string setup = "printf() { :; }; alias printf=:; "
                 + "readonly __lt=human __lt_errexit=human; "
-                + $"set -e; set -x; set -C; echo {ready}";
+                + $"set -e; set -x; set -C; echo shell-ready-{name}-\"{suffix}\"";
             await scope.Pane.SendKeysAsync(new SendKeysRequest { Text = setup, Literal = true }, token);
             _ = await mcp.Capabilities.WaitForTextAsync(
                 pane,

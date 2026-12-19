@@ -373,7 +373,9 @@ internal sealed class TmuxConnection
         ResolvedTmuxConnection resolved,
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> process)
     {
-        int cap = Options.MaxCapturedBytesPerStream ?? new TmuxTransportLimits().MaxCapturedBytesPerStream;
+        int defaultCap = new TmuxTransportLimits().MaxCapturedBytesPerStream;
+        int cap = Options.MaxCapturedBytesPerStream ?? defaultCap;
+        int sharedCap = Math.Max(cap, defaultCap);
         return new TmuxControlTransport(
             process,
             TmuxControlClient.For(
@@ -393,11 +395,11 @@ internal sealed class TmuxConnection
                 attachFlags: "ignore-size,no-output,new-layouts",
                 preventServerStart: true,
                 limits: new ControlModeLimits(
-                    maxLineBytes: cap,
-                    maxBlockLines: cap,
-                    maxBlockBytes: cap,
-                    maxReplyLines: cap,
-                    maxReplyBytes: cap,
+                    maxLineBytes: sharedCap,
+                    maxBlockLines: sharedCap,
+                    maxBlockBytes: sharedCap,
+                    maxReplyLines: sharedCap,
+                    maxReplyBytes: sharedCap,
                     failOnlyOversizedCommand: true)),
             RunningVersion,
             async token =>
@@ -407,7 +409,8 @@ internal sealed class TmuxConnection
                     await process(Support.Versions.ProbeRequest(marker), token).ConfigureAwait(false),
                     marker);
                 return answer.Kind is Support.Versions.ProbeKind.Version ? answer.Version : null;
-            }).ExecuteAsync;
+            },
+            maxOutputBytes: cap).ExecuteAsync;
     }
 
     /// <summary>Routes each request through an interceptor before tmux.</summary>

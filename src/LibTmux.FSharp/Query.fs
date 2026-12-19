@@ -180,21 +180,27 @@ type Query<'T>
         target: QueryTarget,
         session: SessionId option,
         window: WindowId option,
+        windowIndex: int option,
         filters: Filter<'T> list,
         native: string list
     ) =
     static member internal Create
-        (server: LibTmux.Server, target: QueryTarget, session: SessionId option, window: WindowId option)
-        =
+        (
+            server: LibTmux.Server,
+            target: QueryTarget,
+            session: SessionId option,
+            window: WindowId option,
+            ?windowIndex: int
+        ) =
         ArgumentNullException.ThrowIfNull(server)
-        Query<'T>(server, target, session, window, [], [])
+        Query<'T>(server, target, session, window, windowIndex, [], [])
 
     member internal _.Server = server
     member internal _.Filters = filters
     member internal _.Native = native
 
     member internal _.With(filters, native) =
-        Query<'T>(server, target, session, window, filters, native)
+        Query<'T>(server, target, session, window, windowIndex, filters, native)
 
     member internal _.Request =
         let filter =
@@ -216,7 +222,15 @@ type Query<'T>
                     |> List.fold (fun combined next -> "#{&&:" + combined + "," + next + "}") first
                 )
 
-        ListingRequest(target, Option.toNullable session, Option.toNullable window, filter, unsafeFilter, null)
+        ListingRequest(
+            target,
+            Option.toNullable session,
+            Option.toNullable window,
+            filter,
+            unsafeFilter,
+            null,
+            Option.toNullable windowIndex
+        )
 
 [<RequireQualifiedAccess>]
 module Query =

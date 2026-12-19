@@ -315,11 +315,13 @@ internal sealed class ControlModeSession : IControlModeSession, IControlModeEven
     /// <param name="commands">The commands, each as its argument vector.</param>
     /// <param name="probe">Receives the request's state, so a failure can say whether tmux may have run it.</param>
     /// <param name="cancellationToken">Stops waiting for the answer.</param>
+    /// <param name="maxReplyStreamBytes">Optional per-caller reply byte limit, capped by the session limit.</param>
     /// <returns>The lines tmux printed.</returns>
     internal Task<IReadOnlyList<string>> SendRawAsync(
         IReadOnlyList<IReadOnlyList<string>> commands,
         ControlModeSendProbe probe,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? maxReplyStreamBytes = null)
     {
         IReadOnlyList<string> first = commands[0];
         var placeholder = TmuxCommand.Create(first[0], [.. first.Skip(1)]);
@@ -342,7 +344,8 @@ internal sealed class ControlModeSession : IControlModeSession, IControlModeEven
             rendered,
             Encoding.UTF8.GetByteCount(rendered),
             cancellationToken,
-            probe);
+            probe,
+            maxReplyStreamBytes);
     }
 
     private Task<IReadOnlyList<string>> SendFlowCommandAsync(TmuxCommand command) =>
@@ -432,7 +435,8 @@ internal sealed class ControlModeSession : IControlModeSession, IControlModeEven
         string? renderedCommand,
         long renderedByteCount,
         CancellationToken cancellationToken,
-        ControlModeSendProbe? probe = null)
+        ControlModeSendProbe? probe = null,
+        int? maxReplyStreamBytes = null)
     {
         bool transferredSlot = false;
         try
@@ -459,7 +463,7 @@ internal sealed class ControlModeSession : IControlModeSession, IControlModeEven
             }
 
             renderedCommand ??= ControlModeCommandRenderer.Render(command);
-            var pending = new PendingControlModeCommand(command, sentinel);
+            var pending = new PendingControlModeCommand(command, sentinel, maxReplyStreamBytes);
             if (probe is not null)
             {
                 probe.Pending = pending;

@@ -21,6 +21,20 @@ changes under each shipped in the release after.
 
 - `Server.KillAsync` waits for the selected tmux daemon to exit before the
   caller can reuse the socket. (#247)
+- `Server.RunShellAsync`, `Server.DisplayMessageAsync`, `TmuxKeys.GetAllAsync`,
+  `Server.ShowCommandPromptAsync`, `Server.ConfirmBeforeAsync`, and
+  `Server.ShowMenuAsync` resolve the running tmux version before checking
+  optional capability-gated flags on unmaterialized handles, so flags such as
+  `RunShellRequest.WorkingDirectory` are no longer dropped through
+  `OwnedServerScope.Value`. (#267)
+- Shared control-mode connections enforce tighter
+  `ServerConnectionOptions.MaxCapturedBytesPerStream` limits per connection
+  instead of reusing the limit from whichever connection warmed the client
+  first. Limits above the shared client's ceiling still fall back to process
+  transport for reads. (#268)
+- `Server.IfShellAsync` quotes each `ThenCommand` and `ElseCommand` argument
+  vector instead of flattening arguments with unquoted spaces, preserving
+  multiword and quoted arguments. (#269)
 
 ### Changed
 

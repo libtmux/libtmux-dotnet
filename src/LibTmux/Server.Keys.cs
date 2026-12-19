@@ -60,10 +60,19 @@ public sealed partial class Server
     {
         List<string> arguments = ["list-keys"];
         ServerUtilities.AddValue(arguments, "-T", keyTable);
-        if (format is not null
-            && RequiresCapability(ServerUtilities.ListKeysFormatCapability, LogListKeysFormat))
+        if (format is not null)
         {
-            ServerUtilities.AddValue(arguments, "-F", format);
+            (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+                await ResolveCapabilityVersionAsync(needed: true, cancellationToken)
+                    .ConfigureAwait(false);
+            if (RequiresCapability(
+                    resolvedVersion,
+                    resolvedRawVersion,
+                    ServerUtilities.ListKeysFormatCapability,
+                    LogListKeysFormat))
+            {
+                ServerUtilities.AddValue(arguments, "-F", format);
+            }
         }
 
         return await ReadUtilityAsync(arguments, cancellationToken).ConfigureAwait(false);

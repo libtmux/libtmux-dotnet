@@ -203,3 +203,37 @@ module QueryTests =
         let id = PaneId 17
         let expectedId = translate <@ Func<LibTmux.Pane, bool>(fun pane -> pane.Id = id) @>
         Assert.Equal(expectedId, Filter.eq id PaneFields.id |> Filter.toDocument)
+
+    [<Fact>]
+    let ``Window.panes preserves linked window placement index`` () =
+        task {
+            let ct = TestContext.Current.CancellationToken
+
+            use! scope =
+                LibTmux.Testing.TmuxTestFactory().CreateSessionAsync(cancellationToken = ct)
+
+            let! windows = scope.Session.GetWindowsAsync(ct)
+            let original = windows[0]
+            let firstIndex = original.Index
+            let secondIndex = if firstIndex = 7 then 8 else 7
+
+            do!
+                original.LinkAsync(
+                    LinkWindowRequest(scope.Session.Id.ToString(), TargetIndex = string secondIndex, Detach = true),
+                    ct
+                )
+
+            let! listed = scope.Session.GetWindowsAsync(ct)
+
+            let atFirst =
+                listed |> Seq.find (fun w -> w.Id = original.Id && w.Index = firstIndex)
+
+            let atSecond =
+                listed |> Seq.find (fun w -> w.Id = original.Id && w.Index = secondIndex)
+
+            let! panesFirst = atFirst |> Window.panes |> Query.list ct
+            let! panesSecond = atSecond |> Window.panes |> Query.list ct
+
+            Assert.Equal(firstIndex, Assert.Single(panesFirst).Window.Index)
+            Assert.Equal(secondIndex, Assert.Single(panesSecond).Window.Index)
+        }

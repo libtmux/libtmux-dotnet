@@ -192,7 +192,14 @@ module Window =
     let placementKey window = Placement.key window
 
     let panes (window: LibTmux.Window) =
-        Query<LibTmux.Pane>.Create(window.Server, QueryTarget.Pane, None, Some window.Id)
+        let struct (session, windowIndex) = window.PlacementScope()
+
+        match Option.ofNullable session, Option.ofNullable windowIndex with
+        | Some sessionId, Some index ->
+            Query<LibTmux.Pane>.Create(window.Server, QueryTarget.Pane, Some sessionId, Some window.Id, index)
+        | Some sessionId, None ->
+            Query<LibTmux.Pane>.Create(window.Server, QueryTarget.Pane, Some sessionId, Some window.Id)
+        | None, _ -> Query<LibTmux.Pane>.Create(window.Server, QueryTarget.Pane, None, Some window.Id)
 
     let activePane (cancellationToken: CancellationToken) (window: LibTmux.Window) =
         window.GetActivePaneAsync(cancellationToken)

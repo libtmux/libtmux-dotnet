@@ -17,6 +17,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- `Window.panes` preserves the linked window placement index when querying a
+  window linked at multiple indices in the same session. (#270)
+
 ### Changed
 
 ### Removed
