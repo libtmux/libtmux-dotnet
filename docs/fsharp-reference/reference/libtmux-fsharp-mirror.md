@@ -69,6 +69,8 @@ The caller owns and asynchronously disposes the returned mirror.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;ServerMirror&gt;</span></code>
 
+`IncompleteSnapshotException` The session was not read through a server.
+
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The interval is negative.
 
 `TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
@@ -96,6 +98,8 @@ As <code>waitUntil</code>, returning <code>None</code> only when the wait&#39;s 
 **mirror**: <code>ServerMirror</code>
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>ServerMirrorView&#32;option</span>&gt;</span></code>
+
+[ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The timeout is not positive and not infinite.
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The mirror ended first.
 
@@ -140,6 +144,8 @@ A view is published only when something besides activity times, cursor
 **mirror**: <code>ServerMirror</code>
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;ServerMirrorView&gt;</span></code>
+
+[ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The timeout is not positive and not infinite.
 
 `TmuxWaitTimeoutException` No view satisfied the condition in time.
 

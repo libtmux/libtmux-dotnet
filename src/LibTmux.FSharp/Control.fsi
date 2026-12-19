@@ -150,6 +150,7 @@ module Mirror =
 
     /// <summary>Mirrors a server, also capturing whenever it has been quiet for an interval.</summary>
     /// <remarks>The caller owns and asynchronously disposes the returned mirror.</remarks>
+    /// <exception cref="T:LibTmux.IncompleteSnapshotException">The session was not read through a server.</exception>
     /// <exception cref="T:System.ArgumentOutOfRangeException">The interval is negative.</exception>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
     /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
@@ -170,6 +171,7 @@ module Mirror =
     /// positions and history sizes changes, so a condition on those alone can
     /// wait for an unrelated change. Wait on output with the pane waits.
     /// </remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">The timeout is not positive and not infinite.</exception>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">No view satisfied the condition in time.</exception>
     /// <exception cref="T:System.InvalidOperationException">The mirror ended first.</exception>
     val waitUntil:
@@ -181,6 +183,7 @@ module Mirror =
 
     /// <summary>Waits until a view satisfies a condition, or returns None when none did in time.</summary>
     /// <remarks>As <c>waitUntil</c>, returning <c>None</c> only when the wait's own deadline expires; predicate exceptions and cancellation propagate.</remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">The timeout is not positive and not infinite.</exception>
     /// <exception cref="T:System.InvalidOperationException">The mirror ended first.</exception>
     val tryWaitUntil:
         cancellationToken: CancellationToken ->

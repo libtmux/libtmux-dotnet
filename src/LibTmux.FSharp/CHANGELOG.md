@@ -17,7 +17,23 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- Validated `filter` with `ArgumentNullException.ThrowIfNull(filter, nameof filter)`
+  in `Query.where` and passed `nameof filter` in `Query.whereUnsafe`. (#313)
+
 ### Changed
+
+- Replaced stale "it never started" wording for `PaneRun.NotStarted` in
+  `src/LibTmux.FSharp/README.md` with "no start marker was observed". (#313)
+- Documented `IncompleteSnapshotException` on `Mirror.startRefreshing`,
+  `ArgumentOutOfRangeException` on `Mirror.waitUntil` and
+  `Mirror.tryWaitUntil`, and `TmuxVersionTooLowException` on
+  `Query.exactlyOne`, `Query.tryExactlyOne`, and `Query.atMostOne`. (#313)
+- Fixed the `SendKeysRequest` conversion count in `docs/fsharp/modes.md`
+  (39 request types with `ToCommand`, `SendKeysRequest` with
+  `ToCommands`), added `Control.watchPanes` to `docs/fsharp/streams.md`,
+  keyed `PaneGate` by `(pane.Generation, pane.Id)` in `GuideSnippets.fs`
+  and `docs/fsharp/service.md`, and gated the README tour in
+  `LibTmux.FSharp.Examples` on tmux 3.4+. (#313)
 
 ### Removed
 

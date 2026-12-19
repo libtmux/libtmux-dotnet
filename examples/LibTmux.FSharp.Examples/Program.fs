@@ -211,9 +211,10 @@ let private runAsync () =
         // Control clients are promised from tmux 3.7 and running a command in a
         // pane from 3.4, so older daemons skip the parts that need them.
         let controlOk = scope.Server.Version.Value.IsAtLeast(TmuxVersion.Parse "3.7")
+        let runOk = scope.Server.Version.Value.IsAtLeast(TmuxVersion.Parse "3.4")
 
         let! tour =
-            if not controlOk then
+            if not runOk then
                 Task.FromResult None
             else
                 task {
@@ -233,7 +234,7 @@ let private runAsync () =
                 }
 
         match tour with
-        | None when not controlOk -> printfn "SKIP README tour: needs tmux 3.7"
+        | None when not runOk -> printfn "SKIP README tour: needs tmux 3.4"
         | Some(true, 0, listing) when listing |> Seq.exists (fun line -> line.Contains "usr") -> ()
         | unexpected -> failwithf "The README tour did not send, wait and run: %A" unexpected
 

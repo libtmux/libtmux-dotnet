@@ -755,11 +755,13 @@ module internal GuideSnippets =
 
     /// Lets one task at a time type into a pane, run in it, or wait on what it typed.
     type PaneGate() =
-        let gates = ConcurrentDictionary<PaneId, SemaphoreSlim>()
+        let gates = ConcurrentDictionary<ServerGeneration * PaneId, SemaphoreSlim>()
 
         member _.UseAsync(pane: Pane, cancellationToken: CancellationToken, work: unit -> Task<'T>) =
             task {
-                let gate = gates.GetOrAdd(pane.Id, fun _ -> new SemaphoreSlim(1, 1))
+                let gate =
+                    gates.GetOrAdd((pane.Generation, pane.Id), fun _ -> new SemaphoreSlim(1, 1))
+
                 do! gate.WaitAsync(cancellationToken)
 
                 try

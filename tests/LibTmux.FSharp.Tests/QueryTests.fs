@@ -284,3 +284,27 @@ module QueryTests =
         let titleNullPane = Pane(server, connection, generation, PaneId 3, titleNullFields)
         Assert.True((Filter.toPredicate (Filter.eq nullTitle PaneFields.title)) titleNullPane)
         Assert.False((Filter.toPredicate (Filter.ne nullTitle PaneFields.title)) titleNullPane)
+
+    [<Fact>]
+    let ``Query.where and whereUnsafe reject null filter`` () =
+        let connection =
+            TmuxConnection(
+                ServerConnectionOptions(SocketName = "fsharp-where-null-unit"),
+                Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun _ _ ->
+                    raise (InvalidOperationException "Null filter validation must not reach tmux."))
+            )
+
+        let server = Server(connection, ServerGeneration(94, 904), "tmux 3.7")
+        let query = server |> Server.panes
+
+        let whereEx =
+            Assert.Throws<ArgumentNullException>(fun () ->
+                query |> Query.where (Unchecked.defaultof<Filter<LibTmux.Pane>>) |> ignore)
+
+        Assert.Equal("filter", whereEx.ParamName)
+
+        let unsafeEx =
+            Assert.Throws<ArgumentNullException>(fun () ->
+                query |> Query.whereUnsafe (Unchecked.defaultof<UnsafeTmuxFilter>) |> ignore)
+
+        Assert.Equal("filter", unsafeEx.ParamName)
