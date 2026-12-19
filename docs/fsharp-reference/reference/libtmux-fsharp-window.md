@@ -26,9 +26,11 @@ Identifies window placements and starts queries confined to one window.
  <a href="../reference/libtmux-fsharp-window.md#activePane">Window.activePane</a>,
  <a href="../reference/libtmux-fsharp-window.md#placementKey">Window.placementKey</a></p><p class='fsdocs-para'><b>Arranging.</b> Layouts are passed as a typed <code>Layout</code> union
  (<code>EvenHorizontal</code>, <code>Tiled</code>, <code>Custom</code>): a blank custom string
- raises <a href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a>, and an unrecognised layout
- is refused with TmuxWindowException before anything
- is sent. Resizing and moving take the core request.
+ raises <a href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a>, an unrecognised layout is
+ refused with TmuxWindowException before anything is
+ sent, and a layout form unavailable on the running tmux release raises
+ TmuxUnsupportedOnReleaseException. Resizing and
+ moving take the core request.
  </p><p class='fsdocs-para'><a href="../reference/libtmux-fsharp-window.md#setLayout">Window.setLayout</a>,
  <a href="../reference/libtmux-fsharp-window.md#resize">Window.resize</a>,
  <a href="../reference/libtmux-fsharp-window.md#move">Window.move</a></p><p class='fsdocs-para'><b>Changing the window.</b> Renaming returns a handle carrying the new name,
@@ -232,5 +234,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A custom layout string is blank.
 
 `TmuxWindowException`tmux may not recognise the layout, so it is refused before anything is sent.
+
+`TmuxUnsupportedOnReleaseException` The layout form requires a newer tmux release.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L267)

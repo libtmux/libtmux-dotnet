@@ -356,7 +356,7 @@ module Session =
         cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>
 
     /// <summary>Creates a window from a <c>WindowSpec</c>, applies its splits in order, and returns the window.</summary>
-    /// <remarks>Full-flag creation (<c>Session.newWindow</c>) intentionally accepts the core request record rather than duplicating multi-field DTOs.</remarks>
+    /// <remarks>Full-flag creation (<c>Session.newWindow</c>) intentionally accepts the core request record rather than duplicating multi-field DTOs. If a later split fails, the newly created window remains in the session.</remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">A split size is out of range.</exception>
     val newWindowWith:
         cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>
@@ -394,9 +394,11 @@ module Session =
 /// <para>
 /// <b>Arranging.</b> Layouts are passed as a typed <c>Layout</c> union
 /// (<c>EvenHorizontal</c>, <c>Tiled</c>, <c>Custom</c>): a blank custom string
-/// raises <see cref="T:System.ArgumentException" />, and an unrecognised layout
-/// is refused with <see cref="T:LibTmux.TmuxWindowException" /> before anything
-/// is sent. Resizing and moving take the core request.
+/// raises <see cref="T:System.ArgumentException" />, an unrecognised layout is
+/// refused with <see cref="T:LibTmux.TmuxWindowException" /> before anything is
+/// sent, and a layout form unavailable on the running tmux release raises
+/// <see cref="T:LibTmux.TmuxUnsupportedOnReleaseException" />. Resizing and
+/// moving take the core request.
 /// </para>
 /// <para>
 /// <see cref="M:LibTmux.FSharp.Window.setLayout" />,
@@ -450,6 +452,7 @@ module Window =
     /// <remarks>The core's <c>Window.SelectLayoutAsync</c> with a typed layout; pass a request to it to cycle layouts instead.</remarks>
     /// <exception cref="T:System.ArgumentException">A custom layout string is blank.</exception>
     /// <exception cref="T:LibTmux.TmuxWindowException">tmux may not recognise the layout, so it is refused before anything is sent.</exception>
+    /// <exception cref="T:LibTmux.TmuxUnsupportedOnReleaseException">The layout form requires a newer tmux release.</exception>
     val setLayout:
         cancellationToken: CancellationToken -> layout: Layout -> window: LibTmux.Window -> Task<LibTmux.Window>
 
@@ -723,6 +726,7 @@ module Pane =
     /// that prints more than scrollback holds reports <c>LinesMissed</c>, and its
     /// <c>Output</c> is then what the pane still showed.
     /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.4, which lacks exact named buffer deletion.</exception>
     /// <exception cref="T:LibTmux.TmuxPaneException">The pane is in a mode, not running a POSIX shell, or its program has exited; or it changed during every read before the command was sent.</exception>
     /// <exception cref="T:LibTmux.TmuxObjectNotFoundException">tmux no longer has the pane.</exception>
     /// <exception cref="T:LibTmux.LibTmuxException">The command was sent and the run was cancelled or could not be observed; <c>TmuxFailure.MayHaveRun</c> matches it, and the pane needs inspecting before a retry.</exception>

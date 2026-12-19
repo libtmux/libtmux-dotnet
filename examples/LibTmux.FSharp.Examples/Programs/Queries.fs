@@ -136,9 +136,17 @@ let runAsync () =
         | Error NoMatches -> printfn "named: Error NoMatches"
         | Error MultipleMatches -> printfn "named: Error MultipleMatches"
 
-        printfn "tailing: %A" [ for session in tailing -> session.Name ]
-        printfn "make panes: %A" makePanes
-        printfn "error row: %A" errorRow
+        let formatNames (items: seq<string>) =
+            "[" + (items |> Seq.map (sprintf "\"%s\"") |> String.concat "; ") + "]"
+
+        let formatIntOption (value: int option) =
+            match value with
+            | Some n -> $"Some {n}"
+            | None -> "None"
+
+        printfn "tailing: %s" (formatNames (tailing |> Seq.map _.Name))
+        printfn "make panes: %s" (formatIntOption makePanes)
+        printfn "error row: %s" (formatIntOption errorRow)
         printfn "active panes: %d" active.Count
         printfn "deploy: absent %b, then found %b" existing.IsNone found.IsSome
         printfn "at most one of every session: %s" several

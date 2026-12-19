@@ -215,7 +215,12 @@ FSHARP_TASKS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ),
     (
         "Failures and retries",
-        ("Retry.ifNotSent", "Retry.ifNotSentAfter", "Retry.ifNotSentUnit"),
+        (
+            "Retry.ifNotSent",
+            "Retry.ifNotSentAfter",
+            "Retry.ifNotSentUnit",
+            "Retry.ifNotSentUnitAfter",
+        ),
         ("TmuxFailure", "Retry"),
     ),
     ("Async workflows", ("TmuxAsync.awaitTask", "TmuxAsync.awaitUnitTask"), ("TmuxAsync",)),

@@ -177,7 +177,7 @@ module internal GuideSnippets =
 
     let editorFilter = sessionsWithCommands [ "nvim"; "vim" ]
 
-    printfn "capture depth: %A" (Filter.toDocument editorFilter).RequiredSnapshotDepth
+    printfn "capture depth: %s" ((Filter.toDocument editorFilter).RequiredSnapshotDepth.ToString())
     // endfsharp-snippet
 
     let readMatchingSessionNamesAsync (commands: string list) (cancellationToken: CancellationToken) (server: Server) =

@@ -159,7 +159,7 @@ module Control =
             })
 
     let cleanupFailure (error: exn) =
-        ArgumentNullException.ThrowIfNull(error, "error")
+        ArgumentNullException.ThrowIfNull(error, nameof error)
 
         match error.Data[CleanupFailure.key] with
         | :? exn as cleanup -> Some cleanup

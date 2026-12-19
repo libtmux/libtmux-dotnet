@@ -19,6 +19,19 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- Documented `TmuxVersionTooLowException` on `Pane.run` (and the tmux 3.4
+  floor in `docs/fsharp/getting-started.md`),
+  `TmuxUnsupportedOnReleaseException` on `Window.setLayout`, and
+  partial-failure semantics on `Session.newWindowWith`. (#309)
+- Added `Window.kill` and `Options.set` to the README Build table, added
+  `Retry.ifNotSentUnitAfter` to the `docs/fsharp/api.md` quick row, and
+  broadened NativeAOT `%A` guidance to structured F# values. (#309)
+- Replaced `%A` formatting in the published `Queries`, `ServerFilters`,
+  `SendWaitRead`, `ServerLookups`, and `GuideSnippets` examples with
+  non-reflective formatting while preserving stdout byte-for-byte. (#309)
+- Used `nameof` for parameter names in `Control.cleanupFailure` and
+  `Server.tryFindClient`. (#309)
+
 ### Removed
 
 ## [0.4.1] — 2026-12-19

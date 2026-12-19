@@ -182,7 +182,7 @@ module Server =
         }
 
     let tryFindClient (cancellationToken: CancellationToken) name (server: LibTmux.Server) =
-        ArgumentException.ThrowIfNullOrWhiteSpace(name, "name")
+        ArgumentException.ThrowIfNullOrWhiteSpace(name, nameof name)
 
         backgroundTask {
             let! clients = server.GetClientsAsync(cancellationToken)

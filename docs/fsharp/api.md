@@ -28,7 +28,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane) | [PaneWait](#panewait), [PaneRun](#panerun) |
 | Stream events | [`Control.withSession`](#control), [`Control.watchPane`](#control), [`Control.watchPanes`](#control), [`Control.foldWhile`](#control) | [Control](#control), [StreamStep](#streamstep), [PaneWatch](#panewatch) |
 | Live state and snapshots | [`Mirror.start`](#mirror), [`Mirror.tryWaitUntil`](#mirror), [`Server.capture`](#server) | [Mirror](#mirror), [Snapshot](#snapshot), [CaptureState](#capturestate) |
-| Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
+| Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry), [`Retry.ifNotSentUnitAfter`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
 | Async workflows | [`TmuxAsync.awaitTask`](#tmuxasync), [`TmuxAsync.awaitUnitTask`](#tmuxasync) | [TmuxAsync](#tmuxasync) |
 
 ## CaptureState
