@@ -21,6 +21,16 @@ changes under each shipped in the release after.
 
 ### Changed
 
+### Removed
+
+## [0.3.2] — 2026-12-19
+
+### Added
+
+### Fixed
+
+### Changed
+
 - `McpStartup` documents why `IOException` and `UnauthorizedAccessException`
   are skipped while probing candidate `tmux` paths. (#266)
 
@@ -539,7 +549,8 @@ No entries for `LibTmux.Mcp`.
 
 - `LibTmux.Mcp` — a Model Context Protocol server, installed as a .NET tool.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
 [0.2.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.1
