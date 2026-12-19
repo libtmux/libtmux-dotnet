@@ -626,6 +626,7 @@ public sealed class PaneRunTests
     [UnixFact]
     public async Task Timed_out_run_that_overflowed_history_still_records_execution()
     {
+        TmuxFeatureSupport.RequireNamedBuffers();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         // Set history-limit before creating the pane so tmux applies the small buffer to it.
