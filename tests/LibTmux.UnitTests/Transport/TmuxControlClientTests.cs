@@ -254,6 +254,44 @@ public sealed class TmuxControlClientTests
     }
 
     [Fact]
+    public async Task EvictAsync_waits_for_stale_session_replacement_disposal()
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        CancellationToken token = timeout.Token;
+        string key = $"evict-stale-replace-{Guid.NewGuid():N}";
+        var staleProcess = new GatedExitProcess(gateErrorPumpStop: true);
+        var replacementProcess = new DelayedAttachProcess();
+
+        using (TmuxControlClient.Lease lease = TmuxControlClient.Acquire(key))
+        {
+            ControlModeSession? first = await lease.Client.GetAsync(() => new ControlModeSession(staleProcess), token);
+            Assert.NotNull(first);
+
+            // Mark the stale process exited without ending its stream so only
+            // GetCoreAsync's replacement branch starts disposing it.
+            staleProcess.MarkExited();
+
+            replacementProcess.EmitSessionChanged();
+            ControlModeSession? second = await lease.Client.GetAsync(() => new ControlModeSession(replacementProcess), token);
+            Assert.NotNull(second);
+            Assert.NotSame(first, second);
+            await staleProcess.WaitingForExit.WaitAsync(token);
+        }
+
+        Task evicting = TmuxControlClient.EvictAsync(key);
+        await Task.Delay(50, token);
+        Assert.False(evicting.IsCompleted);
+
+        staleProcess.ReleaseExit();
+        await evicting.WaitAsync(token);
+        Assert.True(staleProcess.HasExited);
+        Assert.True(replacementProcess.HasExited);
+        Assert.Null(TmuxControlClient.Find(key));
+        Assert.Equal(0, TmuxControlClient.PendingShutdownCount);
+    }
+
+    [Fact]
     public void ServerConnectionOptions_rejects_undefined_transport_mode() =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ServerConnectionOptions { TransportMode = (TmuxTransportMode)99 });
@@ -264,10 +302,12 @@ public sealed class TmuxControlClientTests
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _waitingForExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _releaseExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly bool _gateErrorPumpStop;
         private int _hasExited;
 
-        public GatedExitProcess(bool emitSessionChangedOnInit = true)
+        public GatedExitProcess(bool emitSessionChangedOnInit = true, bool gateErrorPumpStop = false)
         {
+            _gateErrorPumpStop = gateErrorPumpStop;
             _output.Writer.TryWrite("%begin 1 1 0");
             _output.Writer.TryWrite("%end 1 1 0");
             if (emitSessionChangedOnInit)
@@ -291,6 +331,8 @@ public sealed class TmuxControlClientTests
             _output.Writer.TryWrite("%exit");
             _ = _output.Writer.TryComplete();
         }
+
+        internal void MarkExited() => _ = Interlocked.Exchange(ref _hasExited, 1);
 
         internal void ReleaseExit()
         {
@@ -323,6 +365,18 @@ public sealed class TmuxControlClientTests
 
         public Task WaitForExitAsync(CancellationToken cancellationToken = default)
         {
+            _ = _waitingForExit.TrySetResult();
+            return _releaseExit.Task.WaitAsync(cancellationToken);
+        }
+
+        public Task StopErrorPumpAsync(CancellationToken cancellationToken)
+        {
+            if (!_gateErrorPumpStop)
+            {
+                return Task.CompletedTask;
+            }
+
+            _ = _output.Writer.TryComplete();
             _ = _waitingForExit.TrySetResult();
             return _releaseExit.Task.WaitAsync(cancellationToken);
         }

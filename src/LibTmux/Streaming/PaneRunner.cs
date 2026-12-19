@@ -1165,6 +1165,7 @@ internal static partial class PaneRunner
         }
         catch (Exception)
         {
+            // Fall through to the authenticated pane listing to classify pane or server state.
         }
 
         try

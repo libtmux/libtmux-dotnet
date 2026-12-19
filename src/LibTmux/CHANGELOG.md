@@ -19,7 +19,14 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `TmuxControlClient.GetCoreAsync` tracks stale session and follow-loop
+  disposal in `PendingShutdowns` when replacing a stopped session, so
+  `EvictAsync` waits until teardown finishes. (#266)
+
 ### Changed
+
+- `PaneRunner.ObserveRetainedRunAsync` documents its fallback catch before
+  re-reading the authenticated pane listing. (#266)
 
 ### Removed
 
