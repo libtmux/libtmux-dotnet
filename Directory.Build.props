@@ -35,14 +35,14 @@
          is. 0.0.0-0 is the lowest version NuGet accepts at all and tells a
          reader nothing; this is the floor among the ones that say alpha, and
          every 0.0.0-alpha.N, 0.0.1, 0.1.0 and 1.0.0 sorts above it. -->
-    <VersionPrefix>0.1.4</VersionPrefix>
+    <VersionPrefix>0.2.0</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- Each package's note links its own changelog, so a reader of one package
          is not sent to the history of the other seven. The note still says the
          suite shares one version, because that is why this release covers
          every package. Why one version covers the suite, and when that is
          revisited: ADR 0007. -->
-    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Adds TmuxTransportMode, bounds and evicts shared control-client registry entries, caches row-separator bytes, and includes the 0.1.3 bug fixes (unmaterialized-handle capability checks, per-connection control-client capture limits, if-shell quoting, F# linked-window placement indices, Server.KillAsync exit waiting, and System.Text.Json dependency floor). Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Extracts the Windows and WSL psmux query preview into LibTmux.Psmux, adds reflection-free NativeAOT-safe entity queries and live -f row-narrowing queries (with F# IsTrimmable/IsAotCompatible parity and Selection.tryExactlyOne/atMostOne), introduces TmuxSize and typed TmuxNotification records, consolidates Window.Active, renames Pane.OpenWindowFinderAsync and Pane.SendEnterAsync, and adds exact session-by-name lookup and string overloads. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Tony Narlock</Authors>
     <Copyright>Copyright (c) 2026 Tony Narlock &lt;tony@git-pull.com&gt;</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -17,6 +17,16 @@ changes under each shipped in the release after.
 
 ### Added
 
+### Fixed
+
+### Changed
+
+### Removed
+
+## [0.2.0] — 2026-12-19
+
+### Added
+
 - Reflection-free, NativeAOT-safe `QueryExtensions.CompileSession`,
   `CompileWindow`, `CompilePane`, `CompileClient`, and concrete `Matching`
   overloads for `Session`, `Window`, `Pane`, and `Client` backed by

@@ -442,7 +442,7 @@
       "libtmux.extensions.dependencyinjection": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )",
+          "LibTmux": "[0.2.0, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.15, )",
           "Microsoft.Extensions.Options": "[10.0.15, )"
         }
@@ -450,7 +450,7 @@
       "libtmux.mcp": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )",
+          "LibTmux": "[0.2.0, )",
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "ModelContextProtocol": "[2.4.0, )",
           "ModelContextProtocol.Extensions.Tasks": "[2.4.0, )"
@@ -459,19 +459,19 @@
       "libtmux.psmux": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "libtmux.query.json": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "libtmux.testing": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
@@ -1046,7 +1046,7 @@
       "libtmux.extensions.dependencyinjection": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )",
+          "LibTmux": "[0.2.0, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[8.0.0, )",
           "Microsoft.Extensions.Options": "[8.0.0, )"
         }
@@ -1054,7 +1054,7 @@
       "libtmux.mcp": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )",
+          "LibTmux": "[0.2.0, )",
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "ModelContextProtocol": "[2.4.0, )",
           "ModelContextProtocol.Extensions.Tasks": "[2.4.0, )"
@@ -1063,19 +1063,19 @@
       "libtmux.psmux": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "libtmux.query.json": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "libtmux.testing": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.1.4, )"
+          "LibTmux": "[0.2.0, )"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {

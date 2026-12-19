@@ -29,6 +29,12 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+### Removed
+
+## [0.2.0] — 2026-12-19
+
+### Changed
+
 - Extracted the Windows and WSL psmux query preview into the dedicated
   `LibTmux.Psmux` package (`src/LibTmux.Psmux`) and updated `LibTmux.slnx`,
   `docs/public-api.json`, `REVIEW.md`, `tests/LibTmux.PackageConsumer`,
@@ -44,8 +50,6 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
   `Pane.OpenWindowFinderAsync`, `Pane.SendEnterAsync`, exact session lookup by
   name, string overloads, and the three co-versioned `InternalsVisibleTo` seams.
   (#276)
-
-### Removed
 
 ## [0.1.4] — 2026-12-18
 

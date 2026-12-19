@@ -15,6 +15,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+### Fixed
+
+### Changed
+
+### Removed
+
+## [0.2.0] — 2026-12-19
+
+### Added
+
 - `Selection.tryExactlyOne` and `Selection.atMostOne` for NativeAOT-safe
   single-match selection over ordinary sequences. (#281)
 - `Control.tryParseNotification` returning `TmuxNotification option`. (#277)
