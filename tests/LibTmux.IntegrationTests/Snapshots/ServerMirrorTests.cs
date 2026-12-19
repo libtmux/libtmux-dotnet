@@ -202,4 +202,42 @@ public sealed class ServerMirrorTests
         IReadOnlyList<Session> sessions = await server.GetSessionsAsync(token);
         return Assert.Single(sessions, session => session.Name == raw.SessionName);
     }
+
+    [UnixFact]
+    public async Task WaitUntilAsync_separates_owned_expiry_from_predicate_faults_and_cancellation()
+    {
+        TmuxFeatureSupport.RequireControl();
+        using CancellationTokenSource bound = Bounded();
+        CancellationToken token = bound.Token;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Session anchor = await AnchorAsync(raw, token);
+        await using ServerMirror mirror = await ServerMirror.OpenAsync(anchor, cancellationToken: token);
+
+        using var preCanceled = new CancellationTokenSource();
+        preCanceled.Cancel();
+        int predicateCalls = 0;
+        OperationCanceledException preCancelError = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => mirror.WaitUntilAsync(_ => { predicateCalls++; return true; }, Arrival, preCanceled.Token));
+        Assert.Equal(preCanceled.Token, preCancelError.CancellationToken);
+        Assert.Equal(0, predicateCalls);
+
+        using var foreign = new CancellationTokenSource();
+        foreign.Cancel();
+        OperationCanceledException foreignFinite = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => mirror.WaitUntilAsync(_ => throw new OperationCanceledException(foreign.Token), Arrival, token));
+        Assert.Equal(foreign.Token, foreignFinite.CancellationToken);
+
+        OperationCanceledException foreignInfinite = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => mirror.WaitUntilAsync(_ => throw new OperationCanceledException(foreign.Token), Timeout.InfiniteTimeSpan, token));
+        Assert.Equal(foreign.Token, foreignInfinite.CancellationToken);
+
+        var predicateTimeout = new TmuxWaitTimeoutException("predicate timed out", TimeSpan.FromMilliseconds(25));
+        TmuxWaitTimeoutException thrownTimeout = await Assert.ThrowsAsync<TmuxWaitTimeoutException>(
+            () => mirror.WaitUntilAsync(_ => throw predicateTimeout, Arrival, token));
+        Assert.Same(predicateTimeout, thrownTimeout);
+
+        Assert.Null(await mirror.WaitForMatchAsync(_ => false, TimeSpan.FromMilliseconds(40), token));
+        await Assert.ThrowsAsync<TmuxWaitTimeoutException>(
+            () => mirror.WaitUntilAsync(_ => false, TimeSpan.FromMilliseconds(40), token));
+    }
 }

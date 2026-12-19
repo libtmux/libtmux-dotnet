@@ -19,8 +19,10 @@ Streams are cold: nothing is read until a consumer enumerates one, and the
 Returns the cleanup failure attached to the exception a helper rethrew.
 
 When work and cleanup both fail, the helpers rethrow the work&#39;s exception
- unchanged and attach the cleanup&#39;s; this reads it back. The work&#39;s
- exception keeps its type so that a handler written for it, such as
+ unchanged and attach the cleanup&#39;s; this reads it back. A single cleanup
+ failure is kept by identity. When nested scopes both fail during cleanup,
+ they are combined in inner-then-outer order into an <code>AggregateException</code>.
+ The work&#39;s exception keeps its type so that a handler written for it, such as
  <code>:? TmuxPaneException</code> or a <code>when</code> filter, still matches;
  an <code>AggregateException</code> of both would slip past those handlers.
 
@@ -30,7 +32,7 @@ When work and cleanup both fail, the helpers rethrow the work&#39;s exception
 
 Returns: <code><span>exn&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L147)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L169)
 
 <a name="enter"></a>
 
@@ -49,7 +51,7 @@ The caller owns and asynchronously disposes the returned client. On a
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;IControlModeSession&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L58)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L80)
 
 <a name="enterSession"></a>
 
@@ -69,7 +71,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `IncompleteSnapshotException` The session was not read through a server.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L61)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L83)
 
 <a name="events"></a>
 
@@ -85,7 +87,7 @@ A client has one event stream; reading it while another reader is reading raises
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.collections.generic.iasyncenumerable-1">IAsyncEnumerable</a>&lt;TmuxEvent&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L77)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L99)
 
 <a name="foldWhile"></a>
 
@@ -109,7 +111,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'State, 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L119)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L141)
 
 <a name="iter"></a>
 
@@ -131,7 +133,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L105)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L127)
 
 <a name="tryParseNotification"></a>
 
@@ -145,7 +147,7 @@ Parses a recognized control-mode notification into its typed record, or <code>No
 
 Returns: <code><span>TmuxNotification&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L79)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L101)
 
 <a name="useSession"></a>
 
@@ -165,7 +167,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'State
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L64)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L86)
 
 <a name="watchPane"></a>
 
@@ -199,7 +201,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.coll
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The pane&#39;s window left the client&#39;s session while it was watched, so tmux sends none of its output any more.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L87)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L109)
 
 <a name="watchPanes"></a>
 
@@ -226,7 +228,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.coll
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) A pane&#39;s window left the client&#39;s session while it was watched.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L90)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L112)
 
 <a name="withSession"></a>
 
@@ -251,4 +253,4 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'State
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L67)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L89)

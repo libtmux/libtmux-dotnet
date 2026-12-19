@@ -158,7 +158,9 @@ module Retry =
     /// the operation awaits, including through nested retries. An operation of
     /// several steps whose first step ran is therefore not repeated because a
     /// later step was refused before dispatch. Any other failure, and
-    /// cancellation, propagates at once. A read that is safe to repeat whatever
+    /// cancellation, propagates at once. Cancellation is checked before each
+    /// attempt, so a pre-cancelled token never invokes
+    /// <paramref name="operation" />. A read that is safe to repeat whatever
     /// happened belongs in the caller's own retry policy.
     /// </remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">The retry count is negative.</exception>
@@ -170,7 +172,8 @@ module Retry =
     /// Retries as <c>ifNotSent</c> does, once per delay, waiting that long
     /// first, so a server still starting has time to answer:
     /// <c>Retry.ifNotSentAfter ct [ TimeSpan.FromMilliseconds 100.; TimeSpan.FromMilliseconds 400. ] operation</c>.
-    /// Cancellation during a delay propagates.
+    /// Cancellation is checked before each attempt and during delays, so a
+    /// pre-cancelled token never invokes <paramref name="operation" />.
     /// </remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">A delay is negative.</exception>
     val ifNotSentAfter:

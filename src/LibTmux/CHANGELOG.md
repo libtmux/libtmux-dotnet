@@ -25,6 +25,10 @@ changes under each shipped in the release after.
 - `PaneObservation.WatchAsync` deduplicates watched panes by
   `(ServerGeneration, PaneId)` so a stale handle with a reused pane ID
   cannot be dropped behind a fresh handle. (#294)
+- `ServerMirror.WaitUntilAsync` routes through internal
+  `WaitForMatchAsync`, checking caller cancellation before predicate
+  evaluation, running predicates outside the deadline catch, and
+  translating only owned finite deadline expiry. (#297)
 - `PaneActivityHub.SessionWatch.AcquireAsync` retires only the failed
   watch and rethrows `StaleServerGenerationException` instead of falling
   back to polling. (#294)

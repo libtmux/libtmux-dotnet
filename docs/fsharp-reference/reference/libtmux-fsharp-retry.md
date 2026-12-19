@@ -19,7 +19,9 @@ An attempt is repeated only when it fails with <code>NotSent</code> and no
  the operation awaits, including through nested retries. An operation of
  several steps whose first step ran is therefore not repeated because a
  later step was refused before dispatch. Any other failure, and
- cancellation, propagates at once. A read that is safe to repeat whatever
+ cancellation, propagates at once. Cancellation is checked before each
+ attempt, so a pre-cancelled token never invokes
+ <span class="fsdocs-param-name">operation</span>. A read that is safe to repeat whatever
  happened belongs in the caller&#39;s own retry policy.
 
 **Parameters:**
@@ -36,7 +38,7 @@ Type parameters: 'T
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The retry count is negative.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L265)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L266)
 
 <a name="ifNotSentAfter"></a>
 
@@ -47,7 +49,8 @@ Runs an operation, and after each delay in turn runs it again while nothing it s
 Retries as <code>ifNotSent</code> does, once per delay, waiting that long
  first, so a server still starting has time to answer:
  <code>Retry.ifNotSentAfter ct [ TimeSpan.FromMilliseconds 100.; TimeSpan.FromMilliseconds 400. ] operation</code>.
- Cancellation during a delay propagates.
+ Cancellation is checked before each attempt and during delays, so a
+ pre-cancelled token never invokes <span class="fsdocs-param-name">operation</span>.
 
 **Parameters:**
 
@@ -63,4 +66,4 @@ Type parameters: 'T
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A delay is negative.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L271)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L272)
