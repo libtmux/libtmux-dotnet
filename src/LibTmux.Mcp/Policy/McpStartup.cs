@@ -339,9 +339,11 @@ internal sealed record McpStartup(
             }
             catch (IOException)
             {
+                // Unreadable or invalid candidate path; keep checking remaining entries.
             }
             catch (UnauthorizedAccessException)
             {
+                // Inaccessible candidate path; keep checking remaining entries.
             }
         }
 

@@ -2,6 +2,10 @@
 
 Notable changes to `LibTmux.Psmux`.
 
+Pre-1.0 releases use `0.x.y` alpha versions. The API is not
+settled: any release may change or remove exported identifiers, and this
+changelog marks each break. Pin an exact version to avoid one.
+
 ## [Unreleased]
 
 ### Added
@@ -9,6 +13,9 @@ Notable changes to `LibTmux.Psmux`.
 ### Fixed
 
 ### Changed
+
+- Document the pre-1.0 `0.x.y` alpha versioning note at the top of the
+  package changelog. (#266)
 
 ### Removed
 

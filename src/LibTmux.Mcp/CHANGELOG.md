@@ -21,6 +21,9 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- `McpStartup` documents why `IOException` and `UnauthorizedAccessException`
+  are skipped while probing candidate `tmux` paths. (#266)
+
 ### Removed
 
 ## [0.3.1] — 2026-12-19

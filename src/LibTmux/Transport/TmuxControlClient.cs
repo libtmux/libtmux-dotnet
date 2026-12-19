@@ -293,9 +293,11 @@ internal sealed class TmuxControlClient : IDisposable
 
             if (_session is not null)
             {
-                _ = _session.DisposeAsync().AsTask();
+                ControlModeSession stale = _session;
+                Task? staleFollow = Interlocked.Exchange(ref _followTask, null);
                 _session = null;
                 _own = null;
+                TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(stale, staleFollow));
             }
 
             ControlModeSession started = start();
