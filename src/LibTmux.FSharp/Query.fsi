@@ -41,6 +41,12 @@ module Filter =
     /// <summary>Matches a captured null string without treating an uncaptured field as absent.</summary>
     val isNull: field: Field<'T, string> -> Filter<'T>
 
+    /// <summary>Matches an option field with no value (such as a running pane's <c>deadStatus</c>).</summary>
+    val isNone: field: Field<'T, 'Value option> -> Filter<'T>
+
+    /// <summary>Matches an option field that carries a value (such as a dead pane's <c>deadStatus</c>).</summary>
+    val isSome: field: Field<'T, 'Value option> -> Filter<'T>
+
     /// <summary>Matches a string prefix.</summary>
     val startsWith: prefix: string -> field: Field<'T, string> -> Filter<'T>
 
@@ -277,7 +283,7 @@ module PaneFields =
     /// <summary>Identifies how many lines have scrolled into the pane's history.</summary>
     val historySize: Field<LibTmux.Pane, int>
     /// <summary>Identifies the exit status of a dead pane's program; None while it runs, or when a signal ended it.</summary>
-    /// <remarks>Compare with <c>Filter.eq</c> or <c>Filter.ne</c> and <c>Some</c>; <c>Filter.ne (Some 0)</c> also keeps panes still running.</remarks>
+    /// <remarks>Use <c>Filter.isNone</c> / <c>Filter.isSome</c> for presence, or <c>Filter.eq</c> / <c>Filter.ne</c> with <c>Some</c>; <c>Filter.ne (Some 0)</c> also keeps panes still running.</remarks>
     val deadStatus: Field<LibTmux.Pane, int option>
     /// <summary>Identifies the terminal device the pane's program reads and writes, such as <c>/dev/pts/3</c>.</summary>
     val tty: Field<LibTmux.Pane, string>

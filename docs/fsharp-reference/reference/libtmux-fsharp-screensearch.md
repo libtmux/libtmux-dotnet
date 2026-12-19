@@ -26,7 +26,7 @@ Matches a POSIX extended regular expression, which tmux evaluates.
 
 **pattern**: <code>string</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L126)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L132)
 
 <a name="PosixRegexIgnoringCase"></a>
 
@@ -38,7 +38,7 @@ Matches a POSIX extended regular expression ignoring case.
 
 **pattern**: <code>string</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L128)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L134)
 
 <a name="Text"></a>
 
@@ -50,7 +50,7 @@ Matches literal text.
 
 **text**: <code>string</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L122)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L128)
 
 <a name="TextIgnoringCase"></a>
 
@@ -62,7 +62,7 @@ Matches literal text ignoring case.
 
 **text**: <code>string</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L124)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fsi#L130)
 
 ### Instance members
 
@@ -72,7 +72,7 @@ Matches literal text ignoring case.
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L164)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L180)
 
 <a name="IsPosixRegexIgnoringCase"></a>
 
@@ -80,7 +80,7 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L165)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L181)
 
 <a name="IsText"></a>
 
@@ -88,7 +88,7 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L162)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L178)
 
 <a name="IsTextIgnoringCase"></a>
 
@@ -96,4 +96,4 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L163)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L179)

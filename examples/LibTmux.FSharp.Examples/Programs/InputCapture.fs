@@ -35,7 +35,7 @@ let runAsync () =
 
         do! pane |> Pane.sendText token (sprintf "printf '%%s\\n' '%s'" marker)
 
-        do! pane |> Pane.pressKey token "Enter"
+        do! pane |> Pane.pressKey token Key.Enter
 
         // The echoed command contains the marker, so only a whole line counts as the output.
         let request =

@@ -2,16 +2,88 @@ namespace LibTmux.FSharp
 
 open LibTmux
 
-/// <summary>How much of the space split a new pane takes.</summary>
+/// <summary>A pane size in cells or as a percentage of available space.</summary>
 [<RequireQualifiedAccess>]
-type SplitSize =
-    /// <summary>A number of cells: columns for a split beside, rows for one above or below; at least 1.</summary>
+type PaneSize =
+    /// <summary>A number of cells: columns for width, rows for height; at least 1.</summary>
     | Cells of cells: int
-    /// <summary>A share of the space split, from 1 to 100.</summary>
+    /// <summary>A share of available space, from 1 to 100.</summary>
     | Percent of percent: int
 
-    /// <summary>Names the size, such as "20 cells" or "50%", without formatting through printf.</summary>
+    /// <summary>Returns text such as <c>"20 cells"</c> or <c>"50%"</c>, without formatting through printf.</summary>
     override ToString: unit -> string
+
+/// <summary>A tmux key name for <c>Pane.pressKey</c>.</summary>
+[<RequireQualifiedAccess>]
+type Key =
+    /// <summary>The Enter key (<c>Enter</c>).</summary>
+    | Enter
+    /// <summary>The Escape key (<c>Escape</c>).</summary>
+    | Escape
+    /// <summary>The Tab key (<c>Tab</c>).</summary>
+    | Tab
+    /// <summary>Shift+Tab (<c>BTab</c>).</summary>
+    | BackTab
+    /// <summary>The Backspace key (<c>BSpace</c>).</summary>
+    | Backspace
+    /// <summary>The Space key (<c>Space</c>).</summary>
+    | Space
+    /// <summary>Up arrow (<c>Up</c>).</summary>
+    | Up
+    /// <summary>Down arrow (<c>Down</c>).</summary>
+    | Down
+    /// <summary>Left arrow (<c>Left</c>).</summary>
+    | Left
+    /// <summary>Right arrow (<c>Right</c>).</summary>
+    | Right
+    /// <summary>Home key (<c>Home</c>).</summary>
+    | Home
+    /// <summary>End key (<c>End</c>).</summary>
+    | End
+    /// <summary>Page Up key (<c>PageUp</c>).</summary>
+    | PageUp
+    /// <summary>Page Down key (<c>PageDown</c>).</summary>
+    | PageDown
+    /// <summary>Insert key (<c>Insert</c>).</summary>
+    | Insert
+    /// <summary>Delete key (<c>Delete</c>).</summary>
+    | Delete
+    /// <summary>Ctrl with a non-control character (<c>C-&lt;char&gt;</c>).</summary>
+    | Ctrl of key: char
+    /// <summary>Alt/Meta with a non-control character (<c>M-&lt;char&gt;</c>).</summary>
+    | Alt of key: char
+    /// <summary>Function key <c>F1</c> through <c>F12</c>.</summary>
+    | F of number: int
+    /// <summary>An explicit tmux key name, validated before dispatch as non-blank with no whitespace or control characters.</summary>
+    | Named of name: string
+
+    /// <summary>Returns the tmux key name (for example <c>"Enter"</c>, <c>"BTab"</c>, <c>"C-c"</c>, or <c>"F5"</c>) without formatting through printf.</summary>
+    override ToString: unit -> string
+
+module internal Key =
+    val toTmux: paramName: string -> key: Key -> string
+
+/// <summary>A tmux window layout preset or custom layout string.</summary>
+[<RequireQualifiedAccess>]
+type Layout =
+    /// <summary>Side-by-side panes of equal width (<c>even-horizontal</c>).</summary>
+    | EvenHorizontal
+    /// <summary>Stacked panes of equal height (<c>even-vertical</c>).</summary>
+    | EvenVertical
+    /// <summary>One main pane above the rest (<c>main-horizontal</c>).</summary>
+    | MainHorizontal
+    /// <summary>One main pane beside the rest (<c>main-vertical</c>).</summary>
+    | MainVertical
+    /// <summary>An even grid (<c>tiled</c>).</summary>
+    | Tiled
+    /// <summary>An explicit tmux layout string, validated as non-blank before dispatch.</summary>
+    | Custom of layout: string
+
+    /// <summary>Returns the tmux layout name (such as <c>"even-horizontal"</c>) or custom layout string without formatting through printf.</summary>
+    override ToString: unit -> string
+
+module internal Layout =
+    val toTmux: paramName: string -> layout: Layout -> string
 
 /// <summary>Describes a pane split off the pane created before it.</summary>
 /// <remarks>Build one from <c>SplitSpec.empty</c> with a copy-and-update expression.</remarks>
@@ -23,8 +95,8 @@ type SplitSpec =
         Command: string option
         /// <summary>The pane's working directory.</summary>
         Directory: string option
-        /// <summary>The pane's size, such as <c>SplitSize.Cells 20</c> or <c>SplitSize.Percent 30</c>; tmux splits in half when None.</summary>
-        Size: SplitSize option
+        /// <summary>The pane's size, such as <c>PaneSize.Cells 20</c> or <c>PaneSize.Percent 30</c>; tmux splits in half when None.</summary>
+        Size: PaneSize option
         /// <summary>Variables added to the pane's environment.</summary>
         Environment: Map<string, string>
     }
@@ -86,6 +158,9 @@ module WindowSpec =
 
     /// <summary>A named window running the default shell.</summary>
     val named: name: string -> WindowSpec
+
+    /// <summary>A named window whose first pane runs a command instead of the default shell.</summary>
+    val running: name: string -> command: string -> WindowSpec
 
 /// <summary>Starts session descriptions.</summary>
 [<RequireQualifiedAccess>]

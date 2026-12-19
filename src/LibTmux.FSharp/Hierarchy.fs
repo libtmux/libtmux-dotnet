@@ -10,24 +10,26 @@ module private SpecMapping =
     // An empty map adds no -e flags, the same as none.
     let environment (values: Map<string, string>) : IReadOnlyDictionary<string, string> = values
 
-    let validateSplitSize (paramName: string) (split: SplitSpec) =
-        match split.Size with
-        | Some(SplitSize.Cells cells) when cells < 1 ->
-            raise (ArgumentOutOfRangeException(paramName, cells, "A split's size in cells is at least 1."))
-        | Some(SplitSize.Percent percent) when percent < 1 || percent > 100 ->
-            raise (ArgumentOutOfRangeException(paramName, percent, "A split's share runs from 1 to 100."))
+    let validatePaneSize (paramName: string) (size: PaneSize option) =
+        match size with
+        | Some(PaneSize.Cells cells) when cells < 1 ->
+            raise (ArgumentOutOfRangeException(paramName, cells, "A pane size in cells is at least 1."))
+        | Some(PaneSize.Percent percent) when percent < 1 || percent > 100 ->
+            raise (ArgumentOutOfRangeException(paramName, percent, "A pane share runs from 1 to 100."))
         | _ -> ()
+
+    let toTmuxSize (size: PaneSize option) =
+        match size with
+        | Some(PaneSize.Cells cells) -> Nullable(TmuxSize.Cells cells)
+        | Some(PaneSize.Percent percent) -> Nullable(TmuxSize.Percent percent)
+        | None -> Nullable()
 
     let toSplitRequest (split: SplitSpec) =
         SplitPaneRequest(
             Direction = Option.toNullable split.Direction,
             Command = Option.toObj split.Command,
             StartDirectory = Option.toObj split.Directory,
-            Size =
-                (match split.Size with
-                 | Some(SplitSize.Cells cells) -> Nullable(TmuxSize.Cells cells)
-                 | Some(SplitSize.Percent percent) -> Nullable(TmuxSize.Percent percent)
-                 | None -> Nullable()),
+            Size = toTmuxSize split.Size,
             Environment = environment split.Environment
         )
 
@@ -38,6 +40,69 @@ module private SpecMapping =
             for split in splits do
                 let! next = current.SplitAsync(toSplitRequest split, cancellationToken)
                 current <- next
+        }
+
+    let validateSessionSpec (paramName: string) (spec: SessionSpec) =
+        let first = List.tryHead spec.Windows
+        let firstDirectory = first |> Option.bind (fun window -> window.Directory)
+
+        match spec.Directory, firstDirectory with
+        | Some session, Some window when session <> window ->
+            raise (
+                ArgumentException(
+                    "The session and its first window name different directories; tmux starts that window in one.",
+                    paramName
+                )
+            )
+        | _ -> ()
+
+        match first with
+        | Some window when not window.Environment.IsEmpty ->
+            raise (
+                ArgumentException(
+                    "tmux sets the first window's environment for the whole session; put it in the session's Environment.",
+                    paramName
+                )
+            )
+        | _ -> ()
+
+        // Checked before anything is created, so a bad size cannot leave half a session behind.
+        for window in spec.Windows do
+            for split in window.Splits do
+                validatePaneSize paramName split.Size
+
+        NewSessionRequest(
+            Name = spec.Name,
+            WindowName = (first |> Option.bind (fun window -> window.Name) |> Option.toObj),
+            Command = (first |> Option.bind (fun window -> window.Command) |> Option.toObj),
+            StartDirectory = (firstDirectory |> Option.orElse spec.Directory |> Option.toObj),
+            Environment = environment spec.Environment
+        )
+
+    let populateSession (cancellationToken: CancellationToken) (spec: SessionSpec) (session: LibTmux.Session) =
+        backgroundTask {
+            match spec.Windows with
+            | first :: rest ->
+                let! panes = session.GetPanesAsync(cancellationToken)
+                do! splitAll cancellationToken panes[0] first.Splits
+
+                for window in rest do
+                    let! created =
+                        session.CreateWindowAsync(
+                            NewWindowRequest(
+                                Name = Option.toObj window.Name,
+                                Command = Option.toObj window.Command,
+                                StartDirectory = Option.toObj window.Directory,
+                                Environment = environment window.Environment
+                            ),
+                            cancellationToken
+                        )
+
+                    let! panes = created.GetPanesAsync(cancellationToken)
+                    do! splitAll cancellationToken panes[0] window.Splits
+            | [] -> ()
+
+            return! session.RefreshAsync(cancellationToken)
         }
 
 [<RequireQualifiedAccess>]
@@ -63,75 +128,30 @@ module Server =
     let within (timeout: TimeSpan) (server: LibTmux.Server) = server.Within(timeout)
 
     let newSession (cancellationToken: CancellationToken) (spec: SessionSpec) (server: LibTmux.Server) =
-        let first = List.tryHead spec.Windows
-        let firstDirectory = first |> Option.bind (fun window -> window.Directory)
-
-        match spec.Directory, firstDirectory with
-        | Some session, Some window when session <> window ->
-            raise (
-                ArgumentException(
-                    "The session and its first window name different directories; tmux starts that window in one.",
-                    nameof spec
-                )
-            )
-        | _ -> ()
-
-        match first with
-        | Some window when not window.Environment.IsEmpty ->
-            raise (
-                ArgumentException(
-                    "tmux sets the first window's environment for the whole session; put it in the session's Environment.",
-                    nameof spec
-                )
-            )
-        | _ -> ()
-
-        // Checked before anything is created, so a bad size cannot leave half a session behind.
-        for window in spec.Windows do
-            for split in window.Splits do
-                SpecMapping.validateSplitSize (nameof spec) split
+        let request = SpecMapping.validateSessionSpec (nameof spec) spec
 
         backgroundTask {
-            let! session =
-                server.CreateSessionAsync(
-                    NewSessionRequest(
-                        Name = spec.Name,
-                        WindowName = (first |> Option.bind (fun window -> window.Name) |> Option.toObj),
-                        Command = (first |> Option.bind (fun window -> window.Command) |> Option.toObj),
-                        StartDirectory = (firstDirectory |> Option.orElse spec.Directory |> Option.toObj),
-                        Environment = SpecMapping.environment spec.Environment
-                    ),
-                    cancellationToken
-                )
+            let! session = server.CreateSessionAsync(request, cancellationToken)
+            return! SpecMapping.populateSession cancellationToken spec session
+        }
 
-            match first with
-            | Some window ->
-                let! panes = session.GetPanesAsync(cancellationToken)
-                do! SpecMapping.splitAll cancellationToken panes[0] window.Splits
-            | None -> ()
+    let newOwnedSession (cancellationToken: CancellationToken) (spec: SessionSpec) (server: LibTmux.Server) =
+        let request = SpecMapping.validateSessionSpec (nameof spec) spec
 
-            for window in
-                List.tail (
-                    if spec.Windows.IsEmpty then
-                        [ WindowSpec.empty ]
-                    else
-                        spec.Windows
-                ) do
-                let! created =
-                    session.CreateWindowAsync(
-                        NewWindowRequest(
-                            Name = Option.toObj window.Name,
-                            Command = Option.toObj window.Command,
-                            StartDirectory = Option.toObj window.Directory,
-                            Environment = SpecMapping.environment window.Environment
-                        ),
-                        cancellationToken
-                    )
+        backgroundTask {
+            let! scope = server.CreateOwnedSessionAsync(request, cancellationToken)
 
-                let! panes = created.GetPanesAsync(cancellationToken)
-                do! SpecMapping.splitAll cancellationToken panes[0] window.Splits
+            try
+                let! refreshed = SpecMapping.populateSession cancellationToken spec scope.Value
+                return new OwnedSessionScope(refreshed)
+            with primary ->
+                try
+                    do! scope.DisposeAsync()
+                with cleanup ->
+                    CleanupFailure.attach primary cleanup
 
-            return! session.RefreshAsync(cancellationToken)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primary).Throw()
+                return Unchecked.defaultof<OwnedSessionScope>
         }
 
     let capture (cancellationToken: CancellationToken) depth (server: LibTmux.Server) =
@@ -191,12 +211,12 @@ module Session =
     let newWindow (cancellationToken: CancellationToken) (request: NewWindowRequest) (session: LibTmux.Session) =
         session.CreateWindowAsync(request, cancellationToken)
 
-    let createWindowNamed (cancellationToken: CancellationToken) (name: string) (session: LibTmux.Session) =
+    let newWindowNamed (cancellationToken: CancellationToken) (name: string) (session: LibTmux.Session) =
         session.CreateWindowAsync(name, cancellationToken)
 
-    let newWindowFromSpec (cancellationToken: CancellationToken) (spec: WindowSpec) (session: LibTmux.Session) =
+    let newWindowWith (cancellationToken: CancellationToken) (spec: WindowSpec) (session: LibTmux.Session) =
         for split in spec.Splits do
-            SpecMapping.validateSplitSize (nameof spec) split
+            SpecMapping.validatePaneSize (nameof spec) split.Size
 
         backgroundTask {
             let! created =
@@ -243,9 +263,9 @@ module Window =
     let kill (cancellationToken: CancellationToken) (window: LibTmux.Window) =
         window.KillAsync(cancellationToken = cancellationToken)
 
-    let selectLayout (cancellationToken: CancellationToken) (layout: string) (window: LibTmux.Window) =
-        ArgumentException.ThrowIfNullOrWhiteSpace layout
-        window.SelectLayoutAsync(SelectLayoutRequest(Layout = layout), cancellationToken)
+    let setLayout (cancellationToken: CancellationToken) (layout: Layout) (window: LibTmux.Window) =
+        let name = Layout.toTmux (nameof layout) layout
+        window.SelectLayoutAsync(SelectLayoutRequest(Layout = name), cancellationToken)
 
     let resize (cancellationToken: CancellationToken) (request: ResizeWindowRequest) (window: LibTmux.Window) =
         window.ResizeAsync(request, cancellationToken)
@@ -271,6 +291,9 @@ module Pane =
 
     let capture (cancellationToken: CancellationToken) request (pane: LibTmux.Pane) =
         pane.CaptureAsync(request, cancellationToken)
+
+    let captureVisible (cancellationToken: CancellationToken) (pane: LibTmux.Pane) =
+        pane.CaptureAsync(CapturePaneRequest(), cancellationToken)
 
     let readSince (cancellationToken: CancellationToken) (position: PaneOutputPosition option) (pane: LibTmux.Pane) =
         pane.ReadOutputSinceAsync(Option.toObj position, cancellationToken)
@@ -323,9 +346,9 @@ module Pane =
 
     let sendEnter (cancellationToken: CancellationToken) (pane: LibTmux.Pane) = pane.SendEnterAsync(cancellationToken)
 
-    let pressKey (cancellationToken: CancellationToken) (key: string) (pane: LibTmux.Pane) =
-        ArgumentException.ThrowIfNullOrWhiteSpace(key)
-        pane.SendKeysAsync(SendKeysRequest(Text = key, Enter = false), cancellationToken)
+    let pressKey (cancellationToken: CancellationToken) (key: Key) (pane: LibTmux.Pane) =
+        let name = Key.toTmux (nameof key) key
+        pane.SendKeysAsync(SendKeysRequest(Text = name, Enter = false), cancellationToken)
 
     let sendKeys (cancellationToken: CancellationToken) request (pane: LibTmux.Pane) =
         pane.SendKeysAsync(request, cancellationToken)
@@ -334,7 +357,7 @@ module Pane =
         pane.SplitAsync(request, cancellationToken)
 
     let splitWith (cancellationToken: CancellationToken) (spec: SplitSpec) (pane: LibTmux.Pane) =
-        SpecMapping.validateSplitSize (nameof spec) spec
+        SpecMapping.validatePaneSize (nameof spec) spec.Size
         pane.SplitAsync(SpecMapping.toSplitRequest spec, cancellationToken)
 
     let select (cancellationToken: CancellationToken) (pane: LibTmux.Pane) =
@@ -351,12 +374,15 @@ module Pane =
 
     let resizeTo
         (cancellationToken: CancellationToken)
-        (width: TmuxSize option)
-        (height: TmuxSize option)
+        (width: PaneSize option)
+        (height: PaneSize option)
         (pane: LibTmux.Pane)
         =
+        SpecMapping.validatePaneSize (nameof width) width
+        SpecMapping.validatePaneSize (nameof height) height
+
         pane.ResizeAsync(
-            ResizePaneRequest(Width = Option.toNullable width, Height = Option.toNullable height),
+            ResizePaneRequest(Width = SpecMapping.toTmuxSize width, Height = SpecMapping.toTmuxSize height),
             cancellationToken
         )
 
@@ -411,8 +437,9 @@ module Chain =
         ArgumentNullException.ThrowIfNull line
         chain.Then("send-keys", "-l", "--", line + "\r")
 
-    let arrange (layout: string) (chain: TmuxChain) =
-        chain.Then(TmuxCommand("select-layout", [| layout |], ChecksLayout = true))
+    let setLayout (layout: Layout) (chain: TmuxChain) =
+        let name = Layout.toTmux (nameof layout) layout
+        chain.Then(TmuxCommand("select-layout", [| name |], ChecksLayout = true))
 
     let add (command: TmuxCommand) (chain: TmuxChain) = chain.Then(command)
 

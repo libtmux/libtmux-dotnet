@@ -41,11 +41,11 @@ let runAsync () =
                                 [
                                     { SplitSpec.empty with
                                         Direction = Some PaneDirection.Right
-                                        Size = Some(SplitSize.Percent 30)
+                                        Size = Some(PaneSize.Percent 30)
                                         Command = Some "exec sleep 60"
                                     }
                                     { SplitSpec.empty with
-                                        Size = Some(SplitSize.Cells 8)
+                                        Size = Some(PaneSize.Cells 8)
                                         Command = Some "exec sleep 60"
                                     }
                                 ]

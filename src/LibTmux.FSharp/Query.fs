@@ -39,60 +39,76 @@ type Filter<'T> internal (node: QueryNode) =
     member internal _.Predicate = predicate.Value
 
 [<Sealed>]
-type Field<'T, 'Value> internal (wireName: string) =
+type Field<'T, 'Value> internal (wireName: string, toConstant: 'Value -> QueryConstant) =
     member internal _.Node = FieldNode(Targets.ofType<'T>(), wireName)
+    member internal _.Constant(value: 'Value) = toConstant value
 
 [<Sealed>]
 type Relation<'Parent, 'Child> internal (wireName: string) =
     member internal _.Node = FieldNode(Targets.ofType<'Parent>(), wireName)
 
+module private Constants =
+    let string (value: string) : QueryConstant =
+        match value with
+        | null -> NullConstant()
+        | text -> StringConstant text
+
+    let bool (value: bool) : QueryConstant = BooleanConstant value
+    let int (value: int) : QueryConstant = Int64Constant(int64 value)
+
+    let intOption (value: int option) : QueryConstant =
+        match value with
+        | Some number -> Int64Constant(int64 number)
+        | None -> NullConstant()
+
+    let sessionId (id: SessionId) : QueryConstant =
+        TypedIdConstant(QueryTarget.Session, id.ToString())
+
+    let windowId (id: WindowId) : QueryConstant =
+        TypedIdConstant(QueryTarget.Window, id.ToString())
+
+    let paneId (id: PaneId) : QueryConstant =
+        TypedIdConstant(QueryTarget.Pane, id.ToString())
+
 module private Nodes =
-    let constant (value: obj) : QueryNode =
-        let literal: QueryConstant =
-            match value with
-            | null -> NullConstant()
-            | :? string as text -> StringConstant text
-            | :? bool as flag -> BooleanConstant flag
-            | :? int as number -> Int64Constant(int64 number)
-            | :? (int option) as number -> Int64Constant(int64 number.Value)
-            | :? SessionId as id -> TypedIdConstant(QueryTarget.Session, id.ToString())
-            | :? WindowId as id -> TypedIdConstant(QueryTarget.Window, id.ToString())
-            | :? PaneId as id -> TypedIdConstant(QueryTarget.Pane, id.ToString())
-            | other -> invalidArg "value" ("A constant of type '" + other.GetType().Name + "' has no query form.")
-
-        ConstantNode literal
-
     let text operation (value: string) (field: Field<'T, string>) =
         ArgumentNullException.ThrowIfNull(value)
-        Filter<'T>(StringNode(operation, field.Node, constant value))
+        Filter<'T>(StringNode(operation, field.Node, ConstantNode(StringConstant value)))
 
     let regex (pattern: string) options (field: Field<'T, string>) =
         ArgumentNullException.ThrowIfNull(pattern)
         Filter<'T>(RegexNode(field.Node, "dotnet", pattern, options ||| RegexOptions.CultureInvariant))
 
     let compare operation (value: int) (field: Field<'T, int>) =
-        Filter<'T>(ComparisonNode(operation, field.Node, constant value))
+        Filter<'T>(ComparisonNode(operation, field.Node, ConstantNode(Int64Constant(int64 value))))
 
 [<RequireQualifiedAccess>]
 module Filter =
     let eq (value: 'Value) (field: Field<'T, 'Value>) =
-        match box value with
-        | :? string as text ->
-            Filter<'T>(StringNode(QueryStringOperation.EqualsOrdinal, field.Node, Nodes.constant text))
-        | boxed -> Filter<'T>(ComparisonNode(QueryComparison.Equal, field.Node, Nodes.constant boxed))
+        match field.Constant value with
+        | :? StringConstant as text ->
+            Filter<'T>(StringNode(QueryStringOperation.EqualsOrdinal, field.Node, ConstantNode text))
+        | constant -> Filter<'T>(ComparisonNode(QueryComparison.Equal, field.Node, ConstantNode constant))
 
     let negate (filter: Filter<'T>) = Filter<'T>(NotNode filter.Node)
 
     let ne (value: 'Value) (field: Field<'T, 'Value>) =
-        match box value with
-        | :? string -> eq value field |> negate
-        | boxed -> Filter<'T>(ComparisonNode(QueryComparison.NotEqual, field.Node, Nodes.constant boxed))
+        match field.Constant value with
+        | :? StringConstant as text ->
+            Filter<'T>(NotNode(StringNode(QueryStringOperation.EqualsOrdinal, field.Node, ConstantNode text)))
+        | constant -> Filter<'T>(ComparisonNode(QueryComparison.NotEqual, field.Node, ConstantNode constant))
 
     let eqIgnoreCase value field =
         Nodes.text QueryStringOperation.EqualsOrdinalIgnoreCase value field
 
     let isNull (field: Field<'T, string>) =
-        Filter<'T>(ComparisonNode(QueryComparison.Equal, field.Node, Nodes.constant null))
+        Filter<'T>(ComparisonNode(QueryComparison.Equal, field.Node, ConstantNode(NullConstant())))
+
+    let isNone (field: Field<'T, 'Value option>) =
+        Filter<'T>(ComparisonNode(QueryComparison.Equal, field.Node, ConstantNode(NullConstant())))
+
+    let isSome (field: Field<'T, 'Value option>) =
+        Filter<'T>(ComparisonNode(QueryComparison.NotEqual, field.Node, ConstantNode(NullConstant())))
 
     let startsWith prefix field =
         Nodes.text QueryStringOperation.StartsWithOrdinal prefix field
@@ -295,55 +311,65 @@ module Query =
 
 [<RequireQualifiedAccess>]
 module SessionFields =
-    let name = Field<LibTmux.Session, string>("session_name")
-    let id = Field<LibTmux.Session, SessionId>("session_id")
-    let attached = Field<LibTmux.Session, bool>("session_attached")
-    let windowCount = Field<LibTmux.Session, int>("session_windows")
+    let name = Field<LibTmux.Session, string>("session_name", Constants.string)
+    let id = Field<LibTmux.Session, SessionId>("session_id", Constants.sessionId)
+    let attached = Field<LibTmux.Session, bool>("session_attached", Constants.bool)
+    let windowCount = Field<LibTmux.Session, int>("session_windows", Constants.int)
     let windows = Relation<LibTmux.Session, LibTmux.Window>("session_windows")
 
 [<RequireQualifiedAccess>]
 module WindowFields =
-    let name = Field<LibTmux.Window, string>("window_name")
-    let id = Field<LibTmux.Window, WindowId>("window_id")
-    let index = Field<LibTmux.Window, int>("window_index")
-    let width = Field<LibTmux.Window, int>("window_width")
-    let height = Field<LibTmux.Window, int>("window_height")
-    let active = Field<LibTmux.Window, bool>("window_active")
-    let zoomed = Field<LibTmux.Window, bool>("window_zoomed_flag")
-    let bellAlert = Field<LibTmux.Window, bool>("window_bell_flag")
-    let activityAlert = Field<LibTmux.Window, bool>("window_activity_flag")
-    let silenceAlert = Field<LibTmux.Window, bool>("window_silence_flag")
-    let layout = Field<LibTmux.Window, string>("window_layout")
-    let flags = Field<LibTmux.Window, string>("window_flags")
-    let paneCount = Field<LibTmux.Window, int>("window_panes")
+    let name = Field<LibTmux.Window, string>("window_name", Constants.string)
+    let id = Field<LibTmux.Window, WindowId>("window_id", Constants.windowId)
+    let index = Field<LibTmux.Window, int>("window_index", Constants.int)
+    let width = Field<LibTmux.Window, int>("window_width", Constants.int)
+    let height = Field<LibTmux.Window, int>("window_height", Constants.int)
+    let active = Field<LibTmux.Window, bool>("window_active", Constants.bool)
+    let zoomed = Field<LibTmux.Window, bool>("window_zoomed_flag", Constants.bool)
+    let bellAlert = Field<LibTmux.Window, bool>("window_bell_flag", Constants.bool)
+
+    let activityAlert =
+        Field<LibTmux.Window, bool>("window_activity_flag", Constants.bool)
+
+    let silenceAlert =
+        Field<LibTmux.Window, bool>("window_silence_flag", Constants.bool)
+
+    let layout = Field<LibTmux.Window, string>("window_layout", Constants.string)
+    let flags = Field<LibTmux.Window, string>("window_flags", Constants.string)
+    let paneCount = Field<LibTmux.Window, int>("window_panes", Constants.int)
     let panes = Relation<LibTmux.Window, LibTmux.Pane>("window_panes")
 
 [<RequireQualifiedAccess>]
 module PaneFields =
-    let currentCommand = Field<LibTmux.Pane, string>("pane_command")
-    let id = Field<LibTmux.Pane, PaneId>("pane_id")
-    let index = Field<LibTmux.Pane, int>("pane_index")
-    let title = Field<LibTmux.Pane, string>("pane_title")
-    let currentPath = Field<LibTmux.Pane, string>("pane_current_path")
-    let width = Field<LibTmux.Pane, int>("pane_width")
-    let height = Field<LibTmux.Pane, int>("pane_height")
-    let left = Field<LibTmux.Pane, int>("pane_left")
-    let top = Field<LibTmux.Pane, int>("pane_top")
-    let atTop = Field<LibTmux.Pane, bool>("pane_at_top")
-    let atBottom = Field<LibTmux.Pane, bool>("pane_at_bottom")
-    let atLeft = Field<LibTmux.Pane, bool>("pane_at_left")
-    let atRight = Field<LibTmux.Pane, bool>("pane_at_right")
-    let active = Field<LibTmux.Pane, bool>("pane_active")
-    let dead = Field<LibTmux.Pane, bool>("pane_dead")
-    let inMode = Field<LibTmux.Pane, bool>("pane_in_mode")
-    let processId = Field<LibTmux.Pane, int>("pane_pid")
-    let synchronized = Field<LibTmux.Pane, bool>("pane_synchronized")
-    let historySize = Field<LibTmux.Pane, int>("history_size")
-    let deadStatus = Field<LibTmux.Pane, int option>("pane_dead_status")
-    let tty = Field<LibTmux.Pane, string>("pane_tty")
-    let startCommand = Field<LibTmux.Pane, string>("pane_start_command")
+    let currentCommand = Field<LibTmux.Pane, string>("pane_command", Constants.string)
+    let id = Field<LibTmux.Pane, PaneId>("pane_id", Constants.paneId)
+    let index = Field<LibTmux.Pane, int>("pane_index", Constants.int)
+    let title = Field<LibTmux.Pane, string>("pane_title", Constants.string)
+    let currentPath = Field<LibTmux.Pane, string>("pane_current_path", Constants.string)
+    let width = Field<LibTmux.Pane, int>("pane_width", Constants.int)
+    let height = Field<LibTmux.Pane, int>("pane_height", Constants.int)
+    let left = Field<LibTmux.Pane, int>("pane_left", Constants.int)
+    let top = Field<LibTmux.Pane, int>("pane_top", Constants.int)
+    let atTop = Field<LibTmux.Pane, bool>("pane_at_top", Constants.bool)
+    let atBottom = Field<LibTmux.Pane, bool>("pane_at_bottom", Constants.bool)
+    let atLeft = Field<LibTmux.Pane, bool>("pane_at_left", Constants.bool)
+    let atRight = Field<LibTmux.Pane, bool>("pane_at_right", Constants.bool)
+    let active = Field<LibTmux.Pane, bool>("pane_active", Constants.bool)
+    let dead = Field<LibTmux.Pane, bool>("pane_dead", Constants.bool)
+    let inMode = Field<LibTmux.Pane, bool>("pane_in_mode", Constants.bool)
+    let processId = Field<LibTmux.Pane, int>("pane_pid", Constants.int)
+    let synchronized = Field<LibTmux.Pane, bool>("pane_synchronized", Constants.bool)
+    let historySize = Field<LibTmux.Pane, int>("history_size", Constants.int)
+
+    let deadStatus =
+        Field<LibTmux.Pane, int option>("pane_dead_status", Constants.intOption)
+
+    let tty = Field<LibTmux.Pane, string>("pane_tty", Constants.string)
+
+    let startCommand =
+        Field<LibTmux.Pane, string>("pane_start_command", Constants.string)
 
 [<RequireQualifiedAccess>]
 module ClientFields =
-    let name = Field<LibTmux.Client, string>("client_name")
-    let controlMode = Field<LibTmux.Client, bool>("client_control_mode")
+    let name = Field<LibTmux.Client, string>("client_name", Constants.string)
+    let controlMode = Field<LibTmux.Client, bool>("client_control_mode", Constants.bool)

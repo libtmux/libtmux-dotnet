@@ -182,5 +182,17 @@ module Retry =
         operation: (CancellationToken -> Task<'T>) ->
             Task<'T>
 
+    /// <summary>Runs a unit operation, and again up to <c>retries</c> times while nothing it sent reached tmux.</summary>
+    /// <remarks>The <c>Task</c> equivalent of <c>ifNotSent</c> for operations that return no value.</remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">The retry count is negative.</exception>
+    val ifNotSentUnit:
+        cancellationToken: CancellationToken -> retries: int -> operation: (CancellationToken -> Task) -> Task
+
+    /// <summary>Runs a unit operation, and after each delay in turn runs it again while nothing it sent reached tmux.</summary>
+    /// <remarks>The <c>Task</c> equivalent of <c>ifNotSentAfter</c> for operations that return no value.</remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">A delay is negative.</exception>
+    val ifNotSentUnitAfter:
+        cancellationToken: CancellationToken -> delays: TimeSpan list -> operation: (CancellationToken -> Task) -> Task
+
 module internal Placement =
     val key: window: LibTmux.Window -> WindowPlacementKey

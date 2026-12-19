@@ -237,3 +237,50 @@ module QueryTests =
             Assert.Equal(firstIndex, Assert.Single(panesFirst).Window.Index)
             Assert.Equal(secondIndex, Assert.Single(panesSecond).Window.Index)
         }
+
+    [<Fact>]
+    let ``isNone and isSome filter optional pane_dead_status accurately`` () =
+        let generation = ServerGeneration(93, 903)
+
+        let connection =
+            TmuxConnection(
+                ServerConnectionOptions(SocketName = "fsharp-option-filter-unit"),
+                Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun _ _ ->
+                    raise (InvalidOperationException "A captured field reached tmux."))
+            )
+
+        let server = Server(connection, generation, "tmux 3.7")
+
+        let runningFields = Dictionary<string, string>()
+        runningFields.Add("pane_dead_status", "")
+        let running = Pane(server, connection, generation, PaneId 1, runningFields)
+
+        let exitedFields = Dictionary<string, string>()
+        exitedFields.Add("pane_dead_status", "3")
+        let exited = Pane(server, connection, generation, PaneId 2, exitedFields)
+
+        let isNoneDoc = Filter.isNone PaneFields.deadStatus |> Filter.toDocument
+        let isSomeDoc = Filter.isSome PaneFields.deadStatus |> Filter.toDocument
+        Assert.Equal(Filter.eq None PaneFields.deadStatus |> Filter.toDocument, isNoneDoc)
+        Assert.Equal(Filter.ne None PaneFields.deadStatus |> Filter.toDocument, isSomeDoc)
+
+        let isNonePred = Filter.isNone PaneFields.deadStatus |> Filter.toPredicate
+        let isSomePred = Filter.isSome PaneFields.deadStatus |> Filter.toPredicate
+        Assert.True(isNonePred running)
+        Assert.False(isNonePred exited)
+        Assert.False(isSomePred running)
+        Assert.True(isSomePred exited)
+
+        // Verify string null equality/inequality retains NullConstant semantics without boxing.
+        let nullTitle = Unchecked.defaultof<string>
+        let eqNullDoc = Filter.eq nullTitle PaneFields.title |> Filter.toDocument
+        let neNullDoc = Filter.ne nullTitle PaneFields.title |> Filter.toDocument
+        let isNullDoc = Filter.isNull PaneFields.title |> Filter.toDocument
+        Assert.Equal(isNullDoc, eqNullDoc)
+        Assert.NotEqual(isNullDoc, neNullDoc)
+
+        let titleNullFields = Dictionary<string, string>()
+        titleNullFields.Add("pane_title", nullTitle)
+        let titleNullPane = Pane(server, connection, generation, PaneId 3, titleNullFields)
+        Assert.True((Filter.toPredicate (Filter.eq nullTitle PaneFields.title)) titleNullPane)
+        Assert.False((Filter.toPredicate (Filter.ne nullTitle PaneFields.title)) titleNullPane)

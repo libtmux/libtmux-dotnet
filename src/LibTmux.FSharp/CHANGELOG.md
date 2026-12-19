@@ -15,9 +15,28 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Key` and `Layout` discriminated unions with manual AOT-safe `ToString()`
+  and pre-dispatch validation. (#301)
+- `Server.newOwnedSession`, `WindowSpec.running`, `Pane.captureVisible`,
+  `Retry.ifNotSentUnit`, `Retry.ifNotSentUnitAfter`, `Filter.isNone`, and
+  `Filter.isSome`. (#301)
+
 ### Fixed
 
 ### Changed
+
+- **Breaking (pre-1.0):** Replaced `SplitSize` with `PaneSize` across
+  `SplitSpec.Size` and `Pane.resizeTo`. (#301)
+- **Breaking (pre-1.0):** Replaced string parameters in place with typed
+  unions: `Pane.pressKey` takes `Key`; `Window.selectLayout` is renamed
+  `Window.setLayout` and takes `Layout`; `Chain.arrange` is renamed
+  `Chain.setLayout` and takes `Layout`. (#301)
+- **Breaking (pre-1.0):** Renamed `Session.createWindowNamed` to
+  `Session.newWindowNamed` and `Session.newWindowFromSpec` to
+  `Session.newWindowWith`. (#301)
+- `Query.fs` stores typed constant writers on `Field<'T, 'Value>`, removing
+  boxed `Nodes.constant` dispatch with byte-identical `QueryDocument`
+  output. (#301)
 
 ### Removed
 
