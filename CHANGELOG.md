@@ -31,6 +31,10 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Removed
 
+## [0.4.4] — 2026-12-19
+
+No cross-package entries. Completed `Mirror` and `Query` exception docs, `Query.where` null guard, `docs/fsharp/modes.md` conversion count, `PaneGate` generation key, and tmux 3.4+ README tour gating. (#313)
+
 ## [0.4.3] — 2026-12-19
 
 No cross-package entries. Synced `PaneFields.deadStatus` operators, exception docs, and README parity wording. (#311)
@@ -912,7 +916,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1

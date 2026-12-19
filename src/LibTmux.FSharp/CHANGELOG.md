@@ -17,6 +17,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.4.4] — 2026-12-19
+
+### Added
+
+### Fixed
+
 - Validated `filter` with `ArgumentNullException.ThrowIfNull(filter, nameof filter)`
   in `Query.where` and passed `nameof filter` in `Query.whereUnsafe`. (#313)
 
@@ -417,7 +427,8 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1

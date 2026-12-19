@@ -16,6 +16,10 @@ changelog marks each break. Pin an exact version to avoid one.
 
 ### Removed
 
+## [0.4.4] — 2026-12-19
+
+No entries for `LibTmux.Psmux`.
+
 ## [0.4.3] — 2026-12-19
 
 No entries for `LibTmux.Psmux`.
@@ -82,7 +86,8 @@ changes ship in `0.2.1`.)
   policy, router, binary-trust, compatibility, target-grammar, and WSL
   environment helpers), extracted from `LibTmux`. (#283)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1

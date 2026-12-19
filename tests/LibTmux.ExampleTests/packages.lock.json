@@ -419,16 +419,16 @@
       "libtmux.examples": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.3, )",
-          "LibTmux.Mcp": "[0.4.3, )",
-          "LibTmux.Psmux": "[0.4.3, )",
-          "LibTmux.Testing": "[0.4.3, )"
+          "LibTmux": "[0.4.4, )",
+          "LibTmux.Mcp": "[0.4.4, )",
+          "LibTmux.Psmux": "[0.4.4, )",
+          "LibTmux.Testing": "[0.4.4, )"
         }
       },
       "libtmux.mcp": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.3, )",
+          "LibTmux": "[0.4.4, )",
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "ModelContextProtocol": "[2.4.0, )",
           "ModelContextProtocol.Extensions.Tasks": "[2.4.0, )"
@@ -437,13 +437,13 @@
       "libtmux.psmux": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.3, )"
+          "LibTmux": "[0.4.4, )"
         }
       },
       "libtmux.testing": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.3, )"
+          "LibTmux": "[0.4.4, )"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
