@@ -37,21 +37,22 @@ public sealed class DoubleEnterAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        SyntaxList<StatementSyntax> run = default;
+        List<StatementSyntax>? run = null;
         foreach (var member in unit.Members)
         {
             if (member is GlobalStatementSyntax global)
             {
-                run = run.Add(global.Statement);
+                run ??= [];
+                run.Add(global.Statement);
             }
-            else if (run.Count > 0)
+            else if (run is { Count: > 0 })
             {
                 AnalyzeStatements(context, run);
-                run = default;
+                run.Clear();
             }
         }
 
-        if (run.Count > 0)
+        if (run is { Count: > 0 })
         {
             AnalyzeStatements(context, run);
         }
@@ -59,7 +60,7 @@ public sealed class DoubleEnterAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeStatements(
         SyntaxNodeAnalysisContext context,
-        SyntaxList<StatementSyntax> statements)
+        IReadOnlyList<StatementSyntax> statements)
     {
         for (int i = 0; i < statements.Count - 1; i++)
         {
