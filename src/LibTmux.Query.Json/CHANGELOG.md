@@ -23,6 +23,16 @@ changes under each shipped in the release after.
 
 ### Removed
 
+## [0.3.0] — 2026-12-19
+
+### Added
+
+### Fixed
+
+### Changed
+
+### Removed
+
 ## [0.2.1] — 2026-12-19
 
 No entries for `LibTmux.Query.Json`. (`0.2.0` was tagged without publishing; its

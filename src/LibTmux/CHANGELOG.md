@@ -17,6 +17,16 @@ changes under each shipped in the release after.
 
 ### Added
 
+### Fixed
+
+### Changed
+
+### Removed
+
+## [0.3.0] — 2026-12-19
+
+### Added
+
 - `TmuxCommand.Create(string, params ReadOnlySpan<string>)` and
   `TmuxChain.Then(string, params ReadOnlySpan<string>)` add span overloads for
   command construction without intermediate array allocation. (#288)

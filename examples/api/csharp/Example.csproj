@@ -11,6 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <PackageReference Include="LibTmux" Version="[0.2.1]" />
+    <PackageReference Include="LibTmux" Version="[0.3.0]" />
   </ItemGroup>
 </Project>

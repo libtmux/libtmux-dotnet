@@ -25,6 +25,16 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Added
 
+### Fixed
+
+### Changed
+
+### Removed
+
+## [0.3.0] — 2026-12-19
+
+### Added
+
 - `LibTmux.Analyzers` (`netstandard2.0`, non-packable project) compiles
   `LIBTMUX001` (discarded immutable replacement handle) and `LIBTMUX002`
   (double-Enter `SendTextAsync` followed by `SendEnterAsync`).
@@ -33,6 +43,10 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
   non-packable `src/` projects. (#288)
 
 ### Fixed
+
+- `src/LibTmux/LibTmux.csproj` removes redundant `TargetFramework` properties
+  from its `LibTmux.Analyzers` reference so MSBuild builds the single-targeted
+  analyzer once instead of racing two nodes on Windows. (#266)
 
 ### Changed
 
