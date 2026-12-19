@@ -196,7 +196,7 @@ public sealed class ServerMirrorTests
                 TmuxBinaryPath = tmux ?? raw.TmuxBinaryPath,
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
-                ForceProcessTransport = forceProcessTransport || tmux is not null, // a stand-in tmux counts and refuses the -C launches itself
+                TransportMode = forceProcessTransport || tmux is not null ? TmuxTransportMode.Process : TmuxTransportMode.Automatic, // a stand-in tmux counts and refuses the -C launches itself
             },
             token);
         IReadOnlyList<Session> sessions = await server.GetSessionsAsync(token);

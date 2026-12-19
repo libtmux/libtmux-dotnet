@@ -609,7 +609,7 @@ public sealed class PaneRunTests
                     TmuxBinaryPath = wrapper,
                     SocketPath = raw.SocketPath,
                     ConfigurationFile = "/dev/null",
-                    ForceProcessTransport = true, // the wrapper must see every control client launch
+                    TransportMode = TmuxTransportMode.Process, // the wrapper must see every control client launch
                 },
                 token);
             Pane pane = await server.GetPaneAsync(PaneId.Parse(created.StandardOutputText.Trim()), token);

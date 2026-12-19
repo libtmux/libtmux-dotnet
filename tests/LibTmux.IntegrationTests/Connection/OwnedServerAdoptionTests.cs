@@ -58,7 +58,7 @@ public sealed class OwnedServerAdoptionTests
                 token);
 
             await Assert.ThrowsAsync<TmuxCommandException>(
-                () => Server.CreateOwnedAsync(Options(root, socketName: null) with { TmuxBinaryPath = tmux, ForceProcessTransport = true }, token));
+                () => Server.CreateOwnedAsync(Options(root, socketName: null) with { TmuxBinaryPath = tmux, TransportMode = TmuxTransportMode.Process }, token));
 
             Assert.False(File.Exists(started), "a server was started without knowing whether one listened");
             Assert.True(await occupant.IsAliveAsync(token));
@@ -166,7 +166,7 @@ public sealed class OwnedServerAdoptionTests
                 + $"case \" $* \" in *\" kill-server \"*) [ -e '{refuseKill}' ] && exit 1 ;; esac\n"
                 + $"exec '{RawTmuxTestContext.ConfiguredBinary}' \"$@\"\n",
                 token);
-            OwnedServerScope owned = await Server.CreateOwnedAsync(Options(root, "owned") with { TmuxBinaryPath = tmux, ForceProcessTransport = true }, token);
+            OwnedServerScope owned = await Server.CreateOwnedAsync(Options(root, "owned") with { TmuxBinaryPath = tmux, TransportMode = TmuxTransportMode.Process }, token);
             await owned.Value.CreateSessionAsync(new NewSessionRequest { Name = "kept" }, token);
             await File.WriteAllTextAsync(pid, stand.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), token);
             await File.WriteAllTextAsync(refuseKill, string.Empty, token);
@@ -252,7 +252,7 @@ public sealed class OwnedServerAdoptionTests
         try
         {
             using CancellationTokenSource cancelled = CancellationTokenSource.CreateLinkedTokenSource(token);
-            Task<OwnedServerScope> creating = Server.CreateOwnedAsync(options with { TmuxBinaryPath = tmux, ForceProcessTransport = true }, cancelled.Token);
+            Task<OwnedServerScope> creating = Server.CreateOwnedAsync(options with { TmuxBinaryPath = tmux, TransportMode = TmuxTransportMode.Process }, cancelled.Token);
             await listing.WaitAsync(token);
 
             await cancelled.CancelAsync();
@@ -288,7 +288,7 @@ public sealed class OwnedServerAdoptionTests
             $"#!/bin/sh\n[ -e '{refuse}' ] && exit 1\nexec '{RawTmuxTestContext.ConfiguredBinary}' \"$@\"\n",
             cancellationToken);
         OwnedServerScope owned = await Server.CreateOwnedAsync(
-            Options(root, "owned") with { TmuxBinaryPath = tmux, ForceProcessTransport = true },
+            Options(root, "owned") with { TmuxBinaryPath = tmux, TransportMode = TmuxTransportMode.Process },
             cancellationToken);
         await owned.Value.CreateSessionAsync(new NewSessionRequest { Name = "kept" }, cancellationToken);
         return (owned, refuse);

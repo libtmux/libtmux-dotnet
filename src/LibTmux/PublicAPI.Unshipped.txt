@@ -1136,6 +1136,8 @@ LibTmux.ServerConnectionOptions.SocketPath.get -> string?
 LibTmux.ServerConnectionOptions.SocketPath.init -> void
 LibTmux.ServerConnectionOptions.TmuxBinaryPath.get -> string!
 LibTmux.ServerConnectionOptions.TmuxBinaryPath.init -> void
+LibTmux.ServerConnectionOptions.TransportMode.get -> LibTmux.TmuxTransportMode
+LibTmux.ServerConnectionOptions.TransportMode.init -> void
 LibTmux.ServerGeneration
 LibTmux.ServerGeneration.Equals(LibTmux.ServerGeneration other) -> bool
 LibTmux.ServerGeneration.ProcessId.get -> int
@@ -1567,6 +1569,9 @@ LibTmux.TmuxTransportException
 LibTmux.TmuxTransportException.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
 LibTmux.TmuxTransportException.TmuxTransportException(string! message, System.Collections.Generic.IReadOnlyList<string!>! arguments, LibTmux.TmuxDispatchState dispatch, System.Exception? innerException = null) -> void
 LibTmux.TmuxTransportException.TmuxTransportException(string! message, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Exception? innerException = null) -> void
+LibTmux.TmuxTransportMode
+LibTmux.TmuxTransportMode.Automatic = 0 -> LibTmux.TmuxTransportMode
+LibTmux.TmuxTransportMode.Process = 1 -> LibTmux.TmuxTransportMode
 LibTmux.TmuxVersion
 LibTmux.TmuxVersion.CompareTo(LibTmux.TmuxVersion other) -> int
 LibTmux.TmuxVersion.EnsureAtLeast(LibTmux.TmuxVersion minimum) -> void
