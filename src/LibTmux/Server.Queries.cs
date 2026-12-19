@@ -47,7 +47,10 @@ public sealed partial class Server
         bool graph = request.Filter is { } document && UsesRelation(document.Predicate);
         if (!graph && required <= ListedDepth(request.Target))
         {
-            IReadOnlyList<T> listed = await owner.ListAsync<T>(request, narrowed, cancellationToken)
+            string? effectiveNarrowed = request.WindowIndex is not null && request.Window is { } windowId
+                ? And(narrowed, $"#{{==:#{{window_id}},{windowId}}}")
+                : narrowed;
+            IReadOnlyList<T> listed = await owner.ListAsync<T>(request, effectiveNarrowed, cancellationToken)
                 .ConfigureAwait(false);
             return [.. listed.Where(keep)];
         }

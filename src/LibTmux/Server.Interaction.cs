@@ -193,7 +193,12 @@ public sealed partial class Server
             arguments.Add("-M");
         }
 
-        if (SupportsMenuStyles(effectiveVersion, effectiveRawVersion))
+        bool hasStyles = request.BorderLines is not null
+            || request.StartingChoice is not null
+            || request.SelectedStyle is not null
+            || request.Style is not null
+            || request.BorderStyle is not null;
+        if (hasStyles && SupportsMenuStyles(effectiveVersion, effectiveRawVersion))
         {
             ServerUtilities.AddValue(arguments, "-b", request.BorderLines);
             ServerUtilities.AddValue(arguments, "-C", request.StartingChoice);

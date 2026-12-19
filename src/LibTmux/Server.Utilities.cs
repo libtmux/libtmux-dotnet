@@ -137,7 +137,7 @@ public sealed partial class Server
         }
 
         TmuxVersion resolved = await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
-        return (resolved, resolved.Raw);
+        return (resolved, $"tmux {resolved.Raw}");
     }
 
     [UnsupportedOSPlatform("windows")]

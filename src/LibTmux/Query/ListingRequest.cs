@@ -32,6 +32,11 @@ internal sealed record ListingRequest(
             throw new ArgumentException($"Only panes show screen text; the listing reads {Target} objects.");
         }
 
+        if (WindowIndex is < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(WindowIndex), WindowIndex, "A window placement index cannot be negative.");
+        }
+
         if (WindowIndex is not null && (Target != QueryTarget.Pane || Session is null || Window is null))
         {
             throw new ArgumentException("A window placement index requires a pane listing scoped to a session and window.");
@@ -42,7 +47,6 @@ internal sealed record ListingRequest(
             (null, null, _) => true,
             (_, _, QueryTarget.Client) => false,
             (_, null, QueryTarget.Window or QueryTarget.Pane) => true,
-            (null, _, QueryTarget.Pane) => true,
             (_, _, QueryTarget.Pane) => true,
             _ => false,
         };

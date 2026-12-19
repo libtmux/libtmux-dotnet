@@ -13,7 +13,8 @@ internal sealed class PendingControlModeCommand(
     private bool _callerLimitExceeded;
     private int _replyBlocks;
     private int _replyBytes;
-    private int _replyStreamBytes;
+    private long _replyOutputStreamBytes;
+    private long _replyErrorStreamBytes;
     private int _replyLines;
     private string? _overflow;
 
@@ -51,7 +52,7 @@ internal sealed class PendingControlModeCommand(
     {
         lock (_gate)
         {
-            if (!ReserveReply(lines.Count, blockBytes, limits) || _abandoned)
+            if (!ReserveReply(lines.Count, blockBytes, failed, limits) || _abandoned)
             {
                 return;
             }
@@ -106,6 +107,7 @@ internal sealed class PendingControlModeCommand(
     private bool ReserveReply(
         int lineCount,
         int bytes,
+        bool failed,
         ControlModeLimits limits)
     {
         string? exceeded = null;
@@ -115,11 +117,12 @@ internal sealed class PendingControlModeCommand(
         }
 
         // Match TmuxProcessTransport byte accounting: each emitted line is
-        // followed by a newline terminator on stdout.
-        int blockStreamBytes = bytes <= int.MaxValue - lineCount ? bytes + lineCount : int.MaxValue;
+        // followed by a newline terminator on its own stream.
+        long blockStreamBytes = (long)bytes + lineCount;
+        long currentStreamBytes = failed ? _replyErrorStreamBytes : _replyOutputStreamBytes;
         bool callerExceeded = false;
         if (maxReplyStreamBytes is int callerLimit
-            && (blockStreamBytes > callerLimit - _replyStreamBytes))
+            && blockStreamBytes > callerLimit - currentStreamBytes)
         {
             exceeded = $"A tmux output stream exceeded {callerLimit} bytes.";
             callerExceeded = true;
@@ -151,7 +154,15 @@ internal sealed class PendingControlModeCommand(
 
         _replyLines += lineCount;
         _replyBytes += bytes;
-        _replyStreamBytes += blockStreamBytes;
+        if (failed)
+        {
+            _replyErrorStreamBytes += blockStreamBytes;
+        }
+        else
+        {
+            _replyOutputStreamBytes += blockStreamBytes;
+        }
+
         return true;
     }
 }
