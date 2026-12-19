@@ -240,7 +240,10 @@ internal sealed class ProcessCommands(CliContext context, Invocation invocation,
                 await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
                 await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+            {
+                // Best-effort process cleanup while rethrowing the original failure.
+            }
             throw;
         }
         return new ChildResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false), truncated);

@@ -223,6 +223,37 @@ public sealed class TmuxControlClientTests
     }
 
     [Fact]
+    public async Task EvictAsync_waits_for_raced_attach_disposal()
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        CancellationToken token = timeout.Token;
+        string key = $"evict-raced-attach-{Guid.NewGuid():N}";
+        var process = new GatedExitProcess(emitSessionChangedOnInit: false);
+
+        using TmuxControlClient.Lease lease = TmuxControlClient.Acquire(key);
+        Task<ControlModeSession?> attaching = lease.Client.GetAsync(() => new ControlModeSession(process), token);
+
+        await process.Started.WaitAsync(token);
+        await TmuxControlClient.EvictAsync(key);
+        process.EmitSessionChanged();
+
+        ControlModeSession? result = await attaching;
+        Assert.Null(result);
+        await process.WaitingForExit.WaitAsync(token);
+
+        Task evicting = TmuxControlClient.EvictAsync(key);
+        await Task.Delay(50, token);
+        Assert.False(evicting.IsCompleted);
+
+        process.ReleaseExit();
+        await evicting.WaitAsync(token);
+        Assert.True(process.HasExited);
+        Assert.Null(TmuxControlClient.Find(key));
+        Assert.Equal(0, TmuxControlClient.PendingShutdownCount);
+    }
+
+    [Fact]
     public void ServerConnectionOptions_rejects_undefined_transport_mode() =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ServerConnectionOptions { TransportMode = (TmuxTransportMode)99 });
@@ -230,22 +261,30 @@ public sealed class TmuxControlClientTests
     private sealed class GatedExitProcess : IControlModeProcess
     {
         private readonly Channel<string> _output = Channel.CreateUnbounded<string>();
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _waitingForExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _releaseExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _hasExited;
 
-        public GatedExitProcess()
+        public GatedExitProcess(bool emitSessionChangedOnInit = true)
         {
             _output.Writer.TryWrite("%begin 1 1 0");
             _output.Writer.TryWrite("%end 1 1 0");
-            _output.Writer.TryWrite("%session-changed $1 main");
+            if (emitSessionChangedOnInit)
+            {
+                _output.Writer.TryWrite("%session-changed $1 main");
+            }
         }
+
+        internal Task Started => _started.Task;
 
         internal Task WaitingForExit => _waitingForExit.Task;
 
         public int? ProcessId => 1;
 
         public bool HasExited => Volatile.Read(ref _hasExited) != 0;
+
+        internal void EmitSessionChanged() => _output.Writer.TryWrite("%session-changed $1 main");
 
         internal void EndStream()
         {
@@ -266,6 +305,7 @@ public sealed class TmuxControlClientTests
 
         public async Task<string?> ReadLineAsync()
         {
+            _ = _started.TrySetResult();
             while (await _output.Reader.WaitToReadAsync())
             {
                 if (_output.Reader.TryRead(out string? line))

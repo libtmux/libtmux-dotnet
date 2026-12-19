@@ -299,6 +299,7 @@ internal sealed class TmuxControlClient : IDisposable
             }
 
             ControlModeSession started = start();
+            Task? follow = null;
             try
             {
                 await started.WaitForReadyAsync(cancellationToken).ConfigureAwait(false);
@@ -311,13 +312,13 @@ internal sealed class TmuxControlClient : IDisposable
                         "The control client has no process to name it by.",
                         TmuxDispatchState.NotDispatched);
                 var joined = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-                Task follow = Task.Run(() => FollowAsync(started, joined), CancellationToken.None);
+                follow = Task.Run(() => FollowAsync(started, joined), CancellationToken.None);
                 string sessionId = await joined.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
                 if (!started.IsRunning || _evicted)
                 {
                     if (_evicted)
                     {
-                        _ = started.DisposeAsync().AsTask();
+                        TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(started, follow));
                         return null;
                     }
 
@@ -336,7 +337,7 @@ internal sealed class TmuxControlClient : IDisposable
                     _ = Interlocked.CompareExchange(ref _session, null, started);
                     _ = Interlocked.CompareExchange(ref _followTask, null, follow);
                     _own = null;
-                    _ = started.DisposeAsync().AsTask();
+                    TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(started, follow));
                     return null;
                 }
 
@@ -348,7 +349,7 @@ internal sealed class TmuxControlClient : IDisposable
                 // A server with no session to attach to answers the attach with
                 // an error. That is not a failure of the command: it runs on a
                 // process, which says what tmux says.
-                _ = started.DisposeAsync().AsTask();
+                TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(started, follow));
                 if (cancellationToken.IsCancellationRequested)
                 {
                     throw;
@@ -431,14 +432,15 @@ internal sealed class TmuxControlClient : IDisposable
     public void Dispose()
     {
         _evicted = true;
-        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
         ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        Task? follow = Interlocked.Exchange(ref _followTask, null);
         _own = null;
-        if (session is not null)
+        if (session is not null || follow is not null)
         {
-            _ = session.DisposeAsync().AsTask();
+            TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(session, follow));
         }
 
+        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
         TryFinalizeDisposal();
     }
 
@@ -572,10 +574,11 @@ internal sealed class TmuxControlClient : IDisposable
         if (Interlocked.CompareExchange(ref _state, -1, 0) == 0)
         {
             ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+            Task? follow = Interlocked.Exchange(ref _followTask, null);
             _own = null;
-            if (session is not null)
+            if (session is not null || follow is not null)
             {
-                _ = session.DisposeAsync().AsTask();
+                TrackPendingShutdown(_endpoint, DisposeSessionAndFollowAsync(session, follow));
             }
 
             _gate.Dispose();

@@ -340,6 +340,12 @@ module Session =
     val createWindowNamed:
         cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>
 
+    /// <summary>Creates a window from a <c>WindowSpec</c>, applies its splits in order, and returns the window.</summary>
+    /// <remarks>Full-flag creation (<c>Session.newWindow</c>) intentionally accepts the core request record rather than duplicating multi-field DTOs.</remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">A split size is out of range.</exception>
+    val newWindowFromSpec:
+        cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>
+
 /// <summary>Identifies window placements and starts queries confined to one window.</summary>
 /// <remarks>
 /// <para>
@@ -431,9 +437,19 @@ module Window =
         cancellationToken: CancellationToken -> layout: string -> window: LibTmux.Window -> Task<LibTmux.Window>
 
     /// <summary>Resizes the window as the request says, and returns a handle carrying the state afterwards.</summary>
+    /// <remarks>Full-flag operations (<c>Window.resize</c>, <c>Window.move</c>) accept core request records as escape hatches rather than duplicating multi-field DTOs.</remarks>
     val resize:
         cancellationToken: CancellationToken ->
         request: ResizeWindowRequest ->
+        window: LibTmux.Window ->
+            Task<LibTmux.Window>
+
+    /// <summary>Resizes the window to explicit width and/or height in cells and returns a refreshed handle.</summary>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">A supplied dimension is not positive.</exception>
+    val resizeTo:
+        cancellationToken: CancellationToken ->
+        width: int option ->
+        height: int option ->
         window: LibTmux.Window ->
             Task<LibTmux.Window>
 
@@ -717,13 +733,18 @@ module Pane =
 
     /// <summary>Splits the pane and returns the new pane handle.</summary>
     /// <remarks>
-    /// It takes the core request, which carries every split-window option;
-    /// <c>SplitSpec</c> describes only the splits a <c>Server.newSession</c>
-    /// spec builds. Cancellation can leave the split applied; do not retry
-    /// automatically.
+    /// Full-flag operations (<c>Pane.split</c>, <c>Pane.resize</c>, <c>Pane.swap</c>,
+    /// <c>Pane.respawn</c>, <c>Pane.sendKeys</c>, <c>Pane.waitFor</c>, and
+    /// <c>Pane.sendAndWaitFor</c>) intentionally accept core request records as
+    /// escape hatches rather than duplicating multi-field DTOs. Cancellation can
+    /// leave the split applied; do not retry automatically.
     /// </remarks>
     val split:
         cancellationToken: CancellationToken -> request: SplitPaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
+
+    /// <summary>Splits the pane using a <c>SplitSpec</c> and returns the new pane handle.</summary>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">The split size is out of range.</exception>
+    val splitWith: cancellationToken: CancellationToken -> spec: SplitSpec -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
 
     /// <summary>Makes the pane its window's active pane, and returns a handle carrying the state afterwards.</summary>
     /// <remarks>The core's <c>Pane.SelectAsync</c> without a request; pass one to it to move by direction or keep the window's last pane.</remarks>
@@ -739,6 +760,14 @@ module Pane =
     /// <summary>Resizes the pane as the request says, and returns a handle carrying the state afterwards.</summary>
     val resize:
         cancellationToken: CancellationToken -> request: ResizePaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
+
+    /// <summary>Resizes the pane to explicit width and/or height using <c>TmuxSize</c> and returns a refreshed handle.</summary>
+    val resizeTo:
+        cancellationToken: CancellationToken ->
+        width: TmuxSize option ->
+        height: TmuxSize option ->
+        pane: LibTmux.Pane ->
+            Task<LibTmux.Pane>
 
     /// <summary>Swaps the pane with another, as the request names it.</summary>
     val swap: cancellationToken: CancellationToken -> request: SwapPaneRequest -> pane: LibTmux.Pane -> Task

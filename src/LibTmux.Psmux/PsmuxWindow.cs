@@ -1,3 +1,4 @@
+// LibTmux marks tmux-only methods UnsupportedOSPlatform("windows"); this facade runs only the audited psmux subset on Windows.
 #pragma warning disable CA1416
 
 namespace LibTmux.Psmux;

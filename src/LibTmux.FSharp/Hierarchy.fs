@@ -6,6 +6,40 @@ open System.Threading
 open LibTmux
 open LibTmux.Query
 
+module private SpecMapping =
+    // An empty map adds no -e flags, the same as none.
+    let environment (values: Map<string, string>) : IReadOnlyDictionary<string, string> = values
+
+    let validateSplitSize (paramName: string) (split: SplitSpec) =
+        match split.Size with
+        | Some(SplitSize.Cells cells) when cells < 1 ->
+            raise (ArgumentOutOfRangeException(paramName, cells, "A split's size in cells is at least 1."))
+        | Some(SplitSize.Percent percent) when percent < 1 || percent > 100 ->
+            raise (ArgumentOutOfRangeException(paramName, percent, "A split's share runs from 1 to 100."))
+        | _ -> ()
+
+    let toSplitRequest (split: SplitSpec) =
+        SplitPaneRequest(
+            Direction = Option.toNullable split.Direction,
+            Command = Option.toObj split.Command,
+            StartDirectory = Option.toObj split.Directory,
+            Size =
+                (match split.Size with
+                 | Some(SplitSize.Cells cells) -> Nullable(TmuxSize.Cells cells)
+                 | Some(SplitSize.Percent percent) -> Nullable(TmuxSize.Percent percent)
+                 | None -> Nullable()),
+            Environment = environment split.Environment
+        )
+
+    let splitAll (cancellationToken: CancellationToken) (first: LibTmux.Pane) (splits: SplitSpec list) =
+        backgroundTask {
+            let mutable current = first
+
+            for split in splits do
+                let! next = current.SplitAsync(toSplitRequest split, cancellationToken)
+                current <- next
+        }
+
 [<RequireQualifiedAccess>]
 module Server =
     let createOwned (cancellationToken: CancellationToken) (options: ServerConnectionOptions) =
@@ -27,33 +61,6 @@ module Server =
         Query<LibTmux.Client>.Create(server, QueryTarget.Client, None, None)
 
     let within (timeout: TimeSpan) (server: LibTmux.Server) = server.Within(timeout)
-
-    // An empty map adds no -e flags, the same as none.
-    let private environment (values: Map<string, string>) : IReadOnlyDictionary<string, string> = values
-
-    let private splitAll (cancellationToken: CancellationToken) (first: LibTmux.Pane) (splits: SplitSpec list) =
-        backgroundTask {
-            let mutable current = first
-
-            for split in splits do
-                let! next =
-                    current.SplitAsync(
-                        SplitPaneRequest(
-                            Direction = Option.toNullable split.Direction,
-                            Command = Option.toObj split.Command,
-                            StartDirectory = Option.toObj split.Directory,
-                            Size =
-                                (match split.Size with
-                                 | Some(SplitSize.Cells cells) -> Nullable(TmuxSize.Cells cells)
-                                 | Some(SplitSize.Percent percent) -> Nullable(TmuxSize.Percent percent)
-                                 | None -> Nullable()),
-                            Environment = environment split.Environment
-                        ),
-                        cancellationToken
-                    )
-
-                current <- next
-        }
 
     let newSession (cancellationToken: CancellationToken) (spec: SessionSpec) (server: LibTmux.Server) =
         let first = List.tryHead spec.Windows
@@ -82,12 +89,7 @@ module Server =
         // Checked before anything is created, so a bad size cannot leave half a session behind.
         for window in spec.Windows do
             for split in window.Splits do
-                match split.Size with
-                | Some(SplitSize.Cells cells) when cells < 1 ->
-                    raise (ArgumentOutOfRangeException(nameof spec, cells, "A split's size in cells is at least 1."))
-                | Some(SplitSize.Percent percent) when percent < 1 || percent > 100 ->
-                    raise (ArgumentOutOfRangeException(nameof spec, percent, "A split's share runs from 1 to 100."))
-                | _ -> ()
+                SpecMapping.validateSplitSize (nameof spec) split
 
         backgroundTask {
             let! session =
@@ -97,7 +99,7 @@ module Server =
                         WindowName = (first |> Option.bind (fun window -> window.Name) |> Option.toObj),
                         Command = (first |> Option.bind (fun window -> window.Command) |> Option.toObj),
                         StartDirectory = (firstDirectory |> Option.orElse spec.Directory |> Option.toObj),
-                        Environment = environment spec.Environment
+                        Environment = SpecMapping.environment spec.Environment
                     ),
                     cancellationToken
                 )
@@ -105,7 +107,7 @@ module Server =
             match first with
             | Some window ->
                 let! panes = session.GetPanesAsync(cancellationToken)
-                do! splitAll cancellationToken panes[0] window.Splits
+                do! SpecMapping.splitAll cancellationToken panes[0] window.Splits
             | None -> ()
 
             for window in
@@ -121,13 +123,13 @@ module Server =
                             Name = Option.toObj window.Name,
                             Command = Option.toObj window.Command,
                             StartDirectory = Option.toObj window.Directory,
-                            Environment = environment window.Environment
+                            Environment = SpecMapping.environment window.Environment
                         ),
                         cancellationToken
                     )
 
                 let! panes = created.GetPanesAsync(cancellationToken)
-                do! splitAll cancellationToken panes[0] window.Splits
+                do! SpecMapping.splitAll cancellationToken panes[0] window.Splits
 
             return! session.RefreshAsync(cancellationToken)
         }
@@ -192,6 +194,30 @@ module Session =
     let createWindowNamed (cancellationToken: CancellationToken) (name: string) (session: LibTmux.Session) =
         session.CreateWindowAsync(name, cancellationToken)
 
+    let newWindowFromSpec (cancellationToken: CancellationToken) (spec: WindowSpec) (session: LibTmux.Session) =
+        for split in spec.Splits do
+            SpecMapping.validateSplitSize (nameof spec) split
+
+        backgroundTask {
+            let! created =
+                session.CreateWindowAsync(
+                    NewWindowRequest(
+                        Name = Option.toObj spec.Name,
+                        Command = Option.toObj spec.Command,
+                        StartDirectory = Option.toObj spec.Directory,
+                        Environment = SpecMapping.environment spec.Environment
+                    ),
+                    cancellationToken
+                )
+
+            if spec.Splits.IsEmpty then
+                return created
+            else
+                let! panes = created.GetPanesAsync(cancellationToken)
+                do! SpecMapping.splitAll cancellationToken panes[0] spec.Splits
+                return! created.RefreshAsync(cancellationToken)
+        }
+
 [<RequireQualifiedAccess>]
 module Window =
     let placementKey window = Placement.key window
@@ -223,6 +249,17 @@ module Window =
 
     let resize (cancellationToken: CancellationToken) (request: ResizeWindowRequest) (window: LibTmux.Window) =
         window.ResizeAsync(request, cancellationToken)
+
+    let resizeTo
+        (cancellationToken: CancellationToken)
+        (width: int option)
+        (height: int option)
+        (window: LibTmux.Window)
+        =
+        window.ResizeAsync(
+            ResizeWindowRequest(Width = Option.toNullable width, Height = Option.toNullable height),
+            cancellationToken
+        )
 
     let move (cancellationToken: CancellationToken) (request: MoveWindowRequest) (window: LibTmux.Window) =
         window.MoveAsync(request, cancellationToken)
@@ -296,6 +333,10 @@ module Pane =
     let split (cancellationToken: CancellationToken) request (pane: LibTmux.Pane) =
         pane.SplitAsync(request, cancellationToken)
 
+    let splitWith (cancellationToken: CancellationToken) (spec: SplitSpec) (pane: LibTmux.Pane) =
+        SpecMapping.validateSplitSize (nameof spec) spec
+        pane.SplitAsync(SpecMapping.toSplitRequest spec, cancellationToken)
+
     let select (cancellationToken: CancellationToken) (pane: LibTmux.Pane) =
         pane.SelectAsync(cancellationToken = cancellationToken)
 
@@ -307,6 +348,17 @@ module Pane =
 
     let resize (cancellationToken: CancellationToken) (request: ResizePaneRequest) (pane: LibTmux.Pane) =
         pane.ResizeAsync(request, cancellationToken)
+
+    let resizeTo
+        (cancellationToken: CancellationToken)
+        (width: TmuxSize option)
+        (height: TmuxSize option)
+        (pane: LibTmux.Pane)
+        =
+        pane.ResizeAsync(
+            ResizePaneRequest(Width = Option.toNullable width, Height = Option.toNullable height),
+            cancellationToken
+        )
 
     let swap (cancellationToken: CancellationToken) (request: SwapPaneRequest) (pane: LibTmux.Pane) =
         pane.SwapAsync(request, cancellationToken)

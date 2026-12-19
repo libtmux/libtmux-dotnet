@@ -15,8 +15,8 @@ cover a whole release. A change to one package is in that package's changelog:
 - [`LibTmux.Mcp`](src/LibTmux.Mcp/CHANGELOG.md)
 
 The packages share one version, so a release has a section in each changelog
-from the release that first shipped the package. Releases are numbered `0.1.N`,
-and each release increments `N`. The API is not settled: any release may change
+from the release that first shipped the package. Pre-1.0 releases use `0.x.y`
+alpha versions. The API is not settled: any release may change
 or remove exported identifiers, and these changelogs mark each break. Pin an
 exact version to avoid one. Releases before 0.1.0 were alphas numbered
 `0.0.0-alpha.N`.
@@ -28,6 +28,16 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 ### Fixed
 
 ### Changed
+
+- `REVIEW.md` records `LibTmux.Psmux`'s scoped `CA1416` facade boundary.
+  (#266)
+- `docs/mcp/tools.md` (and `scripts/mcp-tools/dump_tools.py`) explains why
+  protocol annotations remain conservative under ADR CM-7 and points clients
+  to `_meta["com.git-pull.libtmux-mcp/capability"].tmuxEffects` and
+  `toolset: "inspect"` for read-only classification. (#266)
+- All ten `CHANGELOG.md` files replace `0.1.N` numbering prose with `0.x.y`,
+  replace empty `0.3.0` package headings with `No entries for ...`, and add
+  missing `[0.2.0]`, `[0.2.1]`, and `[0.3.0]` release links. (#266)
 
 ### Removed
 
@@ -854,7 +864,10 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
+[0.2.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.1
+[0.2.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.0
 [0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2

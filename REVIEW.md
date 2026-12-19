@@ -30,7 +30,9 @@ Four sibling packages carry `InternalsVisibleTo` access to `LibTmux`:
 `LibTmux.FSharp` (query AST, interpreter, and placement helpers),
 `LibTmux.Psmux` (dialect profile, command runner, and connection endpoint
 hooks), `LibTmux.Query.Json` (query descriptor and AST codecs), and
-`LibTmux.Mcp` (streaming and runner internals). `LibTmux.Testing` depends only
+`LibTmux.Mcp` (streaming and runner internals). `LibTmux.Psmux` scopes
+`CA1416` to its four Windows-facing query wrappers rather than weakening
+`LibTmux`'s `UnsupportedOSPlatform("windows")` guards. `LibTmux.Testing` depends only
 on the public API.
 
 ### Changing the map

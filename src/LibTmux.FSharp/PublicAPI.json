@@ -2623,6 +2623,54 @@
       "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
     },
     {
+      "id": "M:LibTmux.FSharp.Pane.resizeTo(System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpOption{LibTmux.TmuxSize},Microsoft.FSharp.Core.FSharpOption{LibTmux.TmuxSize},LibTmux.Pane)",
+      "package": "LibTmux.FSharp",
+      "name": "resizeTo",
+      "declaringType": "T:LibTmux.FSharp.Pane",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val resizeTo: cancellationToken: System.Threading.CancellationToken -> width: LibTmux.TmuxSize Microsoft.FSharp.Core.option -> height: LibTmux.TmuxSize Microsoft.FSharp.Core.option -> pane: LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.TmuxSize Microsoft.FSharp.Core.option -> LibTmux.TmuxSize Microsoft.FSharp.Core.option -> LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "width",
+          "optional": false,
+          "type": "LibTmux.TmuxSize Microsoft.FSharp.Core.option"
+        },
+        {
+          "name": "height",
+          "optional": false,
+          "type": "LibTmux.TmuxSize Microsoft.FSharp.Core.option"
+        },
+        {
+          "name": "pane",
+          "optional": false,
+          "type": "LibTmux.Pane"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiledName": "resizeTo",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
+    },
+    {
       "id": "M:LibTmux.FSharp.Pane.respawn(System.Threading.CancellationToken,LibTmux.RespawnRequest,LibTmux.Pane)",
       "package": "LibTmux.FSharp",
       "name": "respawn",
@@ -3093,6 +3141,48 @@
         1
       ],
       "compiledName": "split",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Pane.splitWith(System.Threading.CancellationToken,LibTmux.FSharp.SplitSpec,LibTmux.Pane)",
+      "package": "LibTmux.FSharp",
+      "name": "splitWith",
+      "declaringType": "T:LibTmux.FSharp.Pane",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val splitWith: cancellationToken: System.Threading.CancellationToken -> spec: LibTmux.FSharp.SplitSpec -> pane: LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.FSharp.SplitSpec -> LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "spec",
+          "optional": false,
+          "type": "LibTmux.FSharp.SplitSpec"
+        },
+        {
+          "name": "pane",
+          "optional": false,
+          "type": "LibTmux.Pane"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "splitWith",
       "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
     },
@@ -4627,6 +4717,48 @@
       "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
     },
     {
+      "id": "M:LibTmux.FSharp.Session.newWindowFromSpec(System.Threading.CancellationToken,LibTmux.FSharp.WindowSpec,LibTmux.Session)",
+      "package": "LibTmux.FSharp",
+      "name": "newWindowFromSpec",
+      "declaringType": "T:LibTmux.FSharp.Session",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val newWindowFromSpec: cancellationToken: System.Threading.CancellationToken -> spec: LibTmux.FSharp.WindowSpec -> session: LibTmux.Session -> System.Threading.Tasks.Task<LibTmux.Window>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.FSharp.WindowSpec -> LibTmux.Session -> System.Threading.Tasks.Task<LibTmux.Window>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "spec",
+          "optional": false,
+          "type": "LibTmux.FSharp.WindowSpec"
+        },
+        {
+          "name": "session",
+          "optional": false,
+          "type": "LibTmux.Session"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "newWindowFromSpec",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
+    },
+    {
       "id": "M:LibTmux.FSharp.Session.panes(LibTmux.Session)",
       "package": "LibTmux.FSharp",
       "name": "panes",
@@ -5373,6 +5505,54 @@
         1
       ],
       "compiledName": "resize",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Window.resizeTo(System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpOption{System.Int32},Microsoft.FSharp.Core.FSharpOption{System.Int32},LibTmux.Window)",
+      "package": "LibTmux.FSharp",
+      "name": "resizeTo",
+      "declaringType": "T:LibTmux.FSharp.Window",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val resizeTo: cancellationToken: System.Threading.CancellationToken -> width: Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option -> height: Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option -> window: LibTmux.Window -> System.Threading.Tasks.Task<LibTmux.Window>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option -> Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option -> LibTmux.Window -> System.Threading.Tasks.Task<LibTmux.Window>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "width",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option"
+        },
+        {
+          "name": "height",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.int Microsoft.FSharp.Core.option"
+        },
+        {
+          "name": "window",
+          "optional": false,
+          "type": "LibTmux.Window"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiledName": "resizeTo",
       "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
     },

@@ -164,6 +164,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val pressKey: cancellationToken: CancellationToken -> key: string -> pane: LibTmux.Pane -> Task` | Presses one key by its tmux name, such as Enter, C-c or Up. |
 | `val readSince: cancellationToken: CancellationToken -> position: PaneOutputPosition option -> pane: LibTmux.Pane -> Task<PaneOutputSince>` | Reads what the pane printed since a position, and where this read finished. |
 | `val resize: cancellationToken: CancellationToken -> request: ResizePaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Resizes the pane as the request says, and returns a handle carrying the state afterwards. |
+| `val resizeTo: cancellationToken: CancellationToken -> width: TmuxSize option -> height: TmuxSize option -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Resizes the pane to explicit width and/or height using TmuxSize and returns a refreshed handle. |
 | `val respawn: cancellationToken: CancellationToken -> request: RespawnRequest -> pane: LibTmux.Pane -> Task` | Starts the pane's program again as the request says. |
 | `val run: cancellationToken: CancellationToken -> timeout: TimeSpan -> command: string -> pane: LibTmux.Pane -> Task<PaneRunResult>` | Runs a shell command in the pane and waits for its exit status and output. |
 | `val select: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Makes the pane its window's active pane, and returns a handle carrying the state afterwards. |
@@ -175,6 +176,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val sendText: cancellationToken: CancellationToken -> text: string -> pane: LibTmux.Pane -> Task` | Types text into the pane literally, without pressing Enter. |
 | `val setTitle: cancellationToken: CancellationToken -> title: string -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Sets the pane's title and returns a handle carrying it. |
 | `val split: cancellationToken: CancellationToken -> request: SplitPaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Splits the pane and returns the new pane handle. |
+| `val splitWith: cancellationToken: CancellationToken -> spec: SplitSpec -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Splits the pane using a SplitSpec and returns the new pane handle. |
 | `val swap: cancellationToken: CancellationToken -> request: SwapPaneRequest -> pane: LibTmux.Pane -> Task` | Swaps the pane with another, as the request names it. |
 | `val waitFor: cancellationToken: CancellationToken -> request: PaneWaitRequest -> pane: LibTmux.Pane -> Task<PaneWaitResult>` | Waits as the request describes: patterns, stop patterns, or any output. |
 | `val waitForText: cancellationToken: CancellationToken -> timeout: TimeSpan -> text: string -> pane: LibTmux.Pane -> Task<PaneWaitResult>` | Waits for a line the pane prints to contain the text. |
@@ -308,6 +310,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val holdWaitClient: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<IAsyncDisposable>` | Keeps the control client that waits on the session's panes use attached until the handle is disposed. |
 | `val kill: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task` | Kills the session, with its windows and panes. |
 | `val newWindow: cancellationToken: CancellationToken -> request: NewWindowRequest -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window in the session as the request describes, and returns it. |
+| `val newWindowFromSpec: cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window from a WindowSpec, applies its splits in order, and returns the window. |
 | `val panes: session: LibTmux.Session -> Query<LibTmux.Pane>` | Queries the panes of every window in a session. |
 | `val rename: cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Session>` | Renames the session and returns a handle carrying the new name. |
 | `val windows: session: LibTmux.Session -> Query<LibTmux.Window>` | Queries the window placements in a session. |
@@ -406,6 +409,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val placementKey: window: LibTmux.Window -> WindowPlacementKey` | Returns a comparable key including the captured session and window index. |
 | `val rename: cancellationToken: CancellationToken -> name: string -> window: LibTmux.Window -> Task<LibTmux.Window>` | Renames the window and returns a handle carrying the new name. |
 | `val resize: cancellationToken: CancellationToken -> request: ResizeWindowRequest -> window: LibTmux.Window -> Task<LibTmux.Window>` | Resizes the window as the request says, and returns a handle carrying the state afterwards. |
+| `val resizeTo: cancellationToken: CancellationToken -> width: int option -> height: int option -> window: LibTmux.Window -> Task<LibTmux.Window>` | Resizes the window to explicit width and/or height in cells and returns a refreshed handle. |
 | `val select: cancellationToken: CancellationToken -> window: LibTmux.Window -> Task<LibTmux.Window>` | Makes the window its session's current window, and returns a handle carrying the state afterwards. |
 | `val selectLayout: cancellationToken: CancellationToken -> layout: string -> window: LibTmux.Window -> Task<LibTmux.Window>` | Arranges the window's panes in a layout, such as even-horizontal or tiled, and returns a handle carrying the state afterwards. |
 
