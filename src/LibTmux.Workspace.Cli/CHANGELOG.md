@@ -21,6 +21,11 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Removed
 
+## [0.2.1] — 2026-12-19
+
+No entries for `LibTmux.Workspace.Cli`. (`0.2.0` was tagged without publishing;
+its changes ship in `0.2.1`.)
+
 ## [0.2.0] — 2026-12-19
 
 No entries for `LibTmux.Workspace.Cli`.

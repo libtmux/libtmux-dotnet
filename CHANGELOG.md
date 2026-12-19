@@ -29,6 +29,23 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+### Removed
+
+## [0.2.1] — 2026-12-19
+
+`0.2.0` was tagged without publishing because one tmux 3.7a integration
+assertion expected `Linked=true` on `TmuxWindowClosedNotification`; its changes
+ship here.
+
+### Fixed
+
+- `ControlModeSessionTests.Live_control_mode_notifications_parse_into_typed_records`
+  matches `TmuxWindowClosedNotification` by `WindowId` so tmux 3.7a's
+  `%unlinked-window-close` passes while unit tests retain both `Linked`
+  assertions. (#287)
+
+### Changed
+
 - `README.md` and `src/LibTmux/README.md` switch wait examples to
   `Pane.SendTextAndWaitAsync`, separate live `-f` `Query*Async` from
   full-snapshot `QueryPlan<T>`, fix the query field count to 50 descriptors,
