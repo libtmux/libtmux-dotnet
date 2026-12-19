@@ -87,7 +87,7 @@ public sealed class ServerMirror : IAsyncDisposable
     private readonly Task _listening;
     private readonly Task _rebuilding;
 
-    private ServerMirror(
+    internal ServerMirror(
         Server server,
         SessionId anchor,
         TimeSpan refreshEvery,
@@ -210,6 +210,13 @@ public sealed class ServerMirror : IAsyncDisposable
     public async Task<ServerMirrorView> WaitUntilAsync(
         Func<ServerMirrorView, bool> condition,
         TimeSpan timeout,
+        CancellationToken cancellationToken = default) =>
+        await WaitForMatchAsync(condition, timeout, cancellationToken).ConfigureAwait(false)
+        ?? throw new TmuxWaitTimeoutException("No mirrored view satisfied the condition in time.", timeout);
+
+    internal async Task<ServerMirrorView?> WaitForMatchAsync(
+        Func<ServerMirrorView, bool> condition,
+        TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -218,20 +225,43 @@ public sealed class ServerMirror : IAsyncDisposable
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         }
 
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(timeout);
+        cancellationToken.ThrowIfCancellationRequested();
         ServerMirrorView view = Current;
-        try
+        if (timeout == Timeout.InfiniteTimeSpan)
         {
             while (!condition(view))
             {
-                view = await WaitForNewerAsync(view.Epoch, deadline.Token).ConfigureAwait(false)
+                cancellationToken.ThrowIfCancellationRequested();
+                view = await WaitForNewerAsync(view.Epoch, cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("The mirror ended before the condition held.", Failure);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return view;
+        }
+
+        using var timeoutCts = new CancellationTokenSource();
+        timeoutCts.CancelAfter(timeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+        while (!condition(view))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                view = await WaitForNewerAsync(view.Epoch, linked.Token).ConfigureAwait(false)
                     ?? throw new InvalidOperationException("The mirror ended before the condition held.", Failure);
             }
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new TmuxWaitTimeoutException("No mirrored view satisfied the condition in time.", timeout);
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                throw;
+            }
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                return null;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         return view;

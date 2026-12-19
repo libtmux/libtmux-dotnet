@@ -14,7 +14,7 @@ public sealed partial class Server
     public SnapshotMetadata? SnapshotMetadata { get; }
 
     [UnsupportedOSPlatform("windows")]
-    private Server(
+    internal Server(
         TmuxConnection connection,
         ServerGeneration? generation,
         string? rawVersion,
