@@ -29,6 +29,16 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+### Removed
+
+## [0.4.0] — 2026-12-19
+
+### Added
+
+### Fixed
+
+### Changed
+
 - Added doc-drift tests verifying that F# guides, `docs/fsharp/api.md`,
   and F# example programs stay aligned with `PublicAPI.json`. (#303)
 
@@ -890,7 +900,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
 [0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
