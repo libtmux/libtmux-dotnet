@@ -17,9 +17,22 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `TmuxCommand.Create(string, params ReadOnlySpan<string>)` and
+  `TmuxChain.Then(string, params ReadOnlySpan<string>)` add span overloads for
+  command construction without intermediate array allocation. (#288)
+- `LibTmux.nupkg` bundles `analyzers/dotnet/cs/LibTmux.Analyzers.dll`
+  (`LIBTMUX001`, `LIBTMUX002`) with no added runtime dependencies. (#288)
+
 ### Fixed
 
 ### Changed
+
+- `Pane` wait validation, `SessionName`, and `TmuxFeatureGuard` scan line
+  breaks and target separators with cached `SearchValues<char>`. (#288)
+- `ServerMirror`, `PaneRunner`, `PaneActivityHub`, `PendingControlModeCommand`,
+  `ControlModeSession`, `SystemControlModeProcess`, `ControlModePaneFlow`,
+  `TmuxWaitChannel`, and `ControlModeEventBuffer` use `System.Threading.Lock`
+  under `NET9_0_OR_GREATER` and `object` on `net8.0`. (#288)
 
 ### Removed
 

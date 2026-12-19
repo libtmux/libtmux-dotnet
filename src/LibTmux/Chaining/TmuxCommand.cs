@@ -73,7 +73,39 @@ public sealed record TmuxCommand
     public static TmuxCommand Create(string name, params string[] arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
-        return new TmuxCommand(name, arguments);
+        return Create(name, arguments.AsSpan());
+    }
+
+    /// <summary>Creates a command from its name and arguments.</summary>
+    /// <param name="name">The tmux command name.</param>
+    /// <param name="arguments">Its arguments.</param>
+    /// <returns>The command.</returns>
+    /// <exception cref="ArgumentException">
+    /// The name is empty, an argument is null, or a token contains NUL.
+    /// </exception>
+    public static TmuxCommand Create(string name, params ReadOnlySpan<string> arguments)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ValidateToken(name, nameof(name));
+        string[] copy = arguments.IsEmpty ? [] : arguments.ToArray();
+        foreach (string argument in copy)
+        {
+            if (argument is null)
+            {
+                throw new ArgumentException("A tmux command argument cannot be null.", nameof(arguments));
+            }
+
+            ValidateToken(argument, nameof(arguments));
+        }
+
+        return new TmuxCommand(name, Array.AsReadOnly(copy), validated: true);
+    }
+
+    private TmuxCommand(string name, ReadOnlyCollection<string> arguments, bool validated)
+    {
+        _ = validated;
+        _name = name;
+        _arguments = arguments;
     }
 
     /// <summary>Gets the server generation this command's target belongs to.</summary>

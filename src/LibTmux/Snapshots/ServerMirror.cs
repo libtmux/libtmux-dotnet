@@ -67,7 +67,11 @@ public sealed class ServerMirror : IAsyncDisposable
     private readonly SessionId _anchor;
     private readonly TimeSpan _refreshEvery;
     private readonly CancellationTokenSource _closing = new();
+#if NET9_0_OR_GREATER
+    private readonly Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private ServerMirrorView _current;
     private string _fingerprint;
     private TaskCompletionSource _published = NewSignal();

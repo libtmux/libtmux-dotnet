@@ -40,7 +40,11 @@ internal sealed class ControlModeSession : IControlModeSession, IControlModeEven
     private readonly Queue<PendingControlModeCommand> _pending = new();
     private readonly SemaphoreSlim _pendingSlots;
     private readonly SemaphoreSlim _writeLock;
+#if NET9_0_OR_GREATER
+    private readonly Lock _disposeGate = new();
+#else
     private readonly object _disposeGate = new();
+#endif
     private readonly TaskCompletionSource _ready =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 

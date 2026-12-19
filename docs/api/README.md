@@ -514,6 +514,7 @@ modes differ.
 | `LibTmux.TmuxChain.ExecuteAsync(System.Threading.CancellationToken)` | Runs every command in one tmux invocation. |
 | `LibTmux.TmuxChain.Then(LibTmux.TmuxCommand)` | Adds one command and returns the longer chain. |
 | `LibTmux.TmuxChain.Then(System.Collections.Generic.IEnumerable{LibTmux.TmuxCommand})` | Adds every command in order and returns the longer chain. |
+| `LibTmux.TmuxChain.Then(System.String,System.ReadOnlySpan{System.String})` | Adds one command by name and returns the longer chain. |
 | `LibTmux.TmuxChain.Then(System.String,System.String[])` | Adds one command by name and returns the longer chain. |
 | `LibTmux.TmuxChaining.ExecuteAsync(LibTmux.HookRequest,LibTmux.TmuxHooks,LibTmux.Server,System.Threading.CancellationToken)` | Runs a hook on its own. |
 | `LibTmux.TmuxChaining.ExecuteAsync(LibTmux.ITmuxRequest{LibTmux.Pane},LibTmux.Pane,System.Threading.CancellationToken)` | Runs a pane request on its own. |
@@ -532,6 +533,7 @@ modes differ.
 | `LibTmux.TmuxClientDetachedNotification.#ctor(System.String)` | A client detached (%client-detached). |
 | `LibTmux.TmuxClientSessionChangedNotification.#ctor(System.String,LibTmux.SessionId,System.String)` | Another client switched sessions (%client-session-changed). |
 | `LibTmux.TmuxCommand.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String})` | Initializes a tmux command. |
+| `LibTmux.TmuxCommand.Create(System.String,System.ReadOnlySpan{System.String})` | Creates a command from its name and arguments. |
 | `LibTmux.TmuxCommand.Create(System.String,System.String[])` | Creates a command from its name and arguments. |
 | `LibTmux.TmuxCommand.Deconstruct(System.String@,System.Collections.Generic.IReadOnlyList{System.String}@)` | Deconstructs the command into its name and arguments. |
 | `LibTmux.TmuxCommand.Equals(LibTmux.TmuxCommand)` | Inherits the base member contract. |

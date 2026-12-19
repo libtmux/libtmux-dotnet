@@ -439,6 +439,9 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )"
         }
       },
+      "libtmux.analyzers": {
+        "type": "Project"
+      },
       "libtmux.extensions.dependencyinjection": {
         "type": "Project",
         "dependencies": {
@@ -1042,6 +1045,9 @@
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[8.0.0, )"
         }
+      },
+      "libtmux.analyzers": {
+        "type": "Project"
       },
       "libtmux.extensions.dependencyinjection": {
         "type": "Project",

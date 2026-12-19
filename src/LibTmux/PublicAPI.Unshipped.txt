@@ -1337,6 +1337,7 @@ LibTmux.TmuxChain.ExecuteAsync(System.Threading.CancellationToken cancellationTo
 LibTmux.TmuxChain.Then(LibTmux.TmuxCommand! command) -> LibTmux.TmuxChain!
 LibTmux.TmuxChain.Then(System.Collections.Generic.IEnumerable<LibTmux.TmuxCommand!>! commands) -> LibTmux.TmuxChain!
 LibTmux.TmuxChain.Then(string! name, params string![]! arguments) -> LibTmux.TmuxChain!
+LibTmux.TmuxChain.Then(string! name, params System.ReadOnlySpan<string!> arguments) -> LibTmux.TmuxChain!
 LibTmux.TmuxChaining
 LibTmux.TmuxCleanupException
 LibTmux.TmuxCleanupException.CleanupFailure.get -> System.Exception!
@@ -2374,6 +2375,7 @@ static LibTmux.TmuxClientDetachedNotification.operator ==(LibTmux.TmuxClientDeta
 static LibTmux.TmuxClientSessionChangedNotification.operator !=(LibTmux.TmuxClientSessionChangedNotification? left, LibTmux.TmuxClientSessionChangedNotification? right) -> bool
 static LibTmux.TmuxClientSessionChangedNotification.operator ==(LibTmux.TmuxClientSessionChangedNotification? left, LibTmux.TmuxClientSessionChangedNotification? right) -> bool
 static LibTmux.TmuxCommand.Create(string! name, params string![]! arguments) -> LibTmux.TmuxCommand!
+static LibTmux.TmuxCommand.Create(string! name, params System.ReadOnlySpan<string!> arguments) -> LibTmux.TmuxCommand!
 static LibTmux.TmuxCommand.operator !=(LibTmux.TmuxCommand? left, LibTmux.TmuxCommand? right) -> bool
 static LibTmux.TmuxCommand.operator ==(LibTmux.TmuxCommand? left, LibTmux.TmuxCommand? right) -> bool
 static LibTmux.TmuxCommandResult.operator !=(LibTmux.TmuxCommandResult? left, LibTmux.TmuxCommandResult? right) -> bool

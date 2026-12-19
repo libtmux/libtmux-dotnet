@@ -38,5 +38,24 @@
     <InternalsVisibleTo Include="LibTmux.Query.Json" />
     <InternalsVisibleTo Include="LibTmux.Benchmarks" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <ProjectReference Include="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=netstandard2.0" />
   </ItemGroup>
+
+  <Target Name="_IncludeLibTmuxAnalyzer" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
+             Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0">
+      <Output TaskParameter="TargetOutputs" ItemName="_LibTmuxAnalyzerDll" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(_LibTmuxAnalyzerDll)"
+            Pack="true"
+            PackagePath="analyzers/dotnet/cs"
+            Visible="false" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -148,7 +148,11 @@ internal sealed class SystemControlModeProcess : IControlModeProcess
 internal sealed class RollingByteTail
 {
     private readonly byte[] _buffer;
+#if NET9_0_OR_GREATER
+    private readonly Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private int _count;
     private int _start;
 

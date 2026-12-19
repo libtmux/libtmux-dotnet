@@ -1,3 +1,4 @@
+using System.Buffers;
 using LibTmux.Support;
 
 namespace LibTmux.Internal;
@@ -244,6 +245,8 @@ internal static class TmuxFeatureGuard
         }
     }
 
+    private static readonly SearchValues<char> NameTargetSeparators = SearchValues.Create(":.");
+
     private static void CheckNames(TmuxVersion version, string command, IEnumerable<string> names)
     {
         WorkaroundClaim claim = Capabilities.Workaround("name-separators-rejected");
@@ -254,7 +257,7 @@ internal static class TmuxFeatureGuard
 
         foreach (string name in names)
         {
-            if (name.AsSpan().IndexOfAny(':', '.') >= 0)
+            if (name.AsSpan().ContainsAny(NameTargetSeparators))
             {
                 throw new TmuxUnsupportedOnReleaseException(
                     $"tmux {version} rejects ':' and '.' in the name '{name}'.",

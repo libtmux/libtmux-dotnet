@@ -18,7 +18,19 @@ internal static class ApiInventory
         });
         var entries = new List<object>();
         var fsharpArtifacts = new List<object>();
-        foreach (var path in Directory.EnumerateFiles(Path.Join(root, "src"), "*.csproj", SearchOption.AllDirectories).Order())
+        var projectsToScan = new List<string>();
+        using (var evaluated = new Microsoft.Build.Evaluation.ProjectCollection(new Dictionary<string, string> { ["Configuration"] = "Release" }))
+        {
+            foreach (var candidate in Directory.EnumerateFiles(Path.Join(root, "src"), "*.csproj", SearchOption.AllDirectories).Order())
+            {
+                if (evaluated.LoadProject(candidate).GetPropertyValue("IsPackable") == "true")
+                {
+                    projectsToScan.Add(candidate);
+                }
+            }
+        }
+
+        foreach (var path in projectsToScan)
         {
             var project = workspace.CurrentSolution.Projects.FirstOrDefault(p => p.FilePath == Path.GetFullPath(path))
                 ?? await workspace.OpenProjectAsync(path);
