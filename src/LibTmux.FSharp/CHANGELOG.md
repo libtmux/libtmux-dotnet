@@ -17,6 +17,15 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- `Mirror.tryWaitUntil` maps only owned deadline expiry (`null` from
+  `ServerMirror.WaitForMatchAsync`) to `None`, propagating predicate
+  timeouts and foreign cancellation. (#297)
+- `Retry.ifNotSent` and `Retry.ifNotSentAfter` check
+  `cancellationToken.ThrowIfCancellationRequested()` before each attempt,
+  never invoking callbacks when pre-cancelled. (#298)
+- `AsyncCleanup.run` preserves nested cleanup failures in
+  inner-then-outer order as an `AggregateException` under
+  `Control.cleanupFailure` instead of overwriting the inner failure. (#298)
 - `PaneRun` checks `TimedOut` ahead of missing `Started`, so a timed-out
   command whose begin marker scrolled off no longer classifies as
   `NotStarted`. (#295)

@@ -112,8 +112,10 @@ module Control =
     /// <summary>Returns the cleanup failure attached to the exception a helper rethrew.</summary>
     /// <remarks>
     /// When work and cleanup both fail, the helpers rethrow the work's exception
-    /// unchanged and attach the cleanup's; this reads it back. The work's
-    /// exception keeps its type so that a handler written for it, such as
+    /// unchanged and attach the cleanup's; this reads it back. A single cleanup
+    /// failure is kept by identity. When nested scopes both fail during cleanup,
+    /// they are combined in inner-then-outer order into an <c>AggregateException</c>.
+    /// The work's exception keeps its type so that a handler written for it, such as
     /// <c>:? TmuxPaneException</c> or a <c>when</c> filter, still matches;
     /// an <c>AggregateException</c> of both would slip past those handlers.
     /// </remarks>
@@ -163,7 +165,7 @@ module Mirror =
             Task<ServerMirrorView>
 
     /// <summary>Waits until a view satisfies a condition, or returns None when none did in time.</summary>
-    /// <remarks>As <c>waitUntil</c>, for a caller to whom running out of time is an ordinary outcome.</remarks>
+    /// <remarks>As <c>waitUntil</c>, returning <c>None</c> only when the wait's own deadline expires; predicate exceptions and cancellation propagate.</remarks>
     /// <exception cref="T:System.InvalidOperationException">The mirror ended first.</exception>
     val tryWaitUntil:
         cancellationToken: CancellationToken ->

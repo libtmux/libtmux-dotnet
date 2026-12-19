@@ -18,6 +18,8 @@ type StreamStep<'State> =
         | Stop _ -> "stop"
 
 module private AsyncCleanup =
+    let private combinedMarker = obj ()
+
     let run (cleanupKey: string) (work: unit -> Task<'T>) (cleanup: unit -> Task) =
         backgroundTask {
             let mutable outcome: Result<'T, exn> option = None
@@ -44,7 +46,27 @@ module private AsyncCleanup =
                 ExceptionDispatchInfo.Capture(primary).Throw()
                 return Unchecked.defaultof<'T>
             | Some(Error primary), Some cleanup ->
-                primary.Data[cleanupKey] <- cleanup
+                primary.Data[cleanupKey] <-
+                    match primary.Data[cleanupKey] with
+                    | :? AggregateException as existing when
+                        obj.ReferenceEquals(existing.Data[cleanupKey], combinedMarker)
+                        ->
+                        let combined =
+                            AggregateException(
+                                seq {
+                                    yield! existing.InnerExceptions
+                                    yield cleanup
+                                }
+                            )
+
+                        combined.Data[cleanupKey] <- combinedMarker
+                        combined :> exn
+                    | :? exn as existing ->
+                        let combined = AggregateException([| existing; cleanup |])
+                        combined.Data[cleanupKey] <- combinedMarker
+                        combined :> exn
+                    | _ -> cleanup
+
                 ExceptionDispatchInfo.Capture(primary).Throw()
                 return Unchecked.defaultof<'T>
             | None, _ -> return invalidOp "The asynchronous resource scope did not finish its work."
@@ -176,9 +198,8 @@ module Mirror =
         (mirror: ServerMirror)
         =
         backgroundTask {
-            try
-                let! view = mirror.WaitUntilAsync(Func<_, _> condition, timeout, cancellationToken)
-                return Some view
-            with :? TmuxWaitTimeoutException ->
-                return None
+            let! view =
+                mirror.WaitForMatchAsync(Func<_, _> condition, timeout, cancellationToken)
+
+            return Option.ofObj view
         }

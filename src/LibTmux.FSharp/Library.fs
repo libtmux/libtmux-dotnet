@@ -236,6 +236,7 @@ module Retry =
             let mutable result = None
 
             while result.IsNone do
+                cancellationToken.ThrowIfCancellationRequested()
                 // A NotSent failure clears only its own command; anything the
                 // attempt sent before it may have run.
                 let attempt = LibTmux.Internal.TmuxDispatchLedger.Create()

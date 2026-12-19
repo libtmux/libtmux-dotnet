@@ -299,6 +299,225 @@ module ControlTests =
         }
 
     [<Fact>]
+    let ``nested cleanup failures keep primary error and preserve reader then client order`` () =
+        task {
+            let primary = InvalidOperationException("handler failed")
+            let readerCleanup = IOException("reader cleanup failed")
+            let clientCleanup = ObjectDisposedException("client cleanup failed")
+
+            let session =
+                EventSession(
+                    [ TmuxNotificationEvent("first", []) ],
+                    cleanupFailure = readerCleanup,
+                    sessionCleanupFailure = clientCleanup
+                )
+
+            let! thrown =
+                Assert.ThrowsAsync<InvalidOperationException>(fun () ->
+                    Control.useSession
+                        (fun active ->
+                            Control.iter
+                                CancellationToken.None
+                                (fun _ -> Task.FromException(primary))
+                                (Control.events active))
+                        session)
+
+            Assert.Same(primary, thrown)
+
+            match Control.cleanupFailure thrown with
+            | Some(:? AggregateException as combined) ->
+                Assert.Equal(2, combined.InnerExceptions.Count)
+                Assert.Same(readerCleanup, combined.InnerExceptions[0])
+                Assert.Same(clientCleanup, combined.InnerExceptions[1])
+            | other -> Assert.Fail($"Expected AggregateException of both cleanup failures, got {other}.")
+
+            Assert.True(session.ReaderDisposed)
+            Assert.Equal(1, session.DisposeCalls)
+        }
+
+    [<Fact>]
+    let ``three nested cleanup failures keep order without flattening user aggregates`` () =
+        task {
+            let primary = InvalidOperationException("handler failed")
+
+            let readerCleanup =
+                AggregateException(IOException("reader part 1"), IOException("reader part 2"))
+
+            let middleCleanup = ObjectDisposedException("middle cleanup failed")
+            let outerCleanup = InvalidOperationException("outer cleanup failed")
+
+            let inner =
+                EventSession(
+                    [ TmuxNotificationEvent("first", []) ],
+                    cleanupFailure = readerCleanup,
+                    sessionCleanupFailure = middleCleanup
+                )
+
+            let outer = EventSession([], sessionCleanupFailure = outerCleanup)
+
+            let! thrown =
+                Assert.ThrowsAsync<InvalidOperationException>(fun () ->
+                    Control.useSession
+                        (fun _ ->
+                            Control.useSession
+                                (fun active ->
+                                    Control.iter
+                                        CancellationToken.None
+                                        (fun _ -> Task.FromException(primary))
+                                        (Control.events active))
+                                inner)
+                        outer)
+
+            Assert.Same(primary, thrown)
+
+            match Control.cleanupFailure thrown with
+            | Some(:? AggregateException as combined) ->
+                Assert.Equal(3, combined.InnerExceptions.Count)
+                Assert.Same(readerCleanup, combined.InnerExceptions[0])
+                Assert.Same(middleCleanup, combined.InnerExceptions[1])
+                Assert.Same(outerCleanup, combined.InnerExceptions[2])
+            | other -> Assert.Fail($"Expected AggregateException of all three cleanup failures, got {other}.")
+
+            Assert.True(inner.ReaderDisposed)
+            Assert.Equal(1, inner.DisposeCalls)
+            Assert.Equal(1, outer.DisposeCalls)
+        }
+
+    [<Fact>]
+    let ``Mirror.tryWaitUntil returns None only on owned expiry`` () =
+        task {
+            let connection =
+                TmuxConnection(
+                    ServerConnectionOptions(SocketName = "fsharp-mirror-wait"),
+                    Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun _ _ ->
+                        Task.FromResult(
+                            TmuxCommandResult([], 0, ReadOnlyMemory<byte>.Empty, ReadOnlyMemory<byte>.Empty, [], [])
+                        ))
+                )
+
+            let server =
+                Server(
+                    connection,
+                    Nullable(ServerGeneration(101, 202)),
+                    "tmux 3.8",
+                    Nullable(TmuxVersion.Parse "3.8"),
+                    ServerSnapshot.Rows(SnapshotDepth.Panes, [], [], []),
+                    TimeProvider.System,
+                    0L,
+                    DateTimeOffset.UtcNow,
+                    CancellationToken.None
+                )
+
+            let session =
+                { new IControlModeSession with
+                    member _.Events =
+                        { new IAsyncEnumerable<TmuxEvent> with
+                            member _.GetAsyncEnumerator(cancellationToken) =
+                                { new IAsyncEnumerator<TmuxEvent> with
+                                    member _.Current = Unchecked.defaultof<TmuxEvent>
+
+                                    member _.MoveNextAsync() =
+                                        ValueTask<bool>(
+                                            task {
+                                                do! Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken)
+                                                return false
+                                            }
+                                        )
+
+                                    member _.DisposeAsync() = ValueTask()
+                                }
+                        }
+
+                    member _.IsRunning = true
+
+                    member _.SendAsync(_, _) =
+                        Task.FromResult<IReadOnlyList<string>>([])
+
+                    member _.DisposeAsync() = ValueTask()
+                }
+
+            let mirror =
+                new ServerMirror(server, SessionId 0, TimeSpan.Zero, session, ServerMirrorView(0L, server, []))
+
+            let mutable testError: System.Runtime.ExceptionServices.ExceptionDispatchInfo option =
+                None
+
+            try
+                use preCanceled = new CancellationTokenSource()
+                preCanceled.Cancel()
+                let mutable calls = 0
+
+                let! preCancelEx =
+                    Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                        mirror
+                        |> Mirror.tryWaitUntil preCanceled.Token (TimeSpan.FromSeconds 1.) (fun _ ->
+                            calls <- calls + 1
+                            true)
+                        :> Task)
+
+                Assert.Equal(preCanceled.Token, preCancelEx.CancellationToken)
+                Assert.Equal(0, calls)
+
+                use midCancel = new CancellationTokenSource()
+                midCancel.CancelAfter(TimeSpan.FromMilliseconds 25.)
+
+                let! midCancelEx =
+                    Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                        mirror
+                        |> Mirror.tryWaitUntil midCancel.Token (TimeSpan.FromSeconds 5.) (fun _ -> false)
+                        :> Task)
+
+                Assert.Equal(midCancel.Token, midCancelEx.CancellationToken)
+
+                use foreign = new CancellationTokenSource()
+                foreign.Cancel()
+
+                let! foreignFinite =
+                    Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                        mirror
+                        |> Mirror.tryWaitUntil CancellationToken.None (TimeSpan.FromSeconds 1.) (fun _ ->
+                            raise (OperationCanceledException(foreign.Token)))
+                        :> Task)
+
+                Assert.Equal(foreign.Token, foreignFinite.CancellationToken)
+
+                let! foreignInfinite =
+                    Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                        mirror
+                        |> Mirror.tryWaitUntil CancellationToken.None Timeout.InfiniteTimeSpan (fun _ ->
+                            raise (OperationCanceledException(foreign.Token)))
+                        :> Task)
+
+                Assert.Equal(foreign.Token, foreignInfinite.CancellationToken)
+
+                let predicateTimeout =
+                    TmuxWaitTimeoutException("predicate timeout", TimeSpan.FromMilliseconds 25.)
+
+                let! thrownTimeout =
+                    Assert.ThrowsAsync<TmuxWaitTimeoutException>(fun () ->
+                        mirror
+                        |> Mirror.tryWaitUntil CancellationToken.None (TimeSpan.FromSeconds 1.) (fun _ ->
+                            raise predicateTimeout)
+                        :> Task)
+
+                Assert.Same(predicateTimeout, thrownTimeout)
+
+                let! expired =
+                    mirror
+                    |> Mirror.tryWaitUntil CancellationToken.None (TimeSpan.FromMilliseconds 40.) (fun _ -> false)
+
+                Assert.True(Option.isNone expired)
+            with error ->
+                testError <- Some(System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture error)
+
+            do! mirror.DisposeAsync()
+
+            match testError with
+            | Some captured -> captured.Throw()
+            | None -> ()
+        }
+
+    [<Fact>]
     let ``canceling control acquisition preserves the token and skips work`` () =
         task {
             use source = new CancellationTokenSource()

@@ -1094,6 +1094,48 @@ module FailureTests =
         }
 
     [<Fact>]
+    let ``pre-cancelled retry never invokes callback and cancels backoff`` () =
+        task {
+            use canceled = new CancellationTokenSource()
+            canceled.Cancel()
+            let mutable calls = 0
+
+            let! first =
+                Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                    Retry.ifNotSent canceled.Token 2 (fun _ ->
+                        calls <- calls + 1
+                        Task.FromResult 1)
+                    :> Task)
+
+            Assert.Equal(canceled.Token, first.CancellationToken)
+            Assert.Equal(0, calls)
+
+            let! second =
+                Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                    Retry.ifNotSentAfter canceled.Token [ TimeSpan.FromMilliseconds 20. ] (fun _ ->
+                        calls <- calls + 1
+                        Task.FromResult 1)
+                    :> Task)
+
+            Assert.Equal(canceled.Token, second.CancellationToken)
+            Assert.Equal(0, calls)
+
+            use backoffCancel = new CancellationTokenSource()
+            let mutable backoffCalls = 0
+
+            let! third =
+                Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                    Retry.ifNotSentAfter backoffCancel.Token [ TimeSpan.FromSeconds 5. ] (fun _ ->
+                        backoffCalls <- backoffCalls + 1
+                        backoffCancel.CancelAfter(TimeSpan.FromMilliseconds 40.)
+                        Task.FromException<int>(failure TmuxDispatchState.NotDispatched))
+                    :> Task)
+
+            Assert.Equal(backoffCancel.Token, third.CancellationToken)
+            Assert.Equal(1, backoffCalls)
+        }
+
+    [<Fact>]
     let ``retry runs again only while tmux never saw the command`` () =
         task {
             let mutable attempts = 0
