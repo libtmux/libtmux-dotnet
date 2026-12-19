@@ -623,6 +623,38 @@ public sealed class PaneRunTests
         }
     }
 
+    [UnixFact]
+    public async Task Timed_out_run_that_overflowed_history_still_records_execution()
+    {
+        TmuxFeatureSupport.RequireNamedBuffers();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        // Set history-limit before creating the pane so tmux applies the small buffer to it.
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "history-limit", "5"], token)).ExitCode);
+        Pane pane = await NewPaneAsync(raw, ["/bin/sh"], token);
+        string directory = Path.Combine(Path.GetTempPath(), $"libtmux-run-overflow-{Guid.NewGuid():N}");
+        string marker = Path.Combine(directory, "ran.marker");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string command =
+                $"printf ok > '{marker}'; i=0; while [ $i -lt 500 ]; do printf 'line-%d\\n' $i; i=$((i+1)); done; sleep 30";
+            PaneRunResult result = await pane.RunAsync(command, TimeSpan.FromSeconds(2), token);
+            Assert.True(File.Exists(marker));
+            Assert.True(result.TimedOut);
+            Assert.False(result.Started);
+            Assert.True(result.LinesMissed);
+            Assert.Null(result.ExitStatus);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     // Several words run the program directly, with no shell in between.
     private static async Task<Pane> NewPaneAsync(
         RawTmuxTestContext raw,

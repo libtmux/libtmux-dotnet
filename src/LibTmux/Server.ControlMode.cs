@@ -49,7 +49,7 @@ public sealed partial class Server
         // Attaching needs a session to attach to, and a server with none exits
         // the moment it is started. Discovering first turns "no server" into
         // the ordinary connection error rather than a client that dies at once.
-        Server live = await RediscoverCurrentGenerationAsync(cancellationToken)
+        Server live = await RediscoverCurrentGenerationAsync(cancellationToken, _generation)
             .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!connection.SupportsControlMode)

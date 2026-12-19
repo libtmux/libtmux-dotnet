@@ -16,8 +16,8 @@ Tells how a run ended, one case per kind of ending, so a match that leaves one o
 
 <code>Exited</code>: the command exited, carried as its exit status.
  <code>Ended</code>: the pane&#39;s program exited before the command reported its status, and the run ended then.
- <code>NotStarted</code>: the pane&#39;s shell never ran it, such as when the pane was not at a prompt.
- <code>TimedOut</code>: the time allowed ran out first; the command may still be running.
+ <code>NotStarted</code>: no start marker was observed and no exit or timeout occurred; this does not prove nonexecution.
+ <code>TimedOut</code>: the time allowed ran out first; execution may have started or may still be running.
 
 **Parameters:**
 
@@ -27,4 +27,4 @@ Returns: <code><span><a href="https://fsharp.github.io/fsharp-core-docs/referenc
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The result has none of these endings.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L142)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L143)

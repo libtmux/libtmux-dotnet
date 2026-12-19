@@ -134,11 +134,11 @@ public static class PaneObservation
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(panes);
         List<Pane> distinct = [];
-        HashSet<PaneId> seen = [];
+        HashSet<(ServerGeneration, PaneId)> seen = [];
         foreach (Pane pane in panes)
         {
             ArgumentNullException.ThrowIfNull(pane, nameof(panes));
-            if (seen.Add(pane.Id))
+            if (seen.Add((pane.Generation, pane.Id)))
             {
                 distinct.Add(pane);
             }

@@ -185,11 +185,12 @@ internal sealed partial class PaneActivityHub : IAsyncDisposable
         {
             return await start(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception error) when (error is Win32Exception
-            or IOException
-            or InvalidDataException
-            or InvalidOperationException
-            or NotSupportedException)
+        catch (Exception error) when (error is not StaleServerGenerationException
+            and (Win32Exception
+                or IOException
+                or InvalidDataException
+                or InvalidOperationException
+                or NotSupportedException))
         {
             throw new TmuxTransportException(
                 "The tmux control client could not attach.",
@@ -606,6 +607,8 @@ internal sealed partial class PaneActivityHub : IAsyncDisposable
 
                 if (startupFailure is not LibTmuxException error)
                 {
+                    _retired = true;
+                    hub.RemoveWatch(key, this);
                     throw;
                 }
 

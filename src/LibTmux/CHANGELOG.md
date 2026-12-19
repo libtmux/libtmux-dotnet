@@ -19,6 +19,16 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `Server.EnterControlModeAsync` passes the materialized handle's bound
+  `Generation` into `RediscoverCurrentGenerationAsync`, rejecting a
+  restarted daemon before running `InitializeAsync` or attaching. (#294)
+- `PaneObservation.WatchAsync` deduplicates watched panes by
+  `(ServerGeneration, PaneId)` so a stale handle with a reused pane ID
+  cannot be dropped behind a fresh handle. (#294)
+- `PaneActivityHub.SessionWatch.AcquireAsync` retires only the failed
+  watch and rethrows `StaleServerGenerationException` instead of falling
+  back to polling. (#294)
+
 ### Changed
 
 ### Removed

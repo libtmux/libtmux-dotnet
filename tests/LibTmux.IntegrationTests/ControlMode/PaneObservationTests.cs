@@ -245,6 +245,61 @@ public sealed class PaneObservationTests
     }
 
     [UnixFact]
+    public async Task Mixed_generation_watch_list_rejects_stale_pane_in_any_order_and_dedupes_fresh()
+    {
+        TmuxFeatureSupport.RequireControl();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server original = await ConnectAsync(raw, token);
+        Pane stale = await original.GetPaneAsync(new PaneId(0), token);
+        using Process daemon = Process.GetProcessById(stale.Generation.ProcessId);
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-server"], token)).ExitCode);
+        await daemon.WaitForExitAsync(token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["new-session", "-d", "-s", raw.SessionName], token)).ExitCode);
+        Server replacement = await ConnectAsync(raw, token);
+        Pane fresh = await replacement.GetPaneAsync(new PaneId(0), token);
+        Assert.Equal(stale.Id, fresh.Id);
+        Assert.NotEqual(stale.Generation, fresh.Generation);
+
+        await using IControlModeSession control = await replacement.EnterControlModeAsync(cancellationToken: token);
+        await using (IAsyncEnumerator<TmuxEvent> freshFirst = control.WatchAsync([fresh, stale], token).GetAsyncEnumerator())
+        {
+            await Assert.ThrowsAsync<StaleServerGenerationException>(async () => await freshFirst.MoveNextAsync());
+        }
+
+        await using (IAsyncEnumerator<TmuxEvent> staleFirst = control.WatchAsync([stale, fresh], token).GetAsyncEnumerator())
+        {
+            await Assert.ThrowsAsync<StaleServerGenerationException>(async () => await staleFirst.MoveNextAsync());
+        }
+
+        await raw.ExecuteAsync(["new-window", "-d", "-t", raw.SessionName], token);
+        using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(token);
+        watchdog.CancelAfter(TestBudget.Settle);
+        await using IAsyncEnumerator<TmuxEvent> deduped = control.WatchAsync([fresh, fresh], watchdog.Token).GetAsyncEnumerator();
+        await raw.ExecuteAsync(["send-keys", "-t", fresh.Id.ToString(), "-l", "--", "printf 'one-watch\\n'\r"], token);
+        bool sawOutput = false;
+        int goneCount = 0;
+        while (await deduped.MoveNextAsync())
+        {
+            if (deduped.Current is TmuxOutputEvent output
+                && output.PaneId == fresh.Id
+                && output.Data.Contains("one-watch", StringComparison.Ordinal))
+            {
+                sawOutput = true;
+                await raw.ExecuteAsync(["kill-pane", "-t", fresh.Id.ToString()], token);
+            }
+            else if (deduped.Current is TmuxPaneGoneEvent gone && gone.PaneId == fresh.Id)
+            {
+                goneCount++;
+            }
+        }
+
+        Assert.True(sawOutput);
+        Assert.Equal(1, goneCount);
+        Assert.True(control.IsRunning);
+    }
+
+    [UnixFact]
     public async Task A_real_control_buffer_overflow_reaches_the_pane_watcher()
     {
         TmuxFeatureSupport.RequireControl();
