@@ -1263,3 +1263,196 @@ module FailureTests =
 
             Assert.Contains(commands, fun argv -> argv = [| "set-option"; "-u"; "-t"; "$1"; "--"; "@fsharp" |])
         }
+
+    [<Fact>]
+    let ``newWindowFromSpec splitWith and resizeTo issue expected tmux commands`` () =
+        task {
+            let commands = ResizeArray<string array>()
+            let generation = ServerGeneration(17, 29)
+
+            let windowRow =
+                let projection = FormatProjection.Create("list-windows", TmuxVersion.Parse "3.3a")
+
+                let value (name: string) =
+                    match name with
+                    | "pid" -> "17"
+                    | "start_time" -> "29"
+                    | "session_id" -> "$1"
+                    | "window_id" -> "@9"
+                    | "window_name" -> "build"
+                    | "window_index" -> "1"
+                    | "window_active" -> "0"
+                    | _ -> ""
+
+                "17:29\n"
+                + (projection.Fields
+                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                   |> String.concat "")
+                + "\n"
+
+            let paneRow =
+                let projection = FormatProjection.Create("list-panes", TmuxVersion.Parse "3.3a")
+
+                let value (name: string) =
+                    match name with
+                    | "pid" -> "17"
+                    | "start_time" -> "29"
+                    | "session_id" -> "$1"
+                    | "window_id" -> "@9"
+                    | "pane_id" -> "%4"
+                    | _ -> ""
+
+                "17:29\n"
+                + (projection.Fields
+                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                   |> String.concat "")
+                + "\n"
+
+            let connection =
+                TmuxConnection(
+                    ServerConnectionOptions(SocketName = "fsharp-spec-helpers"),
+                    Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun request _ ->
+                        let arguments = request.LogicalArguments |> Seq.toArray
+                        let inner = request.Commands.[request.Commands.Count - 1] |> Seq.toArray
+                        commands.Add inner
+
+                        let reply (raw: string) (lines: string array) =
+                            let bytes = Encoding.UTF8.GetBytes(raw)
+
+                            Task.FromResult(
+                                TmuxCommandResult(
+                                    arguments,
+                                    0,
+                                    ReadOnlyMemory<byte>(bytes),
+                                    ReadOnlyMemory<byte>.Empty,
+                                    lines,
+                                    [||]
+                                )
+                            )
+
+                        match inner.[0] with
+                        | "-V" -> reply "tmux 3.3a\n" [| "tmux 3.3a" |]
+                        | "new-window" -> reply "17:29\n@9\n" [| "17:29"; "@9" |]
+                        | "split-window" -> reply "17:29\n%4\n" [| "17:29"; "%4" |]
+                        | "list-windows" -> reply windowRow [||]
+                        | "list-panes" -> reply paneRow [||]
+                        | "display-message" when
+                            inner
+                            |> Array.exists (fun a ->
+                                a.Contains("@9", StringComparison.Ordinal)
+                                || a.Contains("$1:1", StringComparison.Ordinal))
+                            ->
+                            reply windowRow [||]
+                        | "display-message" when
+                            inner |> Array.exists (fun a -> a.Contains("%4", StringComparison.Ordinal))
+                            ->
+                            reply paneRow [||]
+                        | _ -> reply "17:29\n" [| "17:29" |])
+                )
+
+            let server = LibTmux.Server(connection, generation, "tmux 3.3a")
+
+            let session =
+                LibTmux.Session(server, connection, generation, SessionId 1, Dictionary())
+
+            let window =
+                LibTmux.Window(server, connection, generation, WindowId 9, Dictionary())
+
+            let pane = LibTmux.Pane(server, connection, generation, PaneId 4, Dictionary())
+
+            let splitSpec =
+                { SplitSpec.empty with
+                    Direction = Some PaneDirection.Right
+                    Size = Some(SplitSize.Percent 35)
+                    Command = Some "cat"
+                    Environment = Map.ofList [ "FOO", "bar" ]
+                }
+
+            let windowSpec =
+                { WindowSpec.empty with
+                    Name = Some "build"
+                    Splits = [ splitSpec ]
+                }
+
+            let! created = Session.newWindowFromSpec CancellationToken.None windowSpec session
+            let! splitPane = Pane.splitWith CancellationToken.None splitSpec pane
+
+            let! resizedWindow =
+                Window.resizeTo CancellationToken.None (Some 120) (Some 40) window
+
+            let! resizedPane =
+                Pane.resizeTo CancellationToken.None (Some(TmuxSize.Percent 50)) (Some(TmuxSize.Cells 20)) pane
+
+            Assert.Equal("build", created.Name)
+            Assert.Equal(PaneId 4, splitPane.Id)
+            Assert.Equal(WindowId 9, resizedWindow.Id)
+            Assert.Equal(PaneId 4, resizedPane.Id)
+
+            Assert.Contains(
+                commands,
+                fun argv ->
+                    argv.[0] = "new-window"
+                    && argv |> Array.contains "-n"
+                    && argv |> Array.contains "build"
+            )
+
+            let specSplits =
+                commands
+                |> Seq.filter (fun argv ->
+                    argv.[0] = "split-window"
+                    && argv |> Array.contains "-h"
+                    && argv |> Array.contains "35%"
+                    && argv |> Array.contains "FOO=bar")
+                |> Seq.length
+
+            Assert.Equal(2, specSplits)
+
+            Assert.Contains(commands, fun argv -> argv = [| "resize-window"; "-t"; "@9"; "-x"; "120"; "-y"; "40" |])
+            Assert.Contains(commands, fun argv -> argv = [| "resize-pane"; "-t"; "%4"; "-x"; "50%"; "-y"; "20" |])
+        }
+
+    [<Fact>]
+    let ``splitWith and newWindowFromSpec reject invalid split sizes before IO`` () =
+        let mutable calls = 0
+        let generation = ServerGeneration(17, 29)
+
+        let connection =
+            TmuxConnection(
+                ServerConnectionOptions(SocketName = "fsharp-spec-invalid"),
+                Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun _ _ ->
+                    calls <- calls + 1
+                    failwith "No tmux command should be sent.")
+            )
+
+        let server = LibTmux.Server(connection, generation, "tmux 3.3a")
+
+        let session =
+            LibTmux.Session(server, connection, generation, SessionId 1, Dictionary())
+
+        let pane = LibTmux.Pane(server, connection, generation, PaneId 4, Dictionary())
+
+        let zeroCells =
+            { SplitSpec.empty with
+                Size = Some(SplitSize.Cells 0)
+            }
+
+        let overPercent =
+            { SplitSpec.empty with
+                Size = Some(SplitSize.Percent 101)
+            }
+
+        Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+            Pane.splitWith CancellationToken.None zeroCells pane |> ignore)
+        |> ignore
+
+        Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+            Session.newWindowFromSpec
+                CancellationToken.None
+                { WindowSpec.empty with
+                    Splits = [ overPercent ]
+                }
+                session
+            |> ignore)
+        |> ignore
+
+        Assert.Equal(0, calls)

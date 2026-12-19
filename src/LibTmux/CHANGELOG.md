@@ -2,7 +2,7 @@
 
 Notable changes to `LibTmux`.
 
-Releases are numbered `0.1.N`, and each release increments `N`. The API is not
+Pre-1.0 releases use `0.x.y` alpha versions. The API is not
 settled: any release may change or remove exported identifiers, and this
 changelog marks each break. Pin an exact version to avoid one. Releases before
 0.1.0 were alphas numbered `0.0.0-alpha.N`.
@@ -19,6 +19,11 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `TmuxControlClient` routes remaining teardown disposals (`GetCoreAsync`,
+  `Dispose`, and `TryFinalizeDisposal`) through `PendingShutdowns` so
+  `EvictAsync` waits for raced attach or disposal teardown before returning.
+  (#266)
+
 ### Changed
 
 ### Removed
@@ -29,7 +34,7 @@ changes under each shipped in the release after.
 
 - `TmuxCommand.Create(string, params ReadOnlySpan<string>)` and
   `TmuxChain.Then(string, params ReadOnlySpan<string>)` add span overloads for
-  command construction without intermediate array allocation. (#288)
+  command construction without caller-side `params` array allocation. (#288)
 - `LibTmux.nupkg` bundles `analyzers/dotnet/cs/LibTmux.Analyzers.dll`
   (`LIBTMUX001`, `LIBTMUX002`) with no added runtime dependencies. (#288)
 
@@ -844,7 +849,10 @@ No entries for `LibTmux`.
   hooks and buffers, typed and asynchronous, against tmux 3.2a through 3.7b on
   net8.0 and net10.0. One dependency.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
+[0.2.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.1
+[0.2.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.0
 [0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2

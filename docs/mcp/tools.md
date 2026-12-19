@@ -13,7 +13,9 @@ templates or prompts are registered (0 templates, 0 prompts).
 Every row is the capability object advertised with the tool under
 `_meta["com.git-pull.libtmux-mcp/capability"]`. Effects and output classes are sets.
 All protocol annotations are conservative: read-only false, destructive true,
-idempotent false, and open-world true.
+idempotent false, and open-world true. Per ADR CM-7, optimistic protocol hints
+are refused; classify read-only operations using
+`_meta["com.git-pull.libtmux-mcp/capability"].tmuxEffects` (`["observe"]`) and `toolset: "inspect"`.
 Earlier tier-era names and removed families are mapped in the
 [migration table](README.md#migrating-from-the-tiered-surface).
 

@@ -2,7 +2,7 @@
 
 Notable changes to `LibTmux.FSharp`.
 
-Releases are numbered `0.1.N`, and each release increments `N`. The API is not
+Pre-1.0 releases use `0.x.y` alpha versions. The API is not
 settled: any release may change or remove exported identifiers, and this
 changelog marks each break. Pin an exact version to avoid one. Releases before
 0.1.0 were alphas numbered `0.0.0-alpha.N`.
@@ -15,21 +15,22 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Session.newWindowFromSpec`, `Pane.splitWith`, `Window.resizeTo`, and
+  `Pane.resizeTo` add native F# wrappers over `WindowSpec`, `SplitSpec`, and
+  `TmuxSize`. (#266)
+
 ### Fixed
 
 ### Changed
+
+- `Hierarchy.fsi` documents why full-flag operations accept core request
+  records as escape hatches. (#266)
 
 ### Removed
 
 ## [0.3.0] — 2026-12-19
 
-### Added
-
-### Fixed
-
-### Changed
-
-### Removed
+No entries for `LibTmux.FSharp`.
 
 ## [0.2.1] — 2026-12-19
 
@@ -235,7 +236,10 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
+[0.2.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.1
+[0.2.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.0
 [0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
