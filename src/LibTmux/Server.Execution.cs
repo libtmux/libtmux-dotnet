@@ -12,13 +12,20 @@ public sealed partial class Server
     /// on the server that knows which one is answering rather than becoming a
     /// helper a caller could reach without that knowledge.
     /// </remarks>
-    internal List<string> BuildRunShellArguments(RunShellRequest request)
+    internal List<string> BuildRunShellArguments(
+        RunShellRequest request,
+        TmuxVersion? version = null,
+        string? rawVersion = null)
     {
+        TmuxVersion? effectiveVersion = version ?? Version;
+        string? effectiveRawVersion = rawVersion ?? RawVersion;
         List<string> arguments = ["run-shell"];
         ServerUtilities.AddFlag(arguments, request.Background, "-b");
         ServerUtilities.AddFlag(arguments, request.AsTmuxCommand, "-C");
         if (request.ShowStandardError
             && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
                 ServerUtilities.RunShellStandardErrorCapability,
                 LogRunShellStandardError))
         {
@@ -27,6 +34,8 @@ public sealed partial class Server
 
         if (request.WorkingDirectory is not null
             && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
                 ServerUtilities.RunShellWorkingDirectoryCapability,
                 LogRunShellWorkingDirectory))
         {
@@ -45,6 +54,8 @@ public sealed partial class Server
         arguments.Add(request.Command);
         if (request.Arguments is { Count: > 0 } extra
             && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
                 ServerUtilities.RunShellArgumentsCapability,
                 LogRunShellArguments))
         {
@@ -76,13 +87,18 @@ public sealed partial class Server
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        List<string> arguments = BuildRunShellArguments(request);
+        bool needsOutputCheck = !request.Background && !request.AsTmuxCommand && request.TargetPane is null;
+        bool needsCapabilityCheck = request.ShowStandardError
+            || request.WorkingDirectory is not null
+            || request.Arguments is { Count: > 0 };
+        (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+            await ResolveCapabilityVersionAsync(needsOutputCheck || needsCapabilityCheck, cancellationToken)
+                .ConfigureAwait(false);
 
         // tmux 3.3a and 3.4 send a foreground job's output to a view-mode
         // pane unless a pane is named, so there is nothing to capture.
-        if (!request.Background && !request.AsTmuxCommand && request.TargetPane is null)
+        if (needsOutputCheck && resolvedVersion is TmuxVersion running)
         {
-            TmuxVersion running = await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
             Support.WorkaroundClaim captured = Support.Capabilities.Workaround("run-shell-output-in-copy-mode");
             if (captured.Affects(running))
             {
@@ -97,6 +113,8 @@ public sealed partial class Server
                     captured.SafeReleases);
             }
         }
+
+        List<string> arguments = BuildRunShellArguments(request, resolvedVersion, resolvedRawVersion);
 
         TmuxCommandResult result = await _commandDispatcher
             .ExecuteAsync(arguments, cancellationToken)
@@ -125,10 +143,10 @@ public sealed partial class Server
         ServerUtilities.AddValue(arguments, "-t", request.TargetPane);
         ServerUtilities.EndOptions(arguments);
         arguments.Add(request.ShellCommand);
-        arguments.Add(string.Join(' ', request.ThenCommand));
+        arguments.Add(ControlModeCommandRenderer.Render([request.ThenCommand]));
         if (request.ElseCommand is { Count: > 0 } otherwise)
         {
-            arguments.Add(string.Join(' ', otherwise));
+            arguments.Add(ControlModeCommandRenderer.Render([otherwise]));
         }
 
         return arguments;

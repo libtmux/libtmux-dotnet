@@ -459,6 +459,114 @@ public sealed class ServerUtilitiesTests
     }
 
     [UnixFact]
+    public async Task RunShellAsync_preserves_working_directory_on_owned_and_connected_handles()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string directory = Path.Combine(
+            Path.GetTempPath(),
+            $"libtmux-runshell-{Guid.NewGuid():N}");
+        _ = Directory.CreateDirectory(directory);
+        string socketPath = Path.Combine(directory, "tmux.sock");
+        try
+        {
+            await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+                new ServerConnectionOptions
+                {
+                    TmuxBinaryPath = RawTmuxTestContext.ConfiguredBinary,
+                    SocketPath = socketPath,
+                    ConfigurationFile = "/dev/null",
+                },
+                token);
+            _ = await owned.Value.CreateSessionAsync(new NewSessionRequest { Name = "work" }, token);
+            Server connected = await owned.Value.ConnectAsync(token);
+            if (connected.Version is not { } version
+                || !TmuxCapabilities.IsSupported(version, ServerUtilities.RunShellWorkingDirectoryCapability))
+            {
+                Assert.Skip("run-shell -c requires a tmux release supporting run_shell_working_directory.");
+                return;
+            }
+
+            Support.WorkaroundClaim captureWorkaround =
+                Support.Capabilities.Workaround("run-shell-output-in-copy-mode");
+            if (captureWorkaround.Affects(version))
+            {
+                string ownedOut = Path.Combine(directory, "owned.txt");
+                string connectedOut = Path.Combine(directory, "connected.txt");
+                Assert.Null(await owned.Value.RunShellAsync(
+                    new($"pwd > '{ownedOut}'") { WorkingDirectory = "/", Background = true },
+                    token));
+                Assert.Null(await connected.RunShellAsync(
+                    new($"pwd > '{connectedOut}'") { WorkingDirectory = "/", Background = true },
+                    token));
+
+                Assert.Equal("/", (await ReadFileWhenReadyAsync(ownedOut, token)).Trim());
+                Assert.Equal("/", (await ReadFileWhenReadyAsync(connectedOut, token)).Trim());
+                return;
+            }
+
+            RunShellRequest request = new("pwd") { WorkingDirectory = "/" };
+            IReadOnlyList<string>? fromOwned = await owned.Value.RunShellAsync(request, token);
+            IReadOnlyList<string>? fromConnected = await connected.RunShellAsync(request, token);
+
+            Assert.NotNull(fromOwned);
+            Assert.NotNull(fromConnected);
+            Assert.Equal("/", Assert.Single(fromOwned));
+            Assert.Equal("/", Assert.Single(fromConnected));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    private static async Task<string> ReadFileWhenReadyAsync(string path, CancellationToken token)
+    {
+        using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TestBudget.Settle);
+        while (true)
+        {
+            if (File.Exists(path))
+            {
+                string text = await File.ReadAllTextAsync(path, deadline.Token);
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    return text;
+                }
+            }
+
+            await Task.Delay(25, deadline.Token);
+        }
+    }
+
+    [UnixFact]
+    public async Task IfShellAsync_preserves_multiword_and_quoted_arguments()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await server.IfShellAsync(
+            new IfShellRequest("true", ["set-option", "-g", "@label", "two words"]),
+            token);
+        await server.IfShellAsync(
+            new IfShellRequest("true", ["set-option", "-g", "@quoted", "it's a; value"]),
+            token);
+        await server.IfShellAsync(
+            new IfShellRequest("false", ["set-option", "-g", "@else", "wrong"])
+            {
+                ElseCommand = ["set-option", "-g", "@else", "else two words"],
+            },
+            token);
+
+        await WaitForOptionAsync(server, "@label", "two words", token);
+        await WaitForOptionAsync(server, "@quoted", "it's a; value", token);
+        await WaitForOptionAsync(server, "@else", "else two words", token);
+    }
+
+    [UnixFact]
     public async Task A_typed_or_formatted_command_prompt_reaches_tmux()
     {
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(

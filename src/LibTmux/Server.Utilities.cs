@@ -86,26 +86,58 @@ public sealed partial class Server
         Message = "tmux refused to render the message: {Reported}")]
     private static partial void LogDisplayMessageRefused(ILogger logger, string reported);
 
-    private bool Supports(string capability) =>
-        Version is TmuxVersion version
-        && TmuxCapabilities.IsSupported(version, capability);
+    private bool Supports(string capability) => Supports(Version, capability);
 
-    private bool SupportsMenuStyles() =>
-        RequiresCapability(ServerUtilities.DisplayMenuStylesCapability, LogMenuStyles);
+    private static bool Supports(TmuxVersion? version, string capability) =>
+        version is TmuxVersion known
+        && TmuxCapabilities.IsSupported(known, capability);
 
-    private bool RequiresCapability(string capability, Action<ILogger, string?> log)
+    private bool SupportsMenuStyles(TmuxVersion? version = null, string? rawVersion = null) =>
+        RequiresCapability(
+            version ?? Version,
+            rawVersion ?? RawVersion,
+            ServerUtilities.DisplayMenuStylesCapability,
+            LogMenuStyles);
+
+    private bool RequiresCapability(string capability, Action<ILogger, string?> log) =>
+        RequiresCapability(Version, RawVersion, capability, log);
+
+    private bool RequiresCapability(
+        TmuxVersion? version,
+        string? rawVersion,
+        string capability,
+        Action<ILogger, string?> log)
     {
-        if (Supports(capability))
+        if (Supports(version, capability))
         {
             return true;
         }
 
         if (Connection?.Options.Logger is ILogger logger)
         {
-            log(logger, RawVersion);
+            log(logger, rawVersion);
         }
 
         return false;
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<(TmuxVersion? Version, string? RawVersion)> ResolveCapabilityVersionAsync(
+        bool needed,
+        CancellationToken cancellationToken)
+    {
+        if (Version is TmuxVersion known)
+        {
+            return (known, RawVersion);
+        }
+
+        if (!needed)
+        {
+            return (null, RawVersion);
+        }
+
+        TmuxVersion resolved = await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
+        return (resolved, resolved.Raw);
     }
 
     [UnsupportedOSPlatform("windows")]

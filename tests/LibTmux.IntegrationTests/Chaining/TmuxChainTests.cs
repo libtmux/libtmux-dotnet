@@ -422,7 +422,7 @@ public sealed class TmuxChainTests
 
         Assert.Equal("if-shell", conditional.Name);
         Assert.Contains("true", conditional.Arguments);
-        Assert.Contains("display-message chained-if", conditional.Arguments);
+        Assert.Contains("'display-message' 'chained-if'", conditional.Arguments);
 
         TmuxCommand signal = new WaitForRequest("chained-channel", TmuxWaitMode.Signal)
             .ToCommand();

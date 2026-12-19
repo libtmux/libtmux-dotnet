@@ -13,7 +13,10 @@ public sealed partial class Server
     /// is answering: literal expansion arrived in 3.4. A chained message has to
     /// be built the same way a direct one is.
     /// </remarks>
-    internal List<string> BuildDisplayMessageArguments(DisplayMessageRequest request)
+    internal List<string> BuildDisplayMessageArguments(
+        DisplayMessageRequest request,
+        TmuxVersion? version = null,
+        string? rawVersion = null)
     {
         List<string> arguments = ["display-message"];
         ServerUtilities.AddFlag(arguments, request.ReturnText, "-p");
@@ -21,6 +24,8 @@ public sealed partial class Server
         ServerUtilities.AddFlag(arguments, request.Verbose, "-v");
         if (request.NoExpand
             && RequiresCapability(
+                version ?? Version,
+                rawVersion ?? RawVersion,
                 ServerUtilities.DisplayMessageLiteralCapability,
                 LogMessageLiteral))
         {
@@ -59,7 +64,10 @@ public sealed partial class Server
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        List<string> arguments = BuildDisplayMessageArguments(request);
+        (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+            await ResolveCapabilityVersionAsync(request.NoExpand, cancellationToken)
+                .ConfigureAwait(false);
+        List<string> arguments = BuildDisplayMessageArguments(request, resolvedVersion, resolvedRawVersion);
 
         TmuxCommandResult result = await _commandDispatcher
             .ExecuteAsync(arguments, cancellationToken)

@@ -6,8 +6,13 @@ namespace LibTmux;
 public sealed partial class Server
 {
     /// <summary>Builds the arguments a prompt request sends.</summary>
-    internal List<string> BuildCommandPromptArguments(CommandPromptRequest request)
+    internal List<string> BuildCommandPromptArguments(
+        CommandPromptRequest request,
+        TmuxVersion? version = null,
+        string? rawVersion = null)
     {
+        TmuxVersion? effectiveVersion = version ?? Version;
+        string? effectiveRawVersion = rawVersion ?? RawVersion;
         List<string> arguments = ["command-prompt"];
         ServerUtilities.AddFlag(arguments, request.OneKey, "-1");
         ServerUtilities.AddFlag(arguments, request.Numeric, "-N");
@@ -15,19 +20,31 @@ public sealed partial class Server
         ServerUtilities.AddFlag(arguments, request.KeyOnly, "-k");
         ServerUtilities.AddFlag(arguments, request.ExpandFormat, "-F");
         if (request.Literal
-            && RequiresCapability(ServerUtilities.CommandPromptLiteralCapability, LogPromptLiteral))
+            && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
+                ServerUtilities.CommandPromptLiteralCapability,
+                LogPromptLiteral))
         {
             arguments.Add("-l");
         }
 
         if (request.BackspaceExits
-            && RequiresCapability(ServerUtilities.CommandPrompt37Capability, LogPrompt37))
+            && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
+                ServerUtilities.CommandPrompt37Capability,
+                LogPrompt37))
         {
             arguments.Add("-e");
         }
 
         if (request.NoFreeze
-            && RequiresCapability(ServerUtilities.CommandPrompt37Capability, LogPrompt37))
+            && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
+                ServerUtilities.CommandPrompt37Capability,
+                LogPrompt37))
         {
             arguments.Add("-C");
         }
@@ -49,14 +66,16 @@ public sealed partial class Server
     /// <param name="request">What to ask, and how.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     [UnsupportedOSPlatform("windows")]
-    public Task ShowCommandPromptAsync(
+    public async Task ShowCommandPromptAsync(
         CommandPromptRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        List<string> arguments = BuildCommandPromptArguments(request);
-        return RunUtilityAsync(arguments, cancellationToken);
+        bool needed = request.Literal || request.BackspaceExits || request.NoFreeze;
+        (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+            await ResolveCapabilityVersionAsync(needed, cancellationToken).ConfigureAwait(false);
+        List<string> arguments = BuildCommandPromptArguments(request, resolvedVersion, resolvedRawVersion);
+        await RunUtilityAsync(arguments, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Forgets what has been typed at command prompts.</summary>
@@ -97,11 +116,18 @@ public sealed partial class Server
     /// Naming the accepting key, and defaulting to yes, arrived in tmux 3.4,
     /// so this stays on the server that knows which one is answering.
     /// </remarks>
-    internal List<string> BuildConfirmBeforeArguments(ConfirmBeforeRequest request)
+    internal List<string> BuildConfirmBeforeArguments(
+        ConfirmBeforeRequest request,
+        TmuxVersion? version = null,
+        string? rawVersion = null)
     {
+        TmuxVersion? effectiveVersion = version ?? Version;
+        string? effectiveRawVersion = rawVersion ?? RawVersion;
         List<string> arguments = ["confirm-before"];
         if (request.DefaultYes
             && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
                 ServerUtilities.ConfirmBeforeAcceptanceCapability,
                 LogConfirmAcceptance))
         {
@@ -110,6 +136,8 @@ public sealed partial class Server
 
         if (request.ConfirmKey is not null
             && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
                 ServerUtilities.ConfirmBeforeAcceptanceCapability,
                 LogConfirmAcceptance))
         {
@@ -129,13 +157,16 @@ public sealed partial class Server
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <remarks>Naming the key, and defaulting to yes, arrived in tmux 3.4.</remarks>
     [UnsupportedOSPlatform("windows")]
-    public Task ConfirmBeforeAsync(
+    public async Task ConfirmBeforeAsync(
         ConfirmBeforeRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        List<string> arguments = BuildConfirmBeforeArguments(request);
-        return RunUtilityAsync(arguments, cancellationToken);
+        bool needed = request.DefaultYes || request.ConfirmKey is not null;
+        (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+            await ResolveCapabilityVersionAsync(needed, cancellationToken).ConfigureAwait(false);
+        List<string> arguments = BuildConfirmBeforeArguments(request, resolvedVersion, resolvedRawVersion);
+        await RunUtilityAsync(arguments, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Builds the arguments a menu request sends.</summary>
@@ -143,17 +174,26 @@ public sealed partial class Server
     /// The style flags arrived in tmux 3.4 and the mouse flag in 3.5, so this
     /// stays on the server that knows which one is answering.
     /// </remarks>
-    internal List<string> BuildDisplayMenuArguments(DisplayMenuRequest request)
+    internal List<string> BuildDisplayMenuArguments(
+        DisplayMenuRequest request,
+        TmuxVersion? version = null,
+        string? rawVersion = null)
     {
+        TmuxVersion? effectiveVersion = version ?? Version;
+        string? effectiveRawVersion = rawVersion ?? RawVersion;
         List<string> arguments = ["display-menu"];
         ServerUtilities.AddFlag(arguments, request.StayOpen, "-O");
         if (request.Mouse
-            && RequiresCapability(ServerUtilities.DisplayMenuMouseCapability, LogMenuMouse))
+            && RequiresCapability(
+                effectiveVersion,
+                effectiveRawVersion,
+                ServerUtilities.DisplayMenuMouseCapability,
+                LogMenuMouse))
         {
             arguments.Add("-M");
         }
 
-        if (SupportsMenuStyles())
+        if (SupportsMenuStyles(effectiveVersion, effectiveRawVersion))
         {
             ServerUtilities.AddValue(arguments, "-b", request.BorderLines);
             ServerUtilities.AddValue(arguments, "-C", request.StartingChoice);
@@ -190,12 +230,20 @@ public sealed partial class Server
     /// servers are shown the same menu without them.
     /// </remarks>
     [UnsupportedOSPlatform("windows")]
-    public Task ShowMenuAsync(
+    public async Task ShowMenuAsync(
         DisplayMenuRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        List<string> arguments = BuildDisplayMenuArguments(request);
-        return RunUtilityAsync(arguments, cancellationToken);
+        bool needed = request.Mouse
+            || request.BorderLines is not null
+            || request.StartingChoice is not null
+            || request.SelectedStyle is not null
+            || request.Style is not null
+            || request.BorderStyle is not null;
+        (TmuxVersion? resolvedVersion, string? resolvedRawVersion) =
+            await ResolveCapabilityVersionAsync(needed, cancellationToken).ConfigureAwait(false);
+        List<string> arguments = BuildDisplayMenuArguments(request, resolvedVersion, resolvedRawVersion);
+        await RunUtilityAsync(arguments, cancellationToken).ConfigureAwait(false);
     }
 }
