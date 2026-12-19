@@ -14,7 +14,7 @@ type StreamStep<'State> =
     /// <summary>Retains state and stops before reading another event.</summary>
     | Stop of state: 'State
 
-    /// <summary>Names the step without formatting through printf.</summary>
+    /// <summary>Returns <c>"continue"</c> or <c>"stop"</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 module internal CleanupFailure =

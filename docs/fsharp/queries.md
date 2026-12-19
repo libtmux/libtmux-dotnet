@@ -12,9 +12,11 @@ portable filter to captured objects and their relations.
 `Query.atMostOne` returns `None` only when nothing matched and raises when
 several did, so it suits finding an object or creating it when absent;
 `Query.tryExactlyOne`, like FSharp.Core's `Seq.tryExactlyOne`, returns `None`
-for both. In an application published with NativeAOT, use either of them:
-`Query.exactlyOne` returns FSharp.Core's `Result`, whose compiler-generated
-`ToString` formats through `printf`, which NativeAOT publication rejects.
+for both. `Query.exactlyOne` returns `Result<_, CardinalityError>`, which works
+under NativeAOT and trimming when matched directly (avoid reflective
+`printf`/`%A` formatting on `Result`, which triggers `IL3050`/`IL2060` in
+`FSharp.Core/printf.fs`); use `Query.atMostOne` or `Query.tryExactlyOne` when
+option semantics are preferred.
 
 These complete programs require .NET 8 or 10 and tmux on Linux or macOS.
 Run the commands from this repository's root. Each block can also replace
@@ -124,20 +126,20 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         let! build =
-            owned.Value.CreateSessionAsync(
-                NewSessionRequest(Name = "build", WindowName = "make", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newSession
                 token
-            )
+                { SessionSpec.named "build" with
+                    Windows = [ WindowSpec.running "make" "/bin/sh" ]
+                }
 
         let! _ =
-            owned.Value.CreateSessionAsync(
-                NewSessionRequest(
-                    Name = "logs",
-                    WindowName = "tail",
-                    Command = "printf 'ERROR: disk full\\n'; exec sleep 60"
-                ),
+            owned.Value
+            |> Server.newSession
                 token
-            )
+                { SessionSpec.named "logs" with
+                    Windows = [ WindowSpec.running "tail" "printf 'ERROR: disk full\\n'; exec sleep 60" ]
+                }
 
         let server = owned.Value
 
@@ -306,16 +308,20 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! _demo =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "demo", WindowName = "shell", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "demo" with
+                    Windows = [ WindowSpec.running "shell" "/bin/sh" ]
+                }
 
         use! _worker =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "worker", WindowName = "jobs", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "worker" with
+                    Windows = [ WindowSpec.running "jobs" "/bin/sh" ]
+                }
 
         let server = owned.Value
         let! sessions = server |> Server.sessions |> Query.list token
@@ -391,10 +397,12 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! demo =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "demo", WindowName = "shell", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "demo" with
+                    Windows = [ WindowSpec.running "shell" "/bin/sh" ]
+                }
 
         let server = owned.Value
         let! windows = server |> Server.windows |> Query.list token

@@ -149,8 +149,7 @@ let boundedMapAsync
 let capturePanesBoundedAsync maximumConcurrency cancellationToken (panes: seq<Pane>) =
     panes
     |> Seq.toList
-    |> boundedMapAsync maximumConcurrency cancellationToken (fun token pane ->
-        pane |> Pane.capture token (CapturePaneRequest()))
+    |> boundedMapAsync maximumConcurrency cancellationToken (fun token pane -> pane |> Pane.captureVisible token)
 ```
 <!-- endfsharp-snippet -->
 

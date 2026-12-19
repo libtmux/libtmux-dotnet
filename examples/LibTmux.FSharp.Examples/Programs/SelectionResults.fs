@@ -25,10 +25,12 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! _demo =
-            owned.Value.CreateOwnedSessionAsync(NewSessionRequest(Name = "demo", Command = "/bin/cat"), token)
+            owned.Value
+            |> Server.newOwnedSession token (SessionSpec.running "demo" "/bin/cat")
 
         use! _worker =
-            owned.Value.CreateOwnedSessionAsync(NewSessionRequest(Name = "worker", Command = "/bin/cat"), token)
+            owned.Value
+            |> Server.newOwnedSession token (SessionSpec.running "worker" "/bin/cat")
 
         let server = owned.Value
         let! sessions = server |> Server.sessions |> Query.list token

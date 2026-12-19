@@ -27,7 +27,8 @@ let inspectOwnedSessionAsync (cancellationToken: CancellationToken) =
         let server = ownedServer.Value
 
         use! ownedSession =
-            server.CreateOwnedSessionAsync(NewSessionRequest(Name = "demo", Command = "/bin/sh"), cancellationToken)
+            server
+            |> Server.newOwnedSession cancellationToken (SessionSpec.running "demo" "/bin/sh")
 
         let! panes = ownedSession.Value |> Session.panes |> Query.list cancellationToken
 
@@ -107,7 +108,7 @@ let runAsync () =
         let! listing =
             pane |> Pane.run token (TimeSpan.FromSeconds 10.) "printf 'a\\nb\\n'; exit 4"
 
-        let! screen = pane |> Pane.capture token (CapturePaneRequest())
+        let! screen = pane |> Pane.captureVisible token
 
         // One case for each way a wait can end; leaving one out draws a warning.
         let describe wait =
@@ -124,7 +125,7 @@ let runAsync () =
         match listing with
         | PaneRun.Exited status -> printfn "run: exit %d, output %A" status (List.ofSeq listing.Output)
         | PaneRun.Ended -> printfn "run: the shell exited first"
-        | PaneRun.NotStarted -> printfn "run: the shell was not at a prompt"
+        | PaneRun.NotStarted -> printfn "run: start marker not observed"
         | PaneRun.TimedOut -> printfn "run: still running"
 
         printfn "screen shows the run: %b" (screen |> Seq.exists (fun row -> row = "a"))
@@ -224,7 +225,7 @@ let runTestsAsync (cancellationToken: CancellationToken) (pane: Pane) =
             | PaneRun.Exited 0 -> return "passed"
             | PaneRun.Exited status -> return $"failed with status {status}"
             | PaneRun.Ended -> return "the shell exited before the tests finished"
-            | PaneRun.NotStarted -> return "the shell was not at a prompt"
+            | PaneRun.NotStarted -> return "start marker was not observed"
             | PaneRun.TimedOut -> return "still running after five minutes"
         with
         // Cancelled or lost once the command was sent: it may be running.

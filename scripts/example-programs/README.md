@@ -32,8 +32,8 @@ building it:
 $ uv run scripts/example-programs/example_programs.py quickstart --framework net8.0 --framework net10.0
 ```
 
-The quickstart waits through a control client, which tmux promises from 3.7. On
-an older tmux it prints a warning annotation and a summary line, so the run reads
-as skipped, and exits 0.
+The quickstart uses session creation, typed queries, and output waits, which
+work from tmux 3.3a onward. On an older tmux it prints a warning annotation and
+a summary line, so the run reads as skipped, and exits 0.
 
 Run the tests with the [script runner](../README.md#running-the-checks).

@@ -33,7 +33,8 @@ let runAsync () =
         let! server =
             task {
                 use! session =
-                    owned.Value.CreateOwnedSessionAsync(NewSessionRequest(Name = "demo", Command = "/bin/cat"), token)
+                    owned.Value
+                    |> Server.newOwnedSession token (SessionSpec.running "demo" "/bin/cat")
 
                 let server = owned.Value
                 printfn "Connected handle's sessions: %s" (describe server.Sessions)

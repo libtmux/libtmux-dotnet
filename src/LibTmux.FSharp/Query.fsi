@@ -133,7 +133,7 @@ type ScreenSearch =
     /// <summary>Matches a POSIX extended regular expression ignoring case.</summary>
     | PosixRegexIgnoringCase of pattern: string
 
-    /// <summary>Describes the search without formatting through printf.</summary>
+    /// <summary>Returns <c>"text: ..."</c>, <c>"text (ignore case): ..."</c>, <c>"regex: ..."</c>, or <c>"regex (ignore case): ..."</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 module internal ScreenSearch =
@@ -186,8 +186,10 @@ module Query =
     /// <summary>Reads the sole match, or None when nothing matches; several matches raise.</summary>
     /// <remarks>
     /// None means tmux reported no match, so it suits finding an object or
-    /// creating it when absent. It returns an option rather than a
-    /// <c>Result</c>, so it publishes under NativeAOT.
+    /// creating it when absent. Prefer this over <c>exactlyOne</c> when option
+    /// semantics are wanted; direct matching on <c>Result&lt;_, CardinalityError&gt;</c>
+    /// also publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c>
+    /// (avoid reflective <c>%A</c>/<c>printf</c> formatting).
     /// </remarks>
     /// <exception cref="T:System.InvalidOperationException">tmux reported more than one match.</exception>
     val atMostOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<'T option>

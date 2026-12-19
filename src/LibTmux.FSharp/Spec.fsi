@@ -101,7 +101,7 @@ type SplitSpec =
         Environment: Map<string, string>
     }
 
-    /// <summary>Names the split by its command, without formatting through printf.</summary>
+    /// <summary>Returns <c>"split running &lt;command&gt;"</c> (or <c>"split running the default shell"</c>) without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Describes a window: its first pane, then each pane split off the one before.</summary>
@@ -120,7 +120,7 @@ type WindowSpec =
         Splits: SplitSpec list
     }
 
-    /// <summary>Names the window, without formatting through printf.</summary>
+    /// <summary>Returns <c>"window &lt;name&gt;"</c> (or <c>"window named by tmux"</c>) without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Describes a session and its windows, for <c>Server.newSession</c>.</summary>
@@ -141,7 +141,7 @@ type SessionSpec =
         Windows: WindowSpec list
     }
 
-    /// <summary>Names the session, without formatting through printf.</summary>
+    /// <summary>Returns <c>"session &lt;name&gt;"</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Starts split descriptions.</summary>

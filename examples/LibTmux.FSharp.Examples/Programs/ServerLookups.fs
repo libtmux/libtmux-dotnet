@@ -26,10 +26,12 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! demo =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "demo", WindowName = "shell", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "demo" with
+                    Windows = [ WindowSpec.running "shell" "/bin/sh" ]
+                }
 
         let server = owned.Value
         let! windows = server |> Server.windows |> Query.list token

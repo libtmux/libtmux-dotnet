@@ -23,8 +23,22 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- Rewrote the quickstart to run on tmux 3.3a and newer using the F# facade
+  and `Pane.sendAndWait`, instead of requiring tmux 3.7 control mode. (#303)
+- Fixed `ServiceShutdown` and `AsyncRun` example snippets to report
+  `PaneRun.NotStarted`/`TimedOut` recovery and record
+  `TmuxFailure.MayHaveRun` before `TmuxAsync.awaitTask`. (#303)
+
 ### Changed
 
+- Updated `ToString()` XML docs on `CaptureState`, `CardinalityError`,
+  `SplitSpec`, `WindowSpec`, `SessionSpec`, `WindowPlacementKey`,
+  `StreamStep`, and `ScreenSearch` to state the exact rendered output.
+  (#303)
+- Updated the `LibTmux.FSharp` README task tables, service recovery
+  guidance, and NativeAOT `Result` boundary notes, and added a filter
+  operator table to `docs/fsharp/filters.md`, so every public F#
+  function and active pattern case is named in the guides. (#303)
 - Adopted `while!` in `Control.iter`, `[<TailCall>]` on
   `TmuxFailure.unwrap`, and `_.Member` shorthand across source and
   examples; `WindowPlacementKey.ToString` writes `":$"` directly. (#302)

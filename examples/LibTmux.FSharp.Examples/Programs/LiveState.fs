@@ -26,18 +26,19 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         let! session =
-            owned.Value.CreateSessionAsync(
-                NewSessionRequest(Name = "work", WindowName = "shell", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newSession
                 token
-            )
+                { SessionSpec.named "work" with
+                    Windows = [ WindowSpec.running "shell" "/bin/sh" ]
+                }
 
         // Captures again on each change tmux announces, and every 200 ms for
         // changes it does not, such as the command a pane runs.
         use! mirror =
             session |> Mirror.startRefreshing token (TimeSpan.FromMilliseconds 200.)
 
-        let! _ =
-            session.CreateWindowAsync(NewWindowRequest(Name = "logs", Command = "/bin/sh"), token)
+        let! _ = session |> Session.newWindowWith token (WindowSpec.running "logs" "/bin/sh")
 
         let! withLogs =
             mirror

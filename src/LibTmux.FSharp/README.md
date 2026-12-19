@@ -70,37 +70,24 @@ let runAsync () =
 
         use! owned = options |> Server.createOwned token
 
-        // One session whose window runs a plain shell, whatever the user's login shell is.
+        // One session whose window runs a plain shell.
         let! session =
             owned.Value |> Server.newSession token (SessionSpec.running "build" "/bin/sh")
 
-        let! pane = session |> Session.activePane token
-
-        // Type a command and wait for what it prints, not for its echo.
-        let! started =
-            pane
-            |> Pane.sendAndWait token (TimeSpan.FromSeconds 10.) "echo build started" "build started"
-
-        printfn "wait found: %b" started.Found
-
-        // Run a command to its exit status and read what it printed.
-        let! result =
-            pane |> Pane.run token (TimeSpan.FromSeconds 10.) "printf 'ok\\n'; exit 3"
-
-        match result with
-        | PaneRun.Exited status -> printfn "run: exit %d, output %A" status (List.ofSeq result.Output)
-        | PaneRun.Ended -> printfn "run: the shell exited first"
-        | PaneRun.NotStarted -> printfn "run: the shell was not at a prompt"
-        | PaneRun.TimedOut -> printfn "run: still running"
-
-        // List and filter: tmux narrows the listing, then every row is rechecked.
-        let! found =
-            owned.Value
-            |> Server.sessions
-            |> Query.where (SessionFields.name |> Filter.startsWith "bu")
+        // Narrow the listing in tmux, then recheck every row.
+        let! active =
+            session
+            |> Session.panes
+            |> Query.where (PaneFields.active |> Filter.eq true)
             |> Query.list token
 
-        printfn "sessions: %s" (String.Join(", ", [ for listed in found -> listed.Name ]))
+        printfn "active panes in build: %d" active.Count
+
+        // Type a command and wait for what it prints, not for its echo.
+        let! printed =
+            active[0] |> Pane.sendAndWait token (TimeSpan.FromSeconds 10.) "echo ok" "ok"
+
+        printfn "pane printed ok: %b" printed.Found
     }
 
 runAsync().GetAwaiter().GetResult()
@@ -121,20 +108,21 @@ It prints:
 
 <!-- fsharp-output: Quickstart -->
 ```text
-wait found: true
-run: exit 3, output ["ok"]
-sessions: build
+active panes in build: 1
+pane printed ok: true
 ```
 <!-- endfsharp-output -->
 
 - [`Server.createOwned`][api-fs-server-createowned] starts a server on a unique
   socket with the `tmux` on `PATH`; set `ServerConnectionOptions.TmuxBinaryPath`
   to use another. `use!` stops it when the task ends.
-- The wait succeeds whether the line appeared before or after it began.
-- The run's exit status comes from the shell, so it does not depend on reading
-  the screen.
-- The listing reaches tmux as a filter, so tmux returns only the sessions that
-  match.
+- The listing reaches tmux as a filter, so tmux returns only the panes that
+  match, and every row is rechecked before returning.
+- The wait discounts the shell's echo of the typed command, so it matches what
+  the command prints rather than the line typed.
+- To capture a command's exit status and output with
+  [`Pane.run`][api-fs-pane-run] (tmux 3.4 or later; requires named buffers),
+  see [Run a command](#panerun-the-exit-status-and-what-it-printed) below.
 
 The program is
 [published from a checkout](https://github.com/libtmux/libtmux-dotnet/blob/master/examples/LibTmux.FSharp.Quickstart/Program.fs):
@@ -222,7 +210,8 @@ let runInShellAsync (cancellationToken: CancellationToken) (server: Server) =
 <!-- endfsharp-snippet -->
 
 It returns `Some (true, 0, lines)` for the `ls /` listing, or `None` when no
-shell pane exists or the shell was not at a prompt.
+shell pane exists, the shell exited, the wait timed out, or the start marker
+was not observed.
 
 - [`Pane.waitFor`][api-fs-pane-waitfor] waits for output you did not type, and
   [`Pane.sendAndWaitFor`][api-fs-pane-sendandwaitfor] takes keys and patterns.
@@ -286,22 +275,23 @@ PowerShell, and a REPL.
 | List and filter | `Server.panes server \|> Query.where filter \|> Query.list ct` | `IReadOnlyList<Pane>` |
 | One session's or window's panes | [`Session.panes`][api-fs-session-panes]` session \|> Query.list ct`; [`Window.panes`][api-fs-window-panes] alike | `IReadOnlyList<Pane>` |
 | Panes showing some text | `Server.panes server \|> `[`Query.showing`][api-fs-query-showing]` search \|> Query.list ct` | `IReadOnlyList<Pane>` |
-| Exactly one match | `Query.exactlyOne ct query`; [`Query.tryExactlyOne`][api-fs-query-tryexactlyone] under NativeAOT | `Result<'T, CardinalityError>`; `'T option` |
+| Exactly one match | `Query.exactlyOne ct query`, [`Query.tryExactlyOne`][api-fs-query-tryexactlyone], `Selection.tryExactlyOne`, `Selection.atMostOne` | `Result<'T, CardinalityError>`; `'T option` |
 | Find, or create when absent | `Query.atMostOne ct query` | `'T option`; several raise |
-| One object by ID | [`Server.tryFindPane`][api-fs-server-tryfindpane]` ct id server` | `Pane option` |
+| One object by ID or name | [`Server.tryFindPane`][api-fs-server-tryfindpane]` ct id server`, `Server.tryFindSessionByName ct name server`, `Window.placementKey window` | `Pane option`; `Session option`; `WindowPlacementKey` |
+| Read captured relations | `Snapshot.relation rel`, `Snapshot.value val`, `Pane.currentPath pane` | `CaptureState<'T>`; `string option` |
 | The pane a session or window shows | [`Session.activePane`][api-fs-session-activepane]` ct session`, [`Window.activePane`][api-fs-window-activepane]` ct window` | `Pane` |
 
 ### Type, wait and run
 
 | Need | F# call | Returns |
 | --- | --- | --- |
-| Type a line, or press a key | [`Pane.sendLine`][api-fs-pane-sendline]` ct line pane`; [`Pane.pressKey`][api-fs-pane-presskey]` ct (Key.Ctrl 'c') pane` | `Task` |
+| Type a line, text, Enter, or press a key | [`Pane.sendLine`][api-fs-pane-sendline]` ct line pane`, `Pane.sendText ct text pane`, `Pane.sendEnter ct pane`, [`Pane.pressKey`][api-fs-pane-presskey]` ct (Key.Ctrl 'c') pane` | `Task` (`sendEnter` returns `Pane`) |
 | Type a line, wait for its output | `Pane.sendAndWait ct timeout line text pane`; [`Pane.sendAndWaitFor`][api-fs-pane-sendandwaitfor] for keys and patterns | `PaneWaitResult`; `.Found`, or match `PaneWait` |
 | Wait for output you did not type | [`Pane.waitForText`][api-fs-pane-waitfortext]` ct timeout text pane`; [`Pane.waitFor`][api-fs-pane-waitfor] for patterns | `PaneWaitResult` |
 | Wait for a screen condition | [`Pane.waitUntil`][api-fs-pane-waituntil]` ct timeout condition pane` | `PaneWaitResult` |
 | Many waits on one session | `use! _ = `[`Session.holdWaitClient`][api-fs-session-holdwaitclient]` ct session` | `IAsyncDisposable`; each wait skips attaching a client, about 5 ms |
 | Run a command to its exit status | `Pane.run ct timeout command pane` | `PaneRunResult`; match `PaneRun` |
-| Read the screen | [`Pane.capture`][api-fs-pane-capture]` ct request pane` | `IReadOnlyList<string>` |
+| Read the screen | [`Pane.capture`][api-fs-pane-capture]` ct request pane`, `Pane.captureVisible ct pane` | `IReadOnlyList<string>` |
 | What a pane printed since last time | [`Pane.readSince`][api-fs-pane-readsince]` ct position pane` | `PaneOutputSince`; pass its `Position` next time |
 | Find text on one screen | [`Pane.findOnScreen`][api-fs-pane-findonscreen]` ct search pane` | row `int option` |
 
@@ -309,25 +299,25 @@ PowerShell, and a REPL.
 
 | Need | F# call | Returns |
 | --- | --- | --- |
-| Split a pane | [`Pane.split`][api-fs-pane-split]` ct request pane` | the new `Pane` |
-| Rename a session or window | [`Window.rename`][api-fs-window-rename]` ct name window` | a handle with the new name |
+| Split a pane | [`Pane.split`][api-fs-pane-split]` ct request pane`, `Pane.splitWith ct spec pane` | the new `Pane` |
+| Rename a session or window | `Session.rename ct name session`, [`Window.rename`][api-fs-window-rename]` ct name window` | a handle with the new name |
 | Make a window or pane current | [`Window.select`][api-fs-window-select]` ct window`, [`Pane.select`][api-fs-pane-select]` ct pane` | a handle with the state afterwards |
-| Kill a session, window or pane | [`Pane.kill`][api-fs-pane-kill]` ct pane` | `Task` |
-| Arrange, resize or move a window | [`Window.setLayout`][api-fs-window-setlayout]` ct layout window`, [`Window.resize`][api-fs-window-resize]` ct request window`, [`Window.move`][api-fs-window-move]` ct request window` | a handle with the state afterwards |
-| Title, resize, swap, respawn or clear a pane | [`Pane.setTitle`][api-fs-pane-settitle]` ct title pane`, [`Pane.resize`][api-fs-pane-resize], [`Pane.swap`][api-fs-pane-swap], [`Pane.respawn`][api-fs-pane-respawn], [`Pane.clearHistory`][api-fs-pane-clearhistory] | the handle, or `Task` |
-| Add a window to a session | [`Session.newWindow`][api-fs-session-newwindow]` ct request session` | the new `Window` |
-| Create a session running one command | [`Server.newSession`][api-fs-server-newsession]` ct (`[`SessionSpec.running`][api-fs-sessionspec-running]` name command) server` | `Session` |
-| Create a session with windows | `Server.newSession ct spec server` | `Session` |
+| Kill a session, window or pane | `Session.kill ct session`, [`Pane.kill`][api-fs-pane-kill]` ct pane` | `Task` |
+| Arrange, resize or move a window | [`Window.setLayout`][api-fs-window-setlayout]` ct layout window`, [`Window.resize`][api-fs-window-resize]` ct request window`, `Window.resizeTo ct width height window`, [`Window.move`][api-fs-window-move]` ct request window` | a handle with the state afterwards |
+| Title, resize, swap, respawn or clear a pane | [`Pane.setTitle`][api-fs-pane-settitle]` ct title pane`, [`Pane.resize`][api-fs-pane-resize], `Pane.resizeTo ct width height pane`, [`Pane.swap`][api-fs-pane-swap], [`Pane.respawn`][api-fs-pane-respawn], [`Pane.clearHistory`][api-fs-pane-clearhistory] | the handle, or `Task` |
+| Add a window to a session | [`Session.newWindow`][api-fs-session-newwindow]` ct request session`, `Session.newWindowNamed ct name session`, `Session.newWindowWith ct spec session` | the new `Window` |
+| Create a session running one command | [`Server.newSession`][api-fs-server-newsession]` ct (`[`SessionSpec.running`][api-fs-sessionspec-running]` name command) server`, `Server.newOwnedSession ct spec server` | `Session`; `OwnedSessionScope` |
+| Create a session with windows | `Server.newSession ct spec server` (use `WindowSpec.running name command` for a command window) | `Session` |
 | Several commands, one tmux call | [`Chain.start`][api-fs-chain-start]`  server \|> … \|>  `[`Chain.run`][api-fs-chain-run]` ct` | `TmuxCommandResult` |
-| Read or set a typed option | [`Options.get`][api-fs-options-get]` ct key options` | the key's value type |
+| Read, set or unset an option | [`Options.get`][api-fs-options-get]` ct key options`, `Options.tryGetRaw ct name options`, `Options.setRaw ct name value options`, `Options.unset ct name options` | the key's value type, `TmuxOption option`, `TmuxOptionValue`, or `Task` |
 
 ### Observe
 
 | Need | F# call | Returns |
 | --- | --- | --- |
 | A whole object graph | [`Server.capture`][api-fs-server-capture]` ct depth server` | snapshot `Server` |
-| Live server state | `Mirror.start ct session` | `ServerMirror` |
-| Events as they happen | `Control.withSession ct work server` | cold `IAsyncEnumerable` streams |
+| Live server state | `Mirror.start ct session`, `Mirror.current mirror` | `ServerMirror`; `ServerMirrorView` |
+| Events as they happen | `Control.withSession ct work server`, `Control.tryParseNotification evt` | cold `IAsyncEnumerable` streams; `TmuxNotification option` |
 | One pane's output as it prints | `Control.watchPane pane client`; [`Control.watchPanes`][api-fs-control-watchpanes] for several | events; match `PaneWatch` |
 
 ### Recover
@@ -335,7 +325,7 @@ PowerShell, and a REPL.
 | Need | F# call | Returns |
 | --- | --- | --- |
 | Tell failures apart | `TmuxFailure.NotSent`, `Ran`, `MayHaveRun` | active patterns |
-| Retry only unsent work | [`Retry.ifNotSent`][api-fs-retry-ifnotsent]` ct retries operation`, or [`Retry.ifNotSentAfter`][api-fs-retry-ifnotsentafter]` ct delays operation` | the operation's result |
+| Retry only unsent work | [`Retry.ifNotSent`][api-fs-retry-ifnotsent]` ct retries operation`, [`Retry.ifNotSentAfter`][api-fs-retry-ifnotsentafter]` ct delays operation`, `Retry.ifNotSentUnit`, `Retry.ifNotSentUnitAfter` | the operation's result, or `Task` |
 | Await a call in an `async` workflow | [`TmuxAsync.awaitTask`][api-fs-tmuxasync-awaittask]` task`, [`TmuxAsync.awaitUnitTask`][api-fs-tmuxasync-awaitunittask]` task` | `Async`; keeps what `MayHaveRun` matches |
 
 ### Caveats
@@ -391,16 +381,20 @@ gives the order. Code running inside a tmux pane can use
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows is
   unsupported: the core marks its tmux calls
   `[UnsupportedOSPlatform("windows")]`.
-- **NativeAOT and trimming.** Portable filters bind fields without reflection. A
-  Linux consumer publishes and runs snapshots, tmux queries, and portable
-  filters under both, on both frameworks.
-- **Under NativeAOT,** [`Selection.exactlyOne`][api-fs-selection-exactlyone] and
-  [`Query.exactlyOne`][api-fs-query-exactlyone] cannot be published, because
-  their `Result` formats through `printf`, which NativeAOT rejects.
-- **The NativeAOT alternatives** are
-  [`Query.atMostOne`][api-fs-query-atmostone], or
-  [`Query.tryExactlyOne`][api-fs-query-tryexactlyone] where none and several can
-  be treated alike.
+- **NativeAOT and trimming.** Portable filters avoid reflection. Direct matches
+  on `Result<_, CardinalityError>` from
+  [`Selection.exactlyOne`][api-fs-selection-exactlyone] and
+  [`Query.exactlyOne`][api-fs-query-exactlyone] publish with zero warnings on
+  `FSharp.Core 10.1.404`.
+- **Avoid reflective `printf`/`%A`** on `Result` values: `printfn "%A"` triggers
+  `IL3050` and `IL2060` inside `FSharp.Core/printf.fs`.
+- **`FSharp.Core 8.0.100` consumer floor.** On `net8.0`, trimming exits cleanly
+  with zero warnings; NativeAOT emits one upstream `IL2091` warning in
+  `Microsoft.FSharp.Control.LazyExtensions.Create<T>` (`prim-types.fs`).
+- **Option alternatives.** Use
+  [`Query.atMostOne`][api-fs-query-atmostone] or
+  [`Query.tryExactlyOne`][api-fs-query-tryexactlyone] when option semantics
+  are preferred.
 
 ## Documentation
 
