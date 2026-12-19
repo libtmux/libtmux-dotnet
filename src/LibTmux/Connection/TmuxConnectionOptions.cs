@@ -1,36 +1,44 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using LibTmux.Internal;
 using Microsoft.Extensions.Logging;
 
 namespace LibTmux;
 
-internal sealed class PsmuxPreviewOptions : IEquatable<PsmuxPreviewOptions>
+internal abstract class MultiplexerConnectionProfile : IEquatable<MultiplexerConnectionProfile>
 {
-    internal PsmuxPreviewOptions(string expectedBinarySha256, string dataDirectory)
-    {
-        ExpectedBinarySha256 = PsmuxCompatibility.ValidateExpectedBinarySha256(
-            expectedBinarySha256,
-            nameof(expectedBinarySha256));
-        DataDirectory = PsmuxCompatibility.NormalizeDataDirectory(
-            dataDirectory,
-            nameof(dataDirectory));
-    }
+    internal abstract string EndpointKind { get; }
 
-    internal string ExpectedBinarySha256 { get; }
+    internal abstract string EndpointPrimary { get; }
 
-    internal string DataDirectory { get; }
+    internal abstract bool OmitUnicodeFlag { get; }
 
-    public bool Equals(PsmuxPreviewOptions? other) =>
-        other is not null
-        && string.Equals(
-            ExpectedBinarySha256,
-            other.ExpectedBinarySha256,
-            StringComparison.Ordinal)
-        && string.Equals(DataDirectory, other.DataDirectory, StringComparison.Ordinal);
+    internal abstract bool InheritServerVariable { get; }
 
-    public override bool Equals(object? obj) => Equals(obj as PsmuxPreviewOptions);
+    internal abstract bool SupportsControlMode { get; }
 
-    public override int GetHashCode() => HashCode.Combine(ExpectedBinarySha256, DataDirectory);
+    internal abstract void ConfigureFrozenEnvironment(IDictionary<string, string?> environment);
+
+    internal abstract void ApplyProcessEnvironment(
+        ProcessStartInfo startInfo,
+        ServerConnectionOptions options);
+
+    internal abstract ValueTask VerifyBeforeStartAsync(
+        ServerConnectionOptions options,
+        CancellationToken cancellationToken);
+
+    internal abstract MultiplexerDialect CreateDialect(
+        Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> execute,
+        Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> executeVersion,
+        ServerConnectionOptions options,
+        string? resolvedSocketName);
+
+    public abstract bool Equals(MultiplexerConnectionProfile? other);
+
+    public sealed override bool Equals(object? obj) =>
+        Equals(obj as MultiplexerConnectionProfile);
+
+    public abstract override int GetHashCode();
 }
 
 /// <summary>Configures a tmux server connection without mutating process-wide state.</summary>
@@ -333,7 +341,7 @@ public sealed record ServerConnectionOptions
     /// </remarks>
     public TmuxInterceptor? Interceptor { get; init; }
 
-    internal PsmuxPreviewOptions? PsmuxPreview { get; init; }
+    internal MultiplexerConnectionProfile? DialectProfile { get; init; }
 
     private static ReadOnlyDictionary<string, string?>? CopyChildEnvironment(
         IReadOnlyDictionary<string, string?>? childEnvironment)
@@ -369,18 +377,4 @@ public sealed record ServerConnectionOptions
 
     /// <summary>Gets conventional connection defaults.</summary>
     public static ServerConnectionOptions Default { get; } = new();
-
-    internal static ServerConnectionOptions ForPsmux(PsmuxConnectionOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        return new ServerConnectionOptions
-        {
-            TmuxBinaryPath = options.ExecutablePath,
-            SocketName = options.NamespaceName,
-            Logger = options.Logger,
-            PsmuxPreview = new PsmuxPreviewOptions(
-                options.ExpectedBinarySha256,
-                options.DataDirectory),
-        };
-    }
 }

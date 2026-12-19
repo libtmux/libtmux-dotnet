@@ -43,14 +43,12 @@ internal sealed class TmuxDialect : MultiplexerDialect
         _probe = probe;
     }
 
-    internal override bool IsPsmux => false;
-
     internal override string VerifiedRawVersion =>
         Volatile.Read(ref _supported) is { } supported
             ? $"tmux {supported.Version.Raw}"
             : ClientRawVersion;
 
-    private protected override string ExecutableName => Path.GetFileName(_binaryPath);
+    protected override string ExecutableName => Path.GetFileName(_binaryPath);
 
     internal override async Task<(ServerGeneration Generation, string RawVersion)> DiscoverAsync(
         CancellationToken cancellationToken)
@@ -200,16 +198,16 @@ internal sealed class TmuxDialect : MultiplexerDialect
                 fence),
             cancellationToken);
 
-    private protected override void AcceptBanner(TmuxVersionBanner banner)
+    protected override void AcceptBanner(TmuxVersionBanner banner)
     {
         if (banner.Implementation is TmuxImplementation.Psmux)
         {
             throw new NotSupportedException(
-                "psmux requires the explicit PsmuxServer query facade.");
+                "psmux requires the explicit LibTmux.Psmux.PsmuxServer query facade.");
         }
     }
 
-    private protected override void AcceptEndpoint()
+    protected override void AcceptEndpoint()
     {
         // A Windows executable answers the query facade and nothing else, so
         // the refusal belongs before the command rather than after tmux
@@ -222,7 +220,7 @@ internal sealed class TmuxDialect : MultiplexerDialect
                     StringComparison.OrdinalIgnoreCase)))
         {
             throw new PlatformNotSupportedException(
-                "Windows executables require the explicit PsmuxServer query facade.");
+                "Windows executables require the explicit LibTmux.Psmux.PsmuxServer query facade.");
         }
     }
 

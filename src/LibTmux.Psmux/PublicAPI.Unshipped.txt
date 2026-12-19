@@ -1,0 +1,51 @@
+#nullable enable
+LibTmux.Psmux.PsmuxCaptureOptions
+LibTmux.Psmux.PsmuxCaptureOptions.EndLine.get -> LibTmux.CapturePanePosition?
+LibTmux.Psmux.PsmuxCaptureOptions.EscapeSequences.get -> bool
+LibTmux.Psmux.PsmuxCaptureOptions.JoinWrappedLines.get -> bool
+LibTmux.Psmux.PsmuxCaptureOptions.PsmuxCaptureOptions(LibTmux.CapturePanePosition? startLine = null, LibTmux.CapturePanePosition? endLine = null, bool escapeSequences = false, bool joinWrappedLines = false) -> void
+LibTmux.Psmux.PsmuxCaptureOptions.StartLine.get -> LibTmux.CapturePanePosition?
+LibTmux.Psmux.PsmuxConnectionOptions
+LibTmux.Psmux.PsmuxConnectionOptions.DataDirectory.get -> string!
+LibTmux.Psmux.PsmuxConnectionOptions.ExecutablePath.get -> string!
+LibTmux.Psmux.PsmuxConnectionOptions.ExpectedBinarySha256.get -> string!
+LibTmux.Psmux.PsmuxConnectionOptions.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+LibTmux.Psmux.PsmuxConnectionOptions.NamespaceName.get -> string!
+LibTmux.Psmux.PsmuxConnectionOptions.PsmuxConnectionOptions(string! executablePath, string! expectedBinarySha256, string! dataDirectory, string! namespaceName, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+LibTmux.Psmux.PsmuxPane
+LibTmux.Psmux.PsmuxPane.CaptureAsync(LibTmux.Psmux.PsmuxCaptureOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+LibTmux.Psmux.PsmuxPane.Height.get -> int
+LibTmux.Psmux.PsmuxPane.Id.get -> LibTmux.PaneId
+LibTmux.Psmux.PsmuxPane.Index.get -> int
+LibTmux.Psmux.PsmuxPane.Server.get -> LibTmux.Psmux.PsmuxServer!
+LibTmux.Psmux.PsmuxPane.SessionId.get -> LibTmux.SessionId
+LibTmux.Psmux.PsmuxPane.Title.get -> string?
+LibTmux.Psmux.PsmuxPane.Width.get -> int
+LibTmux.Psmux.PsmuxPane.WindowId.get -> LibTmux.WindowId
+LibTmux.Psmux.PsmuxServer
+LibTmux.Psmux.PsmuxServer.ConnectionOptions.get -> LibTmux.Psmux.PsmuxConnectionOptions!
+LibTmux.Psmux.PsmuxServer.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Psmux.PsmuxPane!>!>!
+LibTmux.Psmux.PsmuxServer.GetSessionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Psmux.PsmuxSession!>!
+LibTmux.Psmux.PsmuxServer.GetWindowsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Psmux.PsmuxWindow!>!>!
+LibTmux.Psmux.PsmuxServer.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Psmux.PsmuxServer!>!
+LibTmux.Psmux.PsmuxServer.Version.get -> LibTmux.TmuxVersion
+LibTmux.Psmux.PsmuxSession
+LibTmux.Psmux.PsmuxSession.Attached.get -> bool
+LibTmux.Psmux.PsmuxSession.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Psmux.PsmuxPane!>!>!
+LibTmux.Psmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Psmux.PsmuxWindow!>!>!
+LibTmux.Psmux.PsmuxSession.Id.get -> LibTmux.SessionId
+LibTmux.Psmux.PsmuxSession.Name.get -> string!
+LibTmux.Psmux.PsmuxSession.Server.get -> LibTmux.Psmux.PsmuxServer!
+LibTmux.Psmux.PsmuxWindow
+LibTmux.Psmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Psmux.PsmuxPane!>!>!
+LibTmux.Psmux.PsmuxWindow.Height.get -> int
+LibTmux.Psmux.PsmuxWindow.Id.get -> LibTmux.WindowId
+LibTmux.Psmux.PsmuxWindow.Index.get -> int
+LibTmux.Psmux.PsmuxWindow.Name.get -> string!
+LibTmux.Psmux.PsmuxWindow.Server.get -> LibTmux.Psmux.PsmuxServer!
+LibTmux.Psmux.PsmuxWindow.SessionId.get -> LibTmux.SessionId
+LibTmux.Psmux.PsmuxWindow.Width.get -> int
+const LibTmux.Psmux.PsmuxServer.SupportedBinarySha256 = "54e5c54db259218348f966b5d0d0b5153fdef6350074855ea9ce627d20537b0d" -> string!
+const LibTmux.Psmux.PsmuxServer.SupportedCommit = "66cf61354c473b35d4f0c06c57384fc46d61ffdb" -> string!
+const LibTmux.Psmux.PsmuxServer.SupportedImplementationBanner = "psmux 3.3.8 (66cf613 2026-08-18)" -> string!
+static LibTmux.Psmux.PsmuxServer.ConnectAsync(LibTmux.Psmux.PsmuxConnectionOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Psmux.PsmuxServer!>!

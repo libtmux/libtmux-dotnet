@@ -1,7 +1,7 @@
-using LibTmux.Internal;
+using LibTmux.Psmux.Internal;
 using Microsoft.Extensions.Logging;
 
-namespace LibTmux;
+namespace LibTmux.Psmux;
 
 /// <summary>Configures the bounded psmux query preview.</summary>
 /// <remarks>

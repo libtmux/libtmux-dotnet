@@ -105,7 +105,7 @@ public sealed partial class Window
     internal (SessionId? Session, int? WindowIndex) PlacementScope() =>
         RelationReader.CapturedSession(_snapshot) is not SessionId session
             ? (null, null)
-            : TryReadIndex(out int index) && _owner?.Connection?.IsPsmux != true
+            : TryReadIndex(out int index) && _owner?.Connection?.UsesCanonicalTargets != true
                 ? (session, index)
                 : (session, null);
 

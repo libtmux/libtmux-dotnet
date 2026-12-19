@@ -7,8 +7,9 @@ from a WSL .NET process launching a Windows executable. The
 net10.0 when run by hand; CI does not run it. This is a deliberately narrow
 preview, not general Windows or tmux parity.
 
-The public preview is a separate, analyzer-clean API. It exposes only the
-behavior audited for the pinned psmux build:
+The public preview ships in the separate `LibTmux.Psmux` package as an
+analyzer-clean API. It exposes only the behavior audited for the pinned psmux
+build:
 
 | Surface | Preview state |
 | --- | --- |
@@ -102,9 +103,9 @@ The example below is compiled as part of the examples project and published
 from that source. It takes all endpoint trust values explicitly and cannot
 reach mutations, lifecycle, raw commands, chains, or control mode.
 
-<!-- snippet: QueryPsmux usings: LibTmux -->
+<!-- snippet: QueryPsmux usings: LibTmux.Psmux -->
 ```csharp
-using LibTmux;
+using LibTmux.Psmux;
 
 using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 CancellationToken cancellationToken = cancellation.Token;

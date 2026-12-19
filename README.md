@@ -94,7 +94,7 @@ hands on a terminal.
 **Look elsewhere if you want** a terminal emulator (this drives tmux and draws
 nothing), full Windows support, or a process launcher: `Process.Start` is right
 there. Native Windows has a bounded query-only
-[`Psmux*` preview](docs/psmux.md).
+[`LibTmux.Psmux` preview](docs/psmux.md).
 
 **What you get over a shell wrapper:** typed entities with real IDs, one
 dispatch model per workload, and a version model that names the flag a tmux
@@ -106,6 +106,7 @@ lacks.
 |---|---|---|
 | **[LibTmux](src/LibTmux/README.md)** | [![LibTmux](https://img.shields.io/nuget/v/LibTmux?label=LibTmux)](https://www.nuget.org/packages/LibTmux) | Always. The client. One dependency: logging abstractions. |
 | **[LibTmux.FSharp](src/LibTmux.FSharp/README.md)** | [![LibTmux.FSharp](https://img.shields.io/nuget/v/LibTmux.FSharp?label=LibTmux.FSharp)](https://www.nuget.org/packages/LibTmux.FSharp) | You write F# and want curried task helpers, `seq` queries, and typed portable filters over the core values. |
+| **[LibTmux.Psmux](src/LibTmux.Psmux/README.md)** | [![LibTmux.Psmux](https://img.shields.io/nuget/v/LibTmux.Psmux?label=LibTmux.Psmux)](https://www.nuget.org/packages/LibTmux.Psmux) | You query an audited Windows `psmux.exe` build from native Windows or WSL. |
 | **[LibTmux.Query.Json](src/LibTmux.Query.Json/README.md)** | [![LibTmux.Query.Json](https://img.shields.io/nuget/v/LibTmux.Query.Json?label=LibTmux.Query.Json)](https://www.nuget.org/packages/LibTmux.Query.Json) | You send queries between processes and want them as JSON. |
 | **[LibTmux.Testing](src/LibTmux.Testing/README.md)** | [![LibTmux.Testing](https://img.shields.io/nuget/v/LibTmux.Testing?label=LibTmux.Testing)](https://www.nuget.org/packages/LibTmux.Testing) | You test code that drives tmux and want scopes that clean up after themselves. |
 | **[LibTmux.Extensions.DependencyInjection](src/LibTmux.Extensions.DependencyInjection/README.md)** | [![LibTmux.Extensions.DependencyInjection](https://img.shields.io/nuget/v/LibTmux.Extensions.DependencyInjection?label=LibTmux.Extensions.DependencyInjection)](https://www.nuget.org/packages/LibTmux.Extensions.DependencyInjection) | Your application composes services and wants a tmux handle injected. |
@@ -607,6 +608,16 @@ Reference: [libtmux.org](https://libtmux.org/en/fsharp/latest/reference/),
 [NuGet](https://www.nuget.org/packages/LibTmux.FSharp).
 Changelog: [`CHANGELOG.md`](src/LibTmux.FSharp/CHANGELOG.md).
 
+### [`LibTmux.Psmux`](https://github.com/libtmux/libtmux-dotnet/tree/master/src/LibTmux.Psmux): query-only Windows psmux preview
+
+Isolated, hash-pinned read-only queries for the audited Windows `psmux.exe`
+build, kept out of core `LibTmux`.
+
+Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/),
+[`docs/psmux.md`](docs/psmux.md), and
+[NuGet](https://www.nuget.org/packages/LibTmux.Psmux).
+Changelog: [`CHANGELOG.md`](src/LibTmux.Psmux/CHANGELOG.md).
+
 ### [`LibTmux.Query.Json`](https://github.com/libtmux/libtmux-dotnet/tree/master/src/LibTmux.Query.Json): query documents as JSON
 
 A filter written in one process can be evaluated in another; the core does not
@@ -694,7 +705,7 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
 - **.NET.** The packages target `net8.0` and `net10.0`. Microsoft ended
   support for .NET 8 on November 10, 2026. [Microsoft's support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows has
-  only the read-only [`Psmux*` preview](docs/psmux.md), also best effort.
+  only the read-only [`LibTmux.Psmux` preview](docs/psmux.md), also best effort.
 - **Trimming and NativeAOT.** The `LibTmux` core is analyzed for both.
   [`Compile`][api-query-queryextensions-compile] and
   [`Matching`][api-query-queryextensions-matching] resolve properties by name, so
@@ -752,7 +763,7 @@ See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
 [api-pane-runasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-runasync/
 [api-pane-sendtextasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextasync/
 [api-pane-splitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-splitasync/
-[api-psmuxserver]: https://libtmux.org/en/csharp/latest/reference/libtmux-psmuxserver/
+[api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
 [api-query-json-queryjson]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson/
 [api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
 [api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/

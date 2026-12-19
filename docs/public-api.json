@@ -18,6 +18,13 @@
       ]
     },
     {
+      "id": "LibTmux.Psmux",
+      "owns": "bounded query-only Windows and WSL psmux preview facade and audited dialect",
+      "allowedDependencies": [
+        "LibTmux"
+      ]
+    },
+    {
       "id": "LibTmux.Query.Json",
       "owns": "System.Text.Json converters and source-generated context",
       "allowedDependencies": [
@@ -343,55 +350,55 @@
       "processBacked": true
     },
     {
-      "id": "M:LibTmux.PsmuxPane.CaptureAsync(LibTmux.PsmuxCaptureOptions,System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxPane.CaptureAsync(LibTmux.Psmux.PsmuxCaptureOptions,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxServer.ConnectAsync(LibTmux.PsmuxConnectionOptions,System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxServer.ConnectAsync(LibTmux.Psmux.PsmuxConnectionOptions,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxServer.GetPanesAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxServer.GetPanesAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxServer.GetSessionAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxServer.GetSessionAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxServer.GetWindowsAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxServer.GetWindowsAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxServer.RefreshAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxServer.RefreshAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxSession.GetPanesAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxSession.GetPanesAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
     },
     {
-      "id": "M:LibTmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Psmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true,
       "portable": true
@@ -1344,6 +1351,7 @@
     }
   ],
   "packageAssignments": {
+    "T:LibTmux.Psmux.PsmuxServer": "LibTmux.Psmux",
     "T:LibTmux.Query.QueryDocument": "LibTmux",
     "T:LibTmux.Query.Json.QueryJson": "LibTmux.Query.Json"
   },

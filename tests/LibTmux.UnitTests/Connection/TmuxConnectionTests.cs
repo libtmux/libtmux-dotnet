@@ -5,6 +5,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Text;
 using LibTmux.Internal;
+using LibTmux.Psmux;
+using LibTmux.Psmux.Internal;
 
 namespace LibTmux.UnitTests.Connection;
 
@@ -227,14 +229,21 @@ public sealed class ConnectionValueTests
         startInfo.Environment["Psmux_Route_Debug"] = "1";
         startInfo.Environment["TMUX"] = "inherited";
         startInfo.Environment["tmux_pane"] = "%99";
+        ServerConnectionOptions options = PsmuxConnectionProfile.CreateConnectionOptions(
+            new PsmuxConnectionOptions(
+                Path.Combine(Path.GetTempPath(), "psmux.exe"),
+                PsmuxServer.SupportedBinarySha256,
+                "C:\\isolated\\psmux",
+                "libtmux_unit_0001"));
 
         TmuxConnection.ApplyChildEnvironment(
             startInfo,
             new Dictionary<string, string?>
             {
                 ["PSMUX_DATA_DIR"] = "C:\\isolated\\psmux",
-            },
-            forwardPsmuxDataDirectoryThroughWsl: true);
+            });
+        Assert.NotNull(options.DialectProfile);
+        options.DialectProfile.ApplyProcessEnvironment(startInfo, options);
 
         Assert.Equal("C:\\isolated\\psmux", startInfo.Environment["PSMUX_DATA_DIR"]);
         Assert.Equal("PATH/p:OTHER/l:PSMUX_DATA_DIR/w", startInfo.Environment["WSLENV"]);
@@ -249,14 +258,21 @@ public sealed class ConnectionValueTests
     {
         var startInfo = new ProcessStartInfo("psmux.exe");
         startInfo.Environment.Remove("WSLENV");
+        ServerConnectionOptions options = PsmuxConnectionProfile.CreateConnectionOptions(
+            new PsmuxConnectionOptions(
+                Path.Combine(Path.GetTempPath(), "psmux.exe"),
+                PsmuxServer.SupportedBinarySha256,
+                "C:\\isolated\\psmux",
+                "libtmux_unit_0001"));
 
         TmuxConnection.ApplyChildEnvironment(
             startInfo,
             new Dictionary<string, string?>
             {
                 ["PSMUX_DATA_DIR"] = "C:\\isolated\\psmux",
-            },
-            forwardPsmuxDataDirectoryThroughWsl: true);
+            });
+        Assert.NotNull(options.DialectProfile);
+        options.DialectProfile.ApplyProcessEnvironment(startInfo, options);
 
         Assert.Equal("PSMUX_DATA_DIR/w", startInfo.Environment["WSLENV"]);
     }

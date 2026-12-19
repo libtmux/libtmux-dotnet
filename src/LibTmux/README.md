@@ -616,6 +616,7 @@ string screen = await TmuxWait.UntilAsync(
 | Package | Adds |
 |---|---|
 | [LibTmux.FSharp](https://www.nuget.org/packages/LibTmux.FSharp) | Curried task helpers, native F# sequences, and portable snapshot filters over `LibTmux` |
+| [LibTmux.Psmux](https://www.nuget.org/packages/LibTmux.Psmux) | Bounded query-only Windows and WSL preview for audited `psmux.exe` |
 | [LibTmux.Query.Json](https://www.nuget.org/packages/LibTmux.Query.Json) | JSON for query documents |
 | [LibTmux.Workspace](https://www.nuget.org/packages/LibTmux.Workspace) | Sessions from tmuxp YAML |
 | [LibTmux.Mcp](https://www.nuget.org/packages/LibTmux.Mcp) | A Model Context Protocol server, as a .NET tool |
@@ -642,6 +643,16 @@ Reference: [libtmux.org](https://libtmux.org/en/fsharp/latest/reference/),
 [guides](https://libtmux.org/en/fsharp/latest/guides/), and
 [NuGet](https://www.nuget.org/packages/LibTmux.FSharp).
 Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/CHANGELOG.md).
+
+### [`LibTmux.Psmux`](https://github.com/libtmux/libtmux-dotnet/tree/master/src/LibTmux.Psmux): query-only Windows psmux preview
+
+Isolated, hash-pinned read-only queries for the audited Windows `psmux.exe`
+build, kept out of core `LibTmux`.
+
+Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/),
+[psmux preview](https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md),
+and [NuGet](https://www.nuget.org/packages/LibTmux.Psmux).
+Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.Psmux/CHANGELOG.md).
 
 ### [`LibTmux.Query.Json`](https://github.com/libtmux/libtmux-dotnet/tree/master/src/LibTmux.Query.Json): query documents as JSON
 
@@ -771,7 +782,7 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-panerunresult-anchorlost]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-anchorlost/
 [api-panerunresult-linesmissed]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-linesmissed/
 [api-panerunresult-output]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-output/
-[api-psmuxserver]: https://libtmux.org/en/csharp/latest/reference/libtmux-psmuxserver/
+[api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
 [api-query-json-queryjson]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson/
 [api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
 [api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/

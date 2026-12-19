@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using LibTmux.Internal;
 
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 [SuppressMessage(
     "Design",

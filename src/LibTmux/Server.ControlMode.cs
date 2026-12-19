@@ -52,10 +52,11 @@ public sealed partial class Server
         Server live = await RediscoverCurrentGenerationAsync(cancellationToken)
             .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        if (connection.IsPsmux)
+        if (!connection.SupportsControlMode)
         {
             throw new NotSupportedException(
-                "psmux control mode does not provide the attach readiness framing LibTmux requires.");
+                connection.ControlModeUnsupportedMessage
+                ?? "This multiplexer dialect does not support control mode.");
         }
 
         // Decided on the checked daemon before any client attaches: a control

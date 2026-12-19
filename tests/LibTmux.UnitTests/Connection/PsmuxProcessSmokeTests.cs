@@ -1,3 +1,5 @@
+using LibTmux.Psmux;
+
 namespace LibTmux.UnitTests.Connection;
 
 internal static class PsmuxSmokeEnvironment
@@ -37,7 +39,7 @@ public sealed class PsmuxProcessSmokeTests
             cancellationToken);
 
         Assert.Equal(
-            TmuxVersion.Parse(LibTmux.Internal.PsmuxCompatibility.SupportedVersion),
+            TmuxVersion.Parse(LibTmux.Psmux.Internal.PsmuxCompatibility.SupportedVersion),
             server.Version);
         PsmuxServer refreshed = await server.RefreshAsync(cancellationToken);
         Assert.Equal(server.Version, refreshed.Version);

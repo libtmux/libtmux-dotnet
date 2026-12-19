@@ -110,7 +110,7 @@ public static class McpServerComposition
     internal static ServerConnectionOptions PinExecutable(ServerConnectionOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (options.PsmuxPreview is not null)
+        if (options.DialectProfile is not null)
         {
             McpStartup.RequireSafeRouteValue(options.TmuxBinaryPath, "tmux executable route");
             if (!Path.IsPathFullyQualified(options.TmuxBinaryPath)

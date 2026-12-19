@@ -1,6 +1,6 @@
 #pragma warning disable CA1416
 
-namespace LibTmux;
+namespace LibTmux.Psmux;
 
 /// <summary>An immutable observation of the sole psmux session.</summary>
 /// <remarks>

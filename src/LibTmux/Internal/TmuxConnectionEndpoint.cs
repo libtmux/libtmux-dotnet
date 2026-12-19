@@ -53,19 +53,22 @@ internal static class TmuxConnectionEndpoint
             // With no socket chosen, tmux is handed neither -L nor -S and picks
             // the server itself: the one TMUX names, else the default socket.
             // TMUX is read once here, so the endpoint cannot move afterwards.
-            string? inherited = socketName is null && options.PsmuxPreview is null
+            bool inheritServer = socketName is null
+                && (options.DialectProfile?.InheritServerVariable ?? true);
+            string? inherited = inheritServer
                 ? ReadVariable(options.ChildEnvironment, TmuxEnvironmentVariables.ServerVariable)
                 : null;
             serverPath = ServerSocketPath(inherited);
             childEnvironment = FreezeChildEnvironment(
                 options.ChildEnvironment,
                 socketRoot.EnvironmentValue,
-                options.PsmuxPreview?.DataDirectory,
-                socketName is null && options.PsmuxPreview is null ? inherited : null,
-                socketName is null && options.PsmuxPreview is null);
-            endpointIdentity = options.PsmuxPreview is not null
-                ? TmuxEndpointIdentity.ForPsmux(
-                    options.PsmuxPreview.DataDirectory,
+                options.DialectProfile,
+                inheritServer ? inherited : null,
+                inheritServer);
+            endpointIdentity = options.DialectProfile is MultiplexerConnectionProfile profile
+                ? TmuxEndpointIdentity.ForAlternate(
+                    profile.EndpointKind,
+                    profile.EndpointPrimary,
                     socketName ?? DefaultSocketName)
                 : socketName is not null
                     ? TmuxEndpointIdentity.ForName(socketRoot.Identity, socketName)
@@ -94,7 +97,7 @@ internal static class TmuxConnectionEndpoint
         string? socketName)
     {
         var arguments = new List<string>();
-        if (options.PsmuxPreview is null)
+        if (options.DialectProfile is not { OmitUnicodeFlag: true })
         {
             // Without this, tmux replaces tabs and Unicode under the C locale.
             arguments.Add("-u");
@@ -178,7 +181,7 @@ internal static class TmuxConnectionEndpoint
     private static ReadOnlyDictionary<string, string?> FreezeChildEnvironment(
         IReadOnlyDictionary<string, string?>? childEnvironment,
         string? socketRoot,
-        string? psmuxDataDirectory,
+        MultiplexerConnectionProfile? dialectProfile,
         string? server,
         bool followServer)
     {
@@ -191,10 +194,7 @@ internal static class TmuxConnectionEndpoint
             frozen[TmuxEnvironmentVariables.ServerVariable] = server;
         }
 
-        if (psmuxDataDirectory is not null)
-        {
-            frozen["PSMUX_DATA_DIR"] = psmuxDataDirectory;
-        }
+        dialectProfile?.ConfigureFrozenEnvironment(frozen);
 
         return new ReadOnlyDictionary<string, string?>(frozen);
     }
@@ -227,8 +227,11 @@ internal readonly record struct TmuxEndpointIdentity(
     internal static TmuxEndpointIdentity ForName(string socketRoot, string socketName) =>
         new(TmuxEndpointKind.Name, socketRoot, socketName);
 
-    internal static TmuxEndpointIdentity ForPsmux(string dataDirectory, string socketName) =>
-        new(TmuxEndpointKind.Psmux, dataDirectory, socketName);
+    internal static TmuxEndpointIdentity ForAlternate(
+        string kind,
+        string primary,
+        string secondary) =>
+        new(TmuxEndpointKind.Alternate, $"{kind.Length}:{kind}:{primary}", secondary);
 
     internal string Fingerprint()
     {
@@ -245,5 +248,5 @@ internal enum TmuxEndpointKind
 {
     Path,
     Name,
-    Psmux,
+    Alternate,
 }

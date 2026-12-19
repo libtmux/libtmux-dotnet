@@ -1,4 +1,4 @@
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 /// <summary>Owns the exact psmux build and endpoint spellings this preview accepts.</summary>
 internal static class PsmuxCompatibility

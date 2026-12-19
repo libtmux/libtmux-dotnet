@@ -60,6 +60,17 @@ changes under each shipped in the release after.
 
 ### Removed
 
+- **Breaking:** Removed `PsmuxServer`, `PsmuxSession`, `PsmuxWindow`,
+  `PsmuxPane`, `PsmuxConnectionOptions`, and `PsmuxCaptureOptions` (plus
+  internal psmux dialect, policy, router, binary-trust, compatibility,
+  target-grammar, and WSL forwarding helpers) from `LibTmux`. (#283)
+  - Previous behaviour: `LibTmux` exported the `Psmux*` preview types under
+    namespace `LibTmux`.
+  - New behaviour: `LibTmux` exports zero `Psmux*` types or members; those
+    types live in `LibTmux.Psmux` under namespace `LibTmux.Psmux`.
+  - Reason: cross-platform tmux consumers should not carry Windows-only preview
+    surface area or preview API baselines inside the core assembly.
+  - Recommended action: reference `LibTmux.Psmux` and add `using LibTmux.Psmux;`.
 - **Breaking:** Removed `SplitPaneRequest.Percentage`; use
   `SplitPaneRequest.Size = TmuxSize.Percent(...)`. (#277)
 - Removed `InternalsVisibleTo` for `LibTmux.Testing`. (#276)

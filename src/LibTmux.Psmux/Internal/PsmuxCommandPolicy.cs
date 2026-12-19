@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 internal static class PsmuxCommandPolicy
 {

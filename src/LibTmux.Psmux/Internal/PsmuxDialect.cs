@@ -1,4 +1,6 @@
-namespace LibTmux.Internal;
+using LibTmux.Internal;
+
+namespace LibTmux.Psmux.Internal;
 
 /// <summary>Speaks to the psmux preview, which serves one isolated session.</summary>
 /// <remarks>
@@ -25,9 +27,14 @@ internal sealed class PsmuxDialect : MultiplexerDialect
         _router = new PsmuxSessionRouter(ExecuteRawSingleAsync);
     }
 
-    internal override bool IsPsmux => true;
+    internal override bool SupportsControlMode => false;
 
-    private protected override string ExecutableName => Path.GetFileName(_options.TmuxBinaryPath);
+    internal override string ControlModeUnsupportedMessage =>
+        "psmux control mode does not provide the attach readiness framing LibTmux requires.";
+
+    internal override bool UsesCanonicalTargets => true;
+
+    protected override string ExecutableName => Path.GetFileName(_options.TmuxBinaryPath);
 
     internal override async Task<(ServerGeneration Generation, string RawVersion)> DiscoverAsync(
         CancellationToken cancellationToken)
@@ -70,7 +77,7 @@ internal sealed class PsmuxDialect : MultiplexerDialect
             .ConfigureAwait(false);
     }
 
-    private protected override void AcceptBanner(TmuxVersionBanner banner)
+    protected override void AcceptBanner(TmuxVersionBanner banner)
     {
         if (banner.Implementation is not TmuxImplementation.Psmux)
         {
@@ -97,7 +104,7 @@ internal sealed class PsmuxDialect : MultiplexerDialect
         }
     }
 
-    private protected override void AcceptEndpoint()
+    protected override void AcceptEndpoint()
     {
         if (_options.SocketPath is not null)
         {

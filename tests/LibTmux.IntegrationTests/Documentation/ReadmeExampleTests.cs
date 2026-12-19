@@ -32,6 +32,7 @@ public sealed class ReadmeExampleTests
     [
         "README.md",
         "src/LibTmux/README.md",
+        "src/LibTmux.Psmux/README.md",
         "src/LibTmux.Extensions.DependencyInjection/README.md",
         "src/LibTmux.Query.Json/README.md",
         "src/LibTmux.Testing/README.md",
@@ -71,6 +72,7 @@ public sealed class ReadmeExampleTests
         using System.Threading.Tasks;
         using LibTmux;
         using LibTmux.Mcp;
+        using LibTmux.Psmux;
         using LibTmux.Query;
         using LibTmux.Query.Json;
         using LibTmux.Testing;
