@@ -51,6 +51,7 @@ def test_every_packable_project_is_checked() -> None:
         "LibTmux.Extensions.DependencyInjection",
         "LibTmux.FSharp",
         "LibTmux.Mcp",
+        "LibTmux.Psmux",
         "LibTmux.Query.Json",
         "LibTmux.Testing",
         "LibTmux.Workspace",

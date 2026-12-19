@@ -1,4 +1,4 @@
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 internal static class PsmuxTargetGrammar
 {

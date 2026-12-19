@@ -790,52 +790,6 @@ LibTmux.PromptType.Command = 0 -> LibTmux.PromptType
 LibTmux.PromptType.Search = 1 -> LibTmux.PromptType
 LibTmux.PromptType.Target = 2 -> LibTmux.PromptType
 LibTmux.PromptType.WindowTarget = 3 -> LibTmux.PromptType
-LibTmux.PsmuxCaptureOptions
-LibTmux.PsmuxCaptureOptions.EndLine.get -> LibTmux.CapturePanePosition?
-LibTmux.PsmuxCaptureOptions.EscapeSequences.get -> bool
-LibTmux.PsmuxCaptureOptions.JoinWrappedLines.get -> bool
-LibTmux.PsmuxCaptureOptions.PsmuxCaptureOptions(LibTmux.CapturePanePosition? startLine = null, LibTmux.CapturePanePosition? endLine = null, bool escapeSequences = false, bool joinWrappedLines = false) -> void
-LibTmux.PsmuxCaptureOptions.StartLine.get -> LibTmux.CapturePanePosition?
-LibTmux.PsmuxConnectionOptions
-LibTmux.PsmuxConnectionOptions.DataDirectory.get -> string!
-LibTmux.PsmuxConnectionOptions.ExecutablePath.get -> string!
-LibTmux.PsmuxConnectionOptions.ExpectedBinarySha256.get -> string!
-LibTmux.PsmuxConnectionOptions.Logger.get -> Microsoft.Extensions.Logging.ILogger?
-LibTmux.PsmuxConnectionOptions.NamespaceName.get -> string!
-LibTmux.PsmuxConnectionOptions.PsmuxConnectionOptions(string! executablePath, string! expectedBinarySha256, string! dataDirectory, string! namespaceName, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
-LibTmux.PsmuxPane
-LibTmux.PsmuxPane.CaptureAsync(LibTmux.PsmuxCaptureOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
-LibTmux.PsmuxPane.Height.get -> int
-LibTmux.PsmuxPane.Id.get -> LibTmux.PaneId
-LibTmux.PsmuxPane.Index.get -> int
-LibTmux.PsmuxPane.Server.get -> LibTmux.PsmuxServer!
-LibTmux.PsmuxPane.SessionId.get -> LibTmux.SessionId
-LibTmux.PsmuxPane.Title.get -> string?
-LibTmux.PsmuxPane.Width.get -> int
-LibTmux.PsmuxPane.WindowId.get -> LibTmux.WindowId
-LibTmux.PsmuxServer
-LibTmux.PsmuxServer.ConnectionOptions.get -> LibTmux.PsmuxConnectionOptions!
-LibTmux.PsmuxServer.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.PsmuxPane!>!>!
-LibTmux.PsmuxServer.GetSessionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PsmuxSession!>!
-LibTmux.PsmuxServer.GetWindowsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.PsmuxWindow!>!>!
-LibTmux.PsmuxServer.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PsmuxServer!>!
-LibTmux.PsmuxServer.Version.get -> LibTmux.TmuxVersion
-LibTmux.PsmuxSession
-LibTmux.PsmuxSession.Attached.get -> bool
-LibTmux.PsmuxSession.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.PsmuxPane!>!>!
-LibTmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.PsmuxWindow!>!>!
-LibTmux.PsmuxSession.Id.get -> LibTmux.SessionId
-LibTmux.PsmuxSession.Name.get -> string!
-LibTmux.PsmuxSession.Server.get -> LibTmux.PsmuxServer!
-LibTmux.PsmuxWindow
-LibTmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.PsmuxPane!>!>!
-LibTmux.PsmuxWindow.Height.get -> int
-LibTmux.PsmuxWindow.Id.get -> LibTmux.WindowId
-LibTmux.PsmuxWindow.Index.get -> int
-LibTmux.PsmuxWindow.Name.get -> string!
-LibTmux.PsmuxWindow.Server.get -> LibTmux.PsmuxServer!
-LibTmux.PsmuxWindow.SessionId.get -> LibTmux.SessionId
-LibTmux.PsmuxWindow.Width.get -> int
 LibTmux.Query.QueryDocument
 LibTmux.Query.QueryDocument.<Clone>$() -> LibTmux.Query.QueryDocument!
 LibTmux.Query.QueryDocument.Equals(LibTmux.Query.QueryDocument? other) -> bool
@@ -1897,9 +1851,6 @@ LibTmux.WindowRotationDirection.Down = 1 -> LibTmux.WindowRotationDirection
 LibTmux.WindowRotationDirection.Up = 0 -> LibTmux.WindowRotationDirection
 abstract LibTmux.TmuxEvent.<Clone>$() -> LibTmux.TmuxEvent!
 abstract LibTmux.TmuxNotification.<Clone>$() -> LibTmux.TmuxNotification!
-const LibTmux.PsmuxServer.SupportedBinarySha256 = "54e5c54db259218348f966b5d0d0b5153fdef6350074855ea9ce627d20537b0d" -> string!
-const LibTmux.PsmuxServer.SupportedCommit = "66cf61354c473b35d4f0c06c57384fc46d61ffdb" -> string!
-const LibTmux.PsmuxServer.SupportedImplementationBanner = "psmux 3.3.8 (66cf613 2026-08-18)" -> string!
 const LibTmux.Query.QueryDocument.CurrentSchema = "libtmux-query" -> string!
 const LibTmux.Query.QueryDocument.CurrentVersion = 2 -> int
 const LibTmux.ServerGeneration.DisplayFormat = "#{pid}:#{start_time}" -> string!
@@ -2319,7 +2270,6 @@ static LibTmux.PasteBufferRequest.operator !=(LibTmux.PasteBufferRequest? left, 
 static LibTmux.PasteBufferRequest.operator ==(LibTmux.PasteBufferRequest? left, LibTmux.PasteBufferRequest? right) -> bool
 static LibTmux.PipePaneRequest.operator !=(LibTmux.PipePaneRequest? left, LibTmux.PipePaneRequest? right) -> bool
 static LibTmux.PipePaneRequest.operator ==(LibTmux.PipePaneRequest? left, LibTmux.PipePaneRequest? right) -> bool
-static LibTmux.PsmuxServer.ConnectAsync(LibTmux.PsmuxConnectionOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PsmuxServer!>!
 static LibTmux.Query.QueryDocument.operator !=(LibTmux.Query.QueryDocument? left, LibTmux.Query.QueryDocument? right) -> bool
 static LibTmux.Query.QueryDocument.operator ==(LibTmux.Query.QueryDocument? left, LibTmux.Query.QueryDocument? right) -> bool
 static LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget target, string! value) -> LibTmux.Query.QueryDocument!

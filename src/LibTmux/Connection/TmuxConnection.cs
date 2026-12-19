@@ -73,17 +73,21 @@ internal sealed class TmuxConnection
             sendProbe = sendProbe is null ? null : Intercept(sendProbe, interceptor);
         }
 
-        // The psmux preview is reached only through its own facade, which
-        // supplies these options; nothing detects its way into it.
-        _dialect = Options.PsmuxPreview is null
-            ? new TmuxDialect(
+        _dialect = Options.DialectProfile is MultiplexerConnectionProfile profile
+            ? profile.CreateDialect(send, sendVersion, Options, _resolvedSocketName)
+            : new TmuxDialect(
                 send,
                 sendVersion,
                 markerFactory ?? (static () => $"libtmux_stale_{Guid.NewGuid():N}"),
                 processBacked: execute is null,
                 Options.TmuxBinaryPath,
-                sendProbe)
-            : new PsmuxDialect(send, sendVersion, Options, _resolvedSocketName);
+                sendProbe);
+        bool expectedControlMode = Options.DialectProfile?.SupportsControlMode ?? true;
+        if (_dialect.SupportsControlMode != expectedControlMode)
+        {
+            throw new InvalidOperationException(
+                "The multiplexer dialect and connection profile disagree on control-mode support.");
+        }
 
         // Built whether or not a logger is set: the socket and the timeout it
         // carries are read by tracing and dispatch, not only by logging.
@@ -128,7 +132,11 @@ internal sealed class TmuxConnection
 
     internal TmuxCommandContext CommandContext { get; }
 
-    internal bool IsPsmux => _dialect.IsPsmux;
+    internal bool SupportsControlMode => _dialect.SupportsControlMode;
+
+    internal string? ControlModeUnsupportedMessage => _dialect.ControlModeUnsupportedMessage;
+
+    internal bool UsesCanonicalTargets => _dialect.UsesCanonicalTargets;
 
     /// <summary>Gets the control client this library holds on the endpoint, or null when none is attached.</summary>
     /// <remarks>Listings that count or show clients leave this one out.</remarks>
@@ -280,12 +288,52 @@ internal sealed class TmuxConnection
 
     internal static void ApplyChildEnvironment(
         ProcessStartInfo startInfo,
-        IReadOnlyDictionary<string, string?>? childEnvironment,
-        bool forwardPsmuxDataDirectoryThroughWsl = false) =>
-        PsmuxProcessEnvironment.Apply(
-            startInfo,
-            childEnvironment,
-            forwardPsmuxDataDirectoryThroughWsl);
+        IReadOnlyDictionary<string, string?>? childEnvironment)
+    {
+        ArgumentNullException.ThrowIfNull(startInfo);
+        RemoveEnvironmentVariable(startInfo, "TMUX");
+        RemoveEnvironmentVariable(startInfo, "TMUX_PANE");
+        string[] inheritedPsmuxVariables =
+        [
+            .. startInfo.Environment.Keys.Where(
+                static key => key.StartsWith("PSMUX_", StringComparison.OrdinalIgnoreCase)),
+        ];
+        foreach (string variable in inheritedPsmuxVariables)
+        {
+            startInfo.Environment.Remove(variable);
+        }
+
+        if (childEnvironment is null)
+        {
+            return;
+        }
+
+        foreach ((string key, string? value) in childEnvironment)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(key);
+            if (value is null)
+            {
+                startInfo.Environment.Remove(key);
+            }
+            else
+            {
+                startInfo.Environment[key] = value;
+            }
+        }
+    }
+
+    private static void RemoveEnvironmentVariable(ProcessStartInfo startInfo, string name)
+    {
+        string[] matches =
+        [
+            .. startInfo.Environment.Keys.Where(
+                key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase)),
+        ];
+        foreach (string key in matches)
+        {
+            startInfo.Environment.Remove(key);
+        }
+    }
 
     private static void ValidateLiveGeneration(ServerGeneration generation)
     {
@@ -308,10 +356,8 @@ internal sealed class TmuxConnection
     {
         Process Launch(ProcessStartInfo startInfo)
         {
-            ApplyChildEnvironment(
-                startInfo,
-                resolved.ChildEnvironment,
-                PsmuxProcessEnvironment.ForwardsDataDirectoryThroughWsl(Options));
+            ApplyChildEnvironment(startInfo, resolved.ChildEnvironment);
+            Options.DialectProfile?.ApplyProcessEnvironment(startInfo, Options);
             return Process.Start(startInfo)
                 ?? throw new InvalidOperationException("The tmux client process did not start.");
         }
@@ -319,7 +365,9 @@ internal sealed class TmuxConnection
         ValueTask VerifyBeforeStartAsync(
             ProcessStartInfo _,
             CancellationToken cancellationToken) =>
-            PsmuxBinaryTrust.VerifyIfPreviewAsync(Options, cancellationToken);
+            Options.DialectProfile is MultiplexerConnectionProfile profile
+                ? profile.VerifyBeforeStartAsync(Options, cancellationToken)
+                : ValueTask.CompletedTask;
 
         TmuxTransportLimits? limits = Options.MaxCapturedBytesPerStream is int ceiling
             ? new TmuxTransportLimits(MaxCapturedBytesPerStream: ceiling)
@@ -336,7 +384,7 @@ internal sealed class TmuxConnection
             launcher: Launch,
             beforeStart: VerifyBeforeStartAsync);
         if (!OperatingSystem.IsWindows()
-            && Options.PsmuxPreview is null
+            && (Options.DialectProfile?.SupportsControlMode ?? true)
             && Options.TransportMode != TmuxTransportMode.Process
             && TmuxControlTransport.EnabledFor(Options.ChildEnvironment))
         {

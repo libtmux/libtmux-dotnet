@@ -19,6 +19,7 @@
     <Compile Remove="Programs/*.cs" Condition="'$(ExampleProgram)' == ''" />
     <Compile Include="Programs/$(ExampleProgram).cs" Condition="'$(ExampleProgram)' != ''" />
     <ProjectReference Include="..\..\src\LibTmux\LibTmux.csproj" />
+    <ProjectReference Include="..\..\src\LibTmux.Psmux\LibTmux.Psmux.csproj" Condition="'$(ExampleProgram)' == ''" />
     <ProjectReference Include="..\..\src\LibTmux.Testing\LibTmux.Testing.csproj" Condition="'$(ExampleProgram)' == ''" />
     <ProjectReference Include="..\..\src\LibTmux.Mcp\LibTmux.Mcp.csproj" Condition="'$(ExampleProgram)' == ''" />
 

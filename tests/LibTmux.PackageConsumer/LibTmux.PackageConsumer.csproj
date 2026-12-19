@@ -23,6 +23,7 @@
   <ItemGroup>
     <!-- All references consume the package version this repository builds. -->
     <PackageReference Include="LibTmux" Version="$(LibTmuxPackageVersion)" />
+    <PackageReference Include="LibTmux.Psmux" Version="$(LibTmuxPackageVersion)" />
     <PackageReference Include="LibTmux.Query.Json" Version="$(LibTmuxPackageVersion)" />
     <PackageReference Include="LibTmux.Extensions.DependencyInjection" Version="$(LibTmuxPackageVersion)" />
 

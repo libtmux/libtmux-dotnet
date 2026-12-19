@@ -4,7 +4,7 @@ namespace LibTmux.Internal;
 
 /// <summary>The multiplexer a connection speaks to, and how it is addressed.</summary>
 /// <remarks>
-/// tmux and the psmux preview accept different commands, guard a generation
+/// Multiplexers can accept different commands, guard a generation
 /// differently, and report different version banners. Choosing between them is
 /// a connection's first decision rather than a question asked of every command,
 /// so it is answered once here and then delegated to.
@@ -15,7 +15,7 @@ internal abstract class MultiplexerDialect
         _executeVersion;
     private string? _rawVersion;
 
-    private protected MultiplexerDialect(
+    protected MultiplexerDialect(
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> execute,
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> executeVersion)
     {
@@ -23,8 +23,14 @@ internal abstract class MultiplexerDialect
         _executeVersion = executeVersion;
     }
 
-    /// <summary>Gets whether this dialect speaks to the psmux preview.</summary>
-    internal abstract bool IsPsmux { get; }
+    /// <summary>Gets whether this dialect supports library-managed control mode.</summary>
+    internal virtual bool SupportsControlMode => true;
+
+    /// <summary>Gets the reason control mode is refused, or null when supported.</summary>
+    internal virtual string? ControlModeUnsupportedMessage => null;
+
+    /// <summary>Gets whether targets must use canonical identifiers rather than window indices.</summary>
+    internal virtual bool UsesCanonicalTargets => false;
 
     /// <summary>Gets the version that governs what this dialect may send.</summary>
     /// <remarks>
@@ -34,14 +40,14 @@ internal abstract class MultiplexerDialect
     internal virtual string VerifiedRawVersion => ClientRawVersion;
 
     /// <summary>Gets the version the client executable reported.</summary>
-    private protected string ClientRawVersion => Volatile.Read(ref _rawVersion)
+    protected string ClientRawVersion => Volatile.Read(ref _rawVersion)
         ?? throw new InvalidOperationException("The multiplexer version has not been verified.");
 
     /// <summary>Gets the file name the configured executable is known by.</summary>
-    private protected abstract string ExecutableName { get; }
+    protected abstract string ExecutableName { get; }
 
     /// <summary>Gets the transport every command ultimately reaches.</summary>
-    private protected Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>
+    protected Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>
         Execute
     { get; }
 
@@ -77,10 +83,10 @@ internal abstract class MultiplexerDialect
 
     /// <summary>Accepts or rejects the banner the executable reported.</summary>
     /// <exception cref="NotSupportedException">The banner is not this dialect's.</exception>
-    private protected abstract void AcceptBanner(TmuxVersionBanner banner);
+    protected abstract void AcceptBanner(TmuxVersionBanner banner);
 
     /// <summary>Rejects an endpoint this dialect cannot serve, before the first command.</summary>
-    private protected virtual void AcceptEndpoint()
+    protected virtual void AcceptEndpoint()
     {
     }
 

@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using LibTmux.Engineering;
+using LibTmux.Psmux;
 using LibTmux.Query;
 using LibTmux.Query.Json;
 using LibTmux.Testing;

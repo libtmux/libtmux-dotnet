@@ -1,4 +1,4 @@
-namespace LibTmux;
+namespace LibTmux.Psmux;
 
 /// <summary>Chooses the psmux pane text that can be captured safely.</summary>
 public sealed class PsmuxCaptureOptions

@@ -33,6 +33,7 @@ SNIPPETS = REPOSITORY / "examples" / "LibTmux.Examples" / "Snippets"
 DOCUMENTS = (
     "README.md",
     "src/LibTmux/README.md",
+    "src/LibTmux.Psmux/README.md",
     "src/LibTmux.Query.Json/README.md",
     "src/LibTmux.Workspace/README.md",
     "src/LibTmux.Mcp/README.md",

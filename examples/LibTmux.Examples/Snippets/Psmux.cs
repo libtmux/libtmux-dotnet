@@ -1,3 +1,5 @@
+using LibTmux.Psmux;
+
 namespace LibTmux.Examples.Snippets;
 
 /// <summary>Compile-checked psmux examples published by the Windows preview guide.</summary>

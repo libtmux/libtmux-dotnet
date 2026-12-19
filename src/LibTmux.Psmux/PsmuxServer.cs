@@ -1,8 +1,8 @@
-using LibTmux.Internal;
+using LibTmux.Psmux.Internal;
 
 #pragma warning disable CA1416
 
-namespace LibTmux;
+namespace LibTmux.Psmux;
 
 /// <summary>Reads one isolated, single-session psmux namespace.</summary>
 /// <remarks>
@@ -60,7 +60,7 @@ public sealed class PsmuxServer
     {
         ArgumentNullException.ThrowIfNull(options);
         Server inner = await Server
-            .ConnectAsync(ServerConnectionOptions.ForPsmux(options), cancellationToken)
+            .ConnectAsync(PsmuxConnectionProfile.CreateConnectionOptions(options), cancellationToken)
             .ConfigureAwait(false);
         var connected = new PsmuxServer(options, inner);
 

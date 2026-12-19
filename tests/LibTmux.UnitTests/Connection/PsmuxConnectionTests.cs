@@ -1,6 +1,8 @@
 using System.Runtime.Versioning;
 using System.Text;
 using LibTmux.Internal;
+using LibTmux.Psmux;
+using LibTmux.Psmux.Internal;
 
 namespace LibTmux.UnitTests.Connection;
 
@@ -265,7 +267,8 @@ public sealed class PsmuxConnectionTests
         (ServerGeneration generation, string rawVersion) = await connection.DiscoverAsync(
             TestContext.Current.CancellationToken);
 
-        Assert.True(connection.IsPsmux);
+        Assert.False(connection.SupportsControlMode);
+        Assert.True(connection.UsesCanonicalTargets);
         Assert.DoesNotContain("-u", connection.PrefixArguments);
         Assert.Equal(new ServerGeneration(41, 100), generation);
         Assert.Equal("tmux 3.3.8", rawVersion);
@@ -922,6 +925,44 @@ public sealed class PsmuxConnectionTests
         Assert.Equal(1, calls);
     }
 
+    [Fact]
+    public void Core_assembly_exports_no_psmux_types_or_members()
+    {
+        var leaked = new List<string>();
+        foreach (Type type in typeof(Server).Assembly.GetExportedTypes())
+        {
+            string typeName = type.FullName ?? type.Name;
+            if (typeName.Contains("Psmux", StringComparison.OrdinalIgnoreCase))
+            {
+                leaked.Add(typeName);
+            }
+
+            foreach (var member in type.GetMembers(
+                System.Reflection.BindingFlags.Public
+                | System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Static
+                | System.Reflection.BindingFlags.DeclaredOnly))
+            {
+                if (member.Name.Contains("Psmux", StringComparison.OrdinalIgnoreCase))
+                {
+                    leaked.Add($"{typeName}.{member.Name}");
+                }
+            }
+        }
+
+        Assert.Empty(leaked);
+        Assert.Equal("LibTmux.Psmux", typeof(PsmuxServer).Assembly.GetName().Name);
+    }
+
+    [Fact]
+    public void Alternate_endpoint_fingerprint_separates_kind_and_primary()
+    {
+        TmuxEndpointIdentity left = TmuxEndpointIdentity.ForAlternate("a:b", "c", "ns");
+        TmuxEndpointIdentity right = TmuxEndpointIdentity.ForAlternate("a", "b:c", "ns");
+
+        Assert.NotEqual(left.Fingerprint(), right.Fingerprint());
+    }
+
     private static TmuxConnection PsmuxConnection(
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> execute) =>
         new(
@@ -932,7 +973,7 @@ public sealed class PsmuxConnectionTests
         string? binaryPath = null,
         string? dataDirectory = null,
         string? namespaceName = null) =>
-        ServerConnectionOptions.ForPsmux(new PsmuxConnectionOptions(
+        PsmuxConnectionProfile.CreateConnectionOptions(new PsmuxConnectionOptions(
             binaryPath ?? TestBinaryPath,
             TestBinarySha256,
             dataDirectory ?? TestDataDirectory,

@@ -34,6 +34,8 @@ version:
 - [LibTmux](../src/LibTmux/README.md) — the client
 - [LibTmux.FSharp](../src/LibTmux.FSharp/README.md) — curried task helpers,
   native F# sequences, and portable snapshot filters over `LibTmux`
+- [LibTmux.Psmux](../src/LibTmux.Psmux/README.md) — bounded query-only Windows
+  and WSL preview for audited `psmux.exe`
 - [LibTmux.Query.Json](../src/LibTmux.Query.Json/README.md) — `System.Text.Json`
   for query documents
 - [LibTmux.Extensions.DependencyInjection](../src/LibTmux.Extensions.DependencyInjection/README.md)

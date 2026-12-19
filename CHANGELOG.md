@@ -7,6 +7,7 @@ cover a whole release. A change to one package is in that package's changelog:
 - [`LibTmux`](src/LibTmux/CHANGELOG.md)
 - [`LibTmux.FSharp`](src/LibTmux.FSharp/CHANGELOG.md)
 - [`LibTmux.Testing`](src/LibTmux.Testing/CHANGELOG.md)
+- [`LibTmux.Psmux`](src/LibTmux.Psmux/CHANGELOG.md)
 - [`LibTmux.Query.Json`](src/LibTmux.Query.Json/CHANGELOG.md)
 - [`LibTmux.Extensions.DependencyInjection`](src/LibTmux.Extensions.DependencyInjection/CHANGELOG.md)
 - [`LibTmux.Workspace`](src/LibTmux.Workspace/CHANGELOG.md)
@@ -28,6 +29,10 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+- Extracted the Windows and WSL psmux query preview into the dedicated
+  `LibTmux.Psmux` package (`src/LibTmux.Psmux`) and updated `LibTmux.slnx`,
+  `docs/public-api.json`, `REVIEW.md`, `tests/LibTmux.PackageConsumer`,
+  `examples/LibTmux.Examples`, docs, and changelogs. (#283)
 - Updated `tests/LibTmux.AotSmoke` to exercise reflection-free entity queries
   without `[DynamicDependency]` or `[UnconditionalSuppressMessage]`, and
   expanded `tests/LibTmux.FSharp.AotSmoke` to cover `Selection.tryExactlyOne`,

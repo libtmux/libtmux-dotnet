@@ -20,17 +20,18 @@ and the organization
 | Layer | Projects and paths | Owns | Must not own |
 | --- | --- | --- | --- |
 | Core C# domain and transport | `src/LibTmux` | `Server`, `Session`, `Window`, `Pane`, immutable snapshots, `QueryPlan<T>`, command chains, `-C` control-mode client/notifications, `TmuxCapabilities`, and `LibTmuxException` | YAML workspace schemas, MCP tool definitions, raw `TmuxVersion.Parse` gates outside `TmuxCapabilities`, or fixed `Task.Delay` polling |
-| Language, codec, and DI surfaces | `src/LibTmux.FSharp`, `src/LibTmux.Query.Json`, `src/LibTmux.Extensions.DependencyInjection` | Idiomatic F# bindings (`Query`, `Server.createOwned`, `PublicAPI.json`), trim/NativeAOT-safe JSON query serialization, and `IServiceCollection` registration | Duplicated tmux wire parsing or reflection breaks under trimming and NativeAOT |
+| Language, codec, and DI surfaces | `src/LibTmux.FSharp`, `src/LibTmux.Psmux`, `src/LibTmux.Query.Json`, `src/LibTmux.Extensions.DependencyInjection` | Idiomatic F# bindings (`Query`, `Server.createOwned`, `PublicAPI.json`), bounded Windows/WSL psmux query facade, trim/NativeAOT-safe JSON query serialization, and `IServiceCollection` registration | Duplicated tmux wire parsing or reflection breaks under trimming and NativeAOT |
 | Outer applications | `src/LibTmux.Workspace`, `src/LibTmux.Workspace.Cli`, `src/LibTmux.Mcp` | Declarative YAML session builder, `tmux-workspace` CLI, and detached-safe `libtmux-mcp` stdio server (`ignore-size` session-refcounted watches) | Raw `tmux` subprocess workarounds for missing `LibTmux` APIs or modal interactive client UIs in `LibTmux.Mcp` |
 | Testing, engineering, and gates | `src/LibTmux.Testing`, `eng/LibTmux.Engineering`, `eng/mcp-swap`, `eng/dotnet/`, `tests/`, `examples/`, `benchmarks/`, `scripts/` | `/tmp/libtmux-dotnet-test` (`tmux -L` / `-S` with `-f /dev/null`) sandbox lifecycle, compiler API inventory, NuGet archive inspection, `PackageConsumer`/`AotSmoke` suites, anchored snippets, and locked Python checks | Touching ambient `TMUX` servers, `pkill tmux`, `/tmp/tmux-$UID`, or socket roots exceeding the 29-byte path budget |
 
 ### Co-versioned internal seams
 
-Three sibling packages carry `InternalsVisibleTo` access to `LibTmux`:
+Four sibling packages carry `InternalsVisibleTo` access to `LibTmux`:
 `LibTmux.FSharp` (query AST, interpreter, and placement helpers),
-`LibTmux.Query.Json` (query descriptor and AST codecs), and `LibTmux.Mcp`
-(streaming and runner internals). `LibTmux.Testing` depends only on the public
-API.
+`LibTmux.Psmux` (dialect profile, command runner, and connection endpoint
+hooks), `LibTmux.Query.Json` (query descriptor and AST codecs), and
+`LibTmux.Mcp` (streaming and runner internals). `LibTmux.Testing` depends only
+on the public API.
 
 ### Changing the map
 

@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 internal static class PsmuxBinaryTrust
 {
@@ -17,20 +17,6 @@ internal static class PsmuxBinaryTrust
         System.Text.Encoding.ASCII.GetBytes(PsmuxCompatibility.SupportedShortCommit);
     private static readonly byte[] BuildDateMarker =
         System.Text.Encoding.ASCII.GetBytes(PsmuxCompatibility.SupportedBuildDate);
-
-    /// <summary>Verifies the executable when, and only when, the preview is in use.</summary>
-    internal static ValueTask VerifyIfPreviewAsync(
-        ServerConnectionOptions options,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        return options.PsmuxPreview is PsmuxPreviewOptions preview
-            ? new ValueTask(VerifyAsync(
-                options.TmuxBinaryPath,
-                preview.ExpectedBinarySha256,
-                cancellationToken))
-            : ValueTask.CompletedTask;
-    }
 
     internal static async Task VerifyAsync(
         string path,

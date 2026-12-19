@@ -70,12 +70,6 @@ modes differ.
 | `LibTmux.PipePaneRequest` | Describes one pipe-pane invocation. |
 | `LibTmux.PopupCloseMode` | Names when a popup closes on its own. |
 | `LibTmux.PromptType` | What a command prompt is asking for. |
-| `LibTmux.PsmuxCaptureOptions` | Chooses the psmux pane text that can be captured safely. |
-| `LibTmux.PsmuxConnectionOptions` | Configures the bounded psmux query preview. |
-| `LibTmux.PsmuxPane` | An immutable observation of one psmux pane. |
-| `LibTmux.PsmuxServer` | Reads one isolated, single-session psmux namespace. |
-| `LibTmux.PsmuxSession` | An immutable observation of the sole psmux session. |
-| `LibTmux.PsmuxWindow` | An immutable observation of one psmux window. |
 | `LibTmux.Query.QueryDocument` | One translated query predicate and its wire schema. |
 | `LibTmux.Query.QueryEdgeParser` | Parses the one legacy lookup spelling this port still carries. |
 | `LibTmux.Query.QueryExtensions` | Translates, compiles, and applies declarative query predicates. |
@@ -332,17 +326,6 @@ modes differ.
 | `LibTmux.PaneWaitResult.#ctor(LibTmux.PaneWaitOutcome,System.String,System.TimeSpan)` | Describes how a wait on a pane's rendered output ended. |
 | `LibTmux.PasteBufferRequest.ToCommand(LibTmux.Pane)` | Returns a paste request as one tmux command. |
 | `LibTmux.PipePaneRequest.ToCommand(LibTmux.Pane)` | Returns a pane-piping request as one tmux command. |
-| `LibTmux.PsmuxCaptureOptions.#ctor(System.Nullable{LibTmux.CapturePanePosition},System.Nullable{LibTmux.CapturePanePosition},System.Boolean,System.Boolean)` | Initializes a bounded psmux capture. |
-| `LibTmux.PsmuxConnectionOptions.#ctor(System.String,System.String,System.String,System.String,Microsoft.Extensions.Logging.ILogger)` | Initializes one explicit psmux endpoint. |
-| `LibTmux.PsmuxPane.CaptureAsync(LibTmux.PsmuxCaptureOptions,System.Threading.CancellationToken)` | Reads this pane's text through the audited capture subset. |
-| `LibTmux.PsmuxServer.ConnectAsync(LibTmux.PsmuxConnectionOptions,System.Threading.CancellationToken)` | Connects to a separately provisioned psmux namespace. |
-| `LibTmux.PsmuxServer.GetPanesAsync(System.Threading.CancellationToken)` | Reads every pane in the sole session. |
-| `LibTmux.PsmuxServer.GetSessionAsync(System.Threading.CancellationToken)` | Reads the sole visible session. |
-| `LibTmux.PsmuxServer.GetWindowsAsync(System.Threading.CancellationToken)` | Reads every window in the sole session. |
-| `LibTmux.PsmuxServer.RefreshAsync(System.Threading.CancellationToken)` | Reconnects and returns a fresh server observation. |
-| `LibTmux.PsmuxSession.GetPanesAsync(System.Threading.CancellationToken)` | Reads the session's current panes. |
-| `LibTmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken)` | Reads the session's current windows. |
-| `LibTmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken)` | Reads the window's current panes. |
 | `LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget,System.String)` | Parses a name__contains lookup into a query document. |
 | `LibTmux.Query.QueryExtensions.CompileClient(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a client query document without reflection. |
 | `LibTmux.Query.QueryExtensions.CompilePane(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a pane query document without reflection. |
@@ -1027,36 +1010,6 @@ modes differ.
 | `LibTmux.PipePaneRequest.InputOnly` | Gets whether only pane input is piped. |
 | `LibTmux.PipePaneRequest.OutputOnly` | Gets whether only pane output is piped. |
 | `LibTmux.PipePaneRequest.Toggle` | Gets whether an identical existing pipe is stopped instead. |
-| `LibTmux.PsmuxCaptureOptions.EndLine` | Gets the last line to capture. |
-| `LibTmux.PsmuxCaptureOptions.EscapeSequences` | Gets whether terminal escape sequences are preserved. |
-| `LibTmux.PsmuxCaptureOptions.JoinWrappedLines` | Gets whether wrapped screen rows are joined. |
-| `LibTmux.PsmuxCaptureOptions.StartLine` | Gets the first line to capture. |
-| `LibTmux.PsmuxConnectionOptions.DataDirectory` | Gets the canonical isolated data-directory path on a fixed local Windows drive. |
-| `LibTmux.PsmuxConnectionOptions.ExecutablePath` | Gets the local absolute psmux client executable path. |
-| `LibTmux.PsmuxConnectionOptions.ExpectedBinarySha256` | Gets the expected executable SHA-256 in lowercase hexadecimal. |
-| `LibTmux.PsmuxConnectionOptions.Logger` | Gets the optional connection logger. |
-| `LibTmux.PsmuxConnectionOptions.NamespaceName` | Gets the explicit non-default psmux namespace. |
-| `LibTmux.PsmuxPane.Height` | Gets the captured height in rows. |
-| `LibTmux.PsmuxPane.Id` | Gets the captured pane identifier. |
-| `LibTmux.PsmuxPane.Index` | Gets the captured pane index. |
-| `LibTmux.PsmuxPane.Server` | Gets the psmux endpoint that produced this observation. |
-| `LibTmux.PsmuxPane.SessionId` | Gets the captured parent session identifier. |
-| `LibTmux.PsmuxPane.Title` | Gets the captured pane title. |
-| `LibTmux.PsmuxPane.Width` | Gets the captured width in columns. |
-| `LibTmux.PsmuxPane.WindowId` | Gets the captured parent window identifier. |
-| `LibTmux.PsmuxServer.ConnectionOptions` | Gets the connection settings used for this observation. |
-| `LibTmux.PsmuxServer.Version` | Gets the psmux compatibility version reported at connection time. |
-| `LibTmux.PsmuxSession.Attached` | Gets whether a client was attached when the session was read. |
-| `LibTmux.PsmuxSession.Id` | Gets the captured session identifier. |
-| `LibTmux.PsmuxSession.Name` | Gets the captured session name. |
-| `LibTmux.PsmuxSession.Server` | Gets the psmux endpoint that produced this observation. |
-| `LibTmux.PsmuxWindow.Height` | Gets the captured height in rows. |
-| `LibTmux.PsmuxWindow.Id` | Gets the captured window identifier. |
-| `LibTmux.PsmuxWindow.Index` | Gets the captured window index. |
-| `LibTmux.PsmuxWindow.Name` | Gets the captured window name. |
-| `LibTmux.PsmuxWindow.Server` | Gets the psmux endpoint that produced this observation. |
-| `LibTmux.PsmuxWindow.SessionId` | Gets the captured parent session identifier. |
-| `LibTmux.PsmuxWindow.Width` | Gets the captured width in columns. |
 | `LibTmux.Query.QueryDocument.RequiredSnapshotDepth` | Gets the snapshot depth this predicate needs to evaluate. |
 | `LibTmux.Query.QueryDocument.Schema` | Gets the wire schema identifier. |
 | `LibTmux.Query.QueryDocument.Target` | Gets the object the predicate selects. |
@@ -1433,9 +1386,6 @@ modes differ.
 | `LibTmux.PromptType.Search` | Text to search for. |
 | `LibTmux.PromptType.Target` | A target to act on. |
 | `LibTmux.PromptType.WindowTarget` | A window to act on. |
-| `LibTmux.PsmuxServer.SupportedBinarySha256` | Gets the exact psmux client executable SHA-256 accepted by this preview. |
-| `LibTmux.PsmuxServer.SupportedCommit` | Gets the exact psmux source commit accepted by this preview. |
-| `LibTmux.PsmuxServer.SupportedImplementationBanner` | Gets the exact clean implementation banner accepted by this preview. |
 | `LibTmux.Query.QueryDocument.CurrentSchema` | The current wire schema identifier. |
 | `LibTmux.Query.QueryDocument.CurrentVersion` | The supported wire schema version. |
 | `LibTmux.Query.QueryPushdown.Auto` | Evaluate an exact leading portion in tmux and the remainder locally. |

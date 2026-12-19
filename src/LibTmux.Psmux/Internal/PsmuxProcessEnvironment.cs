@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace LibTmux.Internal;
+namespace LibTmux.Psmux.Internal;
 
 internal static class PsmuxProcessEnvironment
 {
@@ -12,7 +12,7 @@ internal static class PsmuxProcessEnvironment
     internal static bool ForwardsDataDirectoryThroughWsl(ServerConnectionOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return options.PsmuxPreview is not null
+        return options.DialectProfile is PsmuxConnectionProfile
             && !OperatingSystem.IsWindows()
             && string.Equals(
                 Path.GetExtension(options.TmuxBinaryPath),
@@ -20,48 +20,7 @@ internal static class PsmuxProcessEnvironment
                 StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static void Apply(
-        ProcessStartInfo startInfo,
-        IReadOnlyDictionary<string, string?>? childEnvironment,
-        bool forwardDataDirectoryThroughWsl)
-    {
-        ArgumentNullException.ThrowIfNull(startInfo);
-        Remove(startInfo, "TMUX");
-        Remove(startInfo, "TMUX_PANE");
-        string[] inheritedPsmuxVariables =
-        [
-            .. startInfo.Environment.Keys.Where(IsPsmuxVariable),
-        ];
-        foreach (string variable in inheritedPsmuxVariables)
-        {
-            startInfo.Environment.Remove(variable);
-        }
-
-        if (childEnvironment is null)
-        {
-            return;
-        }
-
-        foreach ((string key, string? value) in childEnvironment)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(key);
-            if (value is null)
-            {
-                startInfo.Environment.Remove(key);
-            }
-            else
-            {
-                startInfo.Environment[key] = value;
-            }
-        }
-
-        if (forwardDataDirectoryThroughWsl)
-        {
-            ForwardDataDirectoryThroughWsl(startInfo);
-        }
-    }
-
-    private static void ForwardDataDirectoryThroughWsl(ProcessStartInfo startInfo)
+    internal static void ForwardDataDirectoryThroughWsl(ProcessStartInfo startInfo)
     {
         if (!startInfo.Environment.TryGetValue("PSMUX_DATA_DIR", out string? dataDirectory)
             || string.IsNullOrEmpty(dataDirectory))
