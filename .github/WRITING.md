@@ -79,6 +79,13 @@ For a breaking change worth spelling out, use the four-part frame:
 - Recommended action: check `Server.IsRunning`, or catch the exception.
 ```
 
+A final release entry explains the complete net user-facing delta since the
+previous final release, excluding prereleases (`alpha`, `beta`, `rc`). Fold
+intervening prerelease changes under the final release heading, remove
+superseded prerelease headings, drop prerelease-only churn, and never write a
+promotion stub. See
+[`libtmux/.github` `WRITING.md`](https://github.com/libtmux/.github/blob/main/WRITING.md#changelog-and-release-notes).
+
 ## Release notes
 
 Lead with one paragraph: what is shipping, who should care, and whether
