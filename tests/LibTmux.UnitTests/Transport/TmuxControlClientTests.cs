@@ -4,6 +4,10 @@ using LibTmux.Internal;
 
 namespace LibTmux.UnitTests.Transport;
 
+[CollectionDefinition("Control client registry", DisableParallelization = true)]
+public sealed class ControlClientRegistryCollectionDefinition;
+
+[Collection("Control client registry")]
 [UnsupportedOSPlatform("windows")]
 public sealed class TmuxControlClientTests
 {
@@ -69,6 +73,8 @@ public sealed class TmuxControlClientTests
 
         try
         {
+            _ = TmuxControlClient.SweepIdle(maxEntries: int.MaxValue);
+
             using (TmuxControlClient.Acquire(oldest, timeProvider: olderClock, idleTimeout: TimeSpan.FromHours(1)))
             {
             }
@@ -81,7 +87,7 @@ public sealed class TmuxControlClientTests
             {
             }
 
-            olderClock.Advance(TimeSpan.FromMinutes(10));
+            olderClock.Advance(TimeSpan.FromMinutes(30));
             newerClock.Advance(TimeSpan.FromMinutes(1));
 
             int targetMax = Math.Max(0, TmuxControlClient.RegistryCount - 1);

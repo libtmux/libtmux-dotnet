@@ -4,9 +4,21 @@ using LibTmux.Internal;
 
 namespace LibTmux.UnitTests.Transport;
 
+[Collection("Control client registry")]
 [UnsupportedOSPlatform("windows")]
-public sealed class TmuxControlTransportTests
+public sealed class TmuxControlTransportTests : IAsyncLifetime
 {
+    private readonly List<string> _endpoints = [];
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (string endpoint in _endpoints)
+        {
+            await TmuxControlClient.EvictAsync(endpoint);
+        }
+    }
     [Fact]
     public async Task A_command_that_may_have_run_when_the_client_ended_fails_as_unknown_and_is_not_repeated()
     {
@@ -104,7 +116,7 @@ public sealed class TmuxControlTransportTests
         CancellationToken token = TestContext.Current.CancellationToken;
         var processed = new List<string>();
         int started = 0;
-        string endpoint = $"unit-{Guid.NewGuid():N}";
+        string endpoint = RegisterEndpoint();
         var transport = new TmuxControlTransport(
             (request, _) =>
             {
@@ -134,7 +146,7 @@ public sealed class TmuxControlTransportTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         var started = new List<ScriptedClient>();
-        string endpoint = $"unit-{Guid.NewGuid():N}";
+        string endpoint = RegisterEndpoint();
         var transport = new TmuxControlTransport(
             (request, _) =>
             {
@@ -177,7 +189,7 @@ public sealed class TmuxControlTransportTests
     [Fact]
     public async Task A_message_with_no_client_named_goes_to_the_other_client_and_not_to_the_library_client()
     {
-        Probe probe = Probe.With(otherClient: true);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: true);
 
         _ = await probe.RunAsync(["display-message", "-p", "-t", "%1", "#{pane_id}"]);
         _ = await probe.RunAsync(["display-message", "-t", "%1", "hello"]);
@@ -195,7 +207,7 @@ public sealed class TmuxControlTransportTests
     [InlineData("3.8", false)]
     public async Task Pane_numbers_name_another_client_only_below_3_8(string version, bool namesClient)
     {
-        Probe probe = Probe.With(otherClient: true, version);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: true, version);
 
         _ = await probe.RunAsync(["display-panes"]);
 
@@ -212,7 +224,7 @@ public sealed class TmuxControlTransportTests
     [Fact]
     public async Task A_message_with_no_other_client_to_show_on_is_not_sent()
     {
-        Probe probe = Probe.With(otherClient: false);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: false);
 
         TmuxCommandResult result = await probe.RunAsync(["display-message", "hello"]);
 
@@ -224,11 +236,11 @@ public sealed class TmuxControlTransportTests
     [Fact]
     public async Task A_buffer_copied_out_is_copied_to_the_other_client_or_only_set_when_there_is_none()
     {
-        Probe other = Probe.With(otherClient: true);
+        Probe other = Probe.With(RegisterEndpoint(), otherClient: true);
         _ = await other.RunAsync(["set-buffer", "-w", "-b", "b", "data"]);
         _ = await other.RunAsync(["set-buffer", "-b", "b", "data"]);
 
-        Probe alone = Probe.With(otherClient: false);
+        Probe alone = Probe.With(RegisterEndpoint(), otherClient: false);
         _ = await alone.RunAsync(["set-buffer", "-aw", "data"]);
 
         Assert.Equal([["set-buffer", "-t", "client-9", "-w", "-b", "b", "data"]], other.Processed);
@@ -239,11 +251,11 @@ public sealed class TmuxControlTransportTests
     [Fact]
     public async Task Keys_sent_as_typed_go_to_the_other_client_or_nowhere()
     {
-        Probe other = Probe.With(otherClient: true);
+        Probe other = Probe.With(RegisterEndpoint(), otherClient: true);
         _ = await other.RunAsync(["send-keys", "-K", "-t", "%1", "x"]);
         _ = await other.RunAsync(["send-keys", "-t", "%1", "x"]);
 
-        Probe alone = Probe.With(otherClient: false);
+        Probe alone = Probe.With(RegisterEndpoint(), otherClient: false);
         TmuxCommandResult result = await alone.RunAsync(["send-keys", "-K", "x"]);
 
         Assert.Equal([["send-keys", "-c", "client-9", "-K", "-t", "%1", "x"]], other.Processed);
@@ -257,7 +269,7 @@ public sealed class TmuxControlTransportTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         var limits = new ControlModeLimits(maxBlockLines: 2, failOnlyOversizedCommand: true);
-        Probe probe = Probe.With(otherClient: false, limits: limits);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: false, limits: limits);
         _ = await probe.RunAsync(["list-windows"]);
 
         // Sent together: the reply to the first is too large, the second's is not.
@@ -277,7 +289,7 @@ public sealed class TmuxControlTransportTests
     public async Task A_read_whose_reply_is_over_a_limit_is_asked_of_a_process()
     {
         var limits = new ControlModeLimits(maxBlockLines: 2, failOnlyOversizedCommand: true);
-        Probe probe = Probe.With(otherClient: false, limits: limits);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: false, limits: limits);
 
         TmuxCommandResult result = await probe.RunAsync(["show-options", "-g", "big"]);
 
@@ -288,7 +300,7 @@ public sealed class TmuxControlTransportTests
     [Fact]
     public async Task A_window_moved_out_of_the_clients_session_runs_on_a_process_and_the_client_is_asked_after()
     {
-        Probe probe = Probe.With(otherClient: false);
+        Probe probe = Probe.With(RegisterEndpoint(), otherClient: false);
 
         _ = await probe.RunAsync(["rename-window", "-t", "@1", "a"]);
         _ = await probe.RunAsync(["move-window", "-s", "@1", "-t", "other:"]);
@@ -315,7 +327,7 @@ public sealed class TmuxControlTransportTests
 
         internal List<string[]> Processed { get; }
 
-        internal static Probe With(bool otherClient, string version = "3.7", ControlModeLimits? limits = null)
+        internal static Probe With(string endpoint, bool otherClient, string version = "3.7", ControlModeLimits? limits = null)
         {
             var client = new ScriptedClient(endAfterIdentity: false, endOnCommand: false)
             {
@@ -324,7 +336,6 @@ public sealed class TmuxControlTransportTests
                     : command.Contains("'big'", StringComparison.Ordinal) ? ["one", "two", "three", "four"] : [],
             };
             var processed = new List<string[]>();
-            string endpoint = $"unit-{Guid.NewGuid():N}";
             var transport = new TmuxControlTransport(
                 (request, _) =>
                 {
@@ -353,9 +364,16 @@ public sealed class TmuxControlTransportTests
         private bool _started;
     }
 
-    private static TmuxControlTransport Create(List<string> processed, bool endAfterIdentity, bool endOnCommand)
+    private string RegisterEndpoint()
     {
         string endpoint = $"unit-{Guid.NewGuid():N}";
+        _endpoints.Add(endpoint);
+        return endpoint;
+    }
+
+    private TmuxControlTransport Create(List<string> processed, bool endAfterIdentity, bool endOnCommand)
+    {
+        string endpoint = RegisterEndpoint();
         return new TmuxControlTransport(
             (request, _) =>
             {
