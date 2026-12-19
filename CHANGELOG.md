@@ -30,6 +30,13 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Removed
 
+## [0.1.3] — 2026-12-18
+
+Fixes unmaterialized-handle capability checks, per-connection shared
+control-client capture limits, `if-shell` argument quoting, F# linked-window
+placement indices, and `Server.KillAsync` daemon exit waiting. Updates
+`libtmux-mcp` to resolve two `System.Text.Json` DoS advisories on `net8.0`.
+
 ### Development
 
 - Run default `edges` compatibility legs inside `dotnet-tmux`'s `build` job
@@ -767,7 +774,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0

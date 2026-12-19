@@ -23,6 +23,10 @@ changes under each shipped in the release after.
 
 ### Removed
 
+## [0.1.3] — 2026-12-18
+
+No entries for `LibTmux.Workspace`.
+
 ## [0.1.2] — 2026-11-29
 
 No entries for `LibTmux.Workspace`.
@@ -177,7 +181,8 @@ No entries for `LibTmux.Workspace`.
 
 - `LibTmux.Workspace` — sessions from tmuxp workspace files.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0

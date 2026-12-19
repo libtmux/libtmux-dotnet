@@ -19,6 +19,14 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.1.3] — 2026-12-18
+
+### Fixed
+
 - `Server.KillAsync` waits for the selected tmux daemon to exit before the
   caller can reuse the socket. (#247)
 - `Server.RunShellAsync`, `Server.DisplayMessageAsync`, `TmuxKeys.GetAllAsync`,
@@ -710,7 +718,8 @@ No entries for `LibTmux`.
   hooks and buffers, typed and asynchronous, against tmux 3.2a through 3.7b on
   net8.0 and net10.0. One dependency.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
 [0.1.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.0
