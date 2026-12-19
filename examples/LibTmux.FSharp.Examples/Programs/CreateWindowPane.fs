@@ -25,10 +25,12 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! session =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "demo", WindowName = "shell", Command = "/bin/cat"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "demo" with
+                    Windows = [ WindowSpec.running "shell" "/bin/cat" ]
+                }
 
         use! window =
             session.Value.CreateOwnedWindowAsync(
@@ -36,7 +38,7 @@ let runAsync () =
                 token
             )
 
-        let! panes = window.Value.GetPanesAsync(token)
+        let! panes = window.Value |> Window.panes |> Query.list token
         let original = panes |> Seq.exactlyOne
 
         let! added =

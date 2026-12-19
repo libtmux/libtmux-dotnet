@@ -18,8 +18,10 @@ workflow, await with `TmuxAsync.awaitTask` or `TmuxAsync.awaitUnitTask`.
 `ClientProcessId`, and wraps a failure in an `AggregateException`.
 `TmuxAsync` raises that cancellation as itself, so `TmuxFailure.MayHaveRun`
 matches it, raises a failure unwrapped, and cancels the workflow for any other
-cancellation. `Async.StartAsTask` on the way back can still make the outer
-task canceled or faulted, depending on continuation timing.
+cancellation. When a workflow shares its `Async.CancellationToken` with the
+call inside, cancellation racing with dispatch can cancel the workflow before
+its `with` block runs; capture `TmuxFailure.MayHaveRun` inside `task { ... }`
+before bridging with `TmuxAsync.awaitTask`:
 
 <!-- fsharp-snippet: AsyncRun run -->
 ```fsharp run
@@ -30,23 +32,27 @@ open LibTmux.FSharp
 let runInAsync (pane: Pane) (command: string) =
     async {
         // Cancelling the workflow cancels a call only through the token
-        // the call was given, so pass the workflow's own.
+        // the call was given. Record MayHaveRun inside `task` before
+        // bridging with TmuxAsync.awaitTask so shared-token cancellation
+        // cannot discard the dispatch outcome.
         let! cancellationToken = Async.CancellationToken
 
-        try
-            let! result =
-                pane
-                |> Pane.run cancellationToken (TimeSpan.FromSeconds 10.) command
-                |> TmuxAsync.awaitTask
+        let outcome =
+            task {
+                try
+                    let! result = pane |> Pane.run cancellationToken (TimeSpan.FromSeconds 10.) command
 
-            return
-                match result with
-                | PaneRun.Exited status -> $"exited {status}"
-                | PaneRun.Ended -> "the shell exited first"
-                | PaneRun.NotStarted -> "the shell was not at a prompt"
-                | PaneRun.TimedOut -> "still running"
-        with TmuxFailure.MayHaveRun _ ->
-            return "may have run; read the pane before trying again"
+                    return
+                        match result with
+                        | PaneRun.Exited status -> $"exited {status}"
+                        | PaneRun.Ended -> "the shell exited first"
+                        | PaneRun.NotStarted -> "start marker not observed; check pane before retrying"
+                        | PaneRun.TimedOut -> "timed out; check pane before retrying"
+                with TmuxFailure.MayHaveRun _ ->
+                    return "may have run; check pane before trying again"
+            }
+
+        return! outcome |> TmuxAsync.awaitTask
     }
 ```
 <!-- endfsharp-snippet -->
@@ -259,6 +265,7 @@ to the server, while copy mode belongs to the pane.
 ```fsharp run
 open System.Threading
 open LibTmux
+open LibTmux.FSharp
 
 let exerciseCoreOperationsAsync
     (cancellationToken: CancellationToken)
@@ -290,11 +297,10 @@ let exerciseCoreOperationsAsync
         // Layout and resize return the handle they changed.
         let! split = window.SplitPaneAsync(cancellationToken = cancellationToken)
 
-        let! laidOut =
-            window.SelectLayoutAsync(SelectLayoutRequest(Layout = "even-horizontal"), cancellationToken)
+        let! laidOut = window |> Window.setLayout cancellationToken Layout.EvenHorizontal
 
         let! resized =
-            split.ResizeAsync(ResizePaneRequest(Height = TmuxSize.Cells 10), cancellationToken)
+            split |> Pane.resizeTo cancellationToken None (Some(PaneSize.Cells 10))
 
         do! server.Buffers.SetAsync("fsharp-ready", "fsharp-guide", cancellationToken = cancellationToken)
         let! contents = server.Buffers.GetAsync("fsharp-guide", cancellationToken)

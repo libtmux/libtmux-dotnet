@@ -179,28 +179,46 @@ def test_output_that_the_guide_rejects_fails_the_run(
     assert programs.main(["run", "fsharp", "--framework", "net8.0"]) == 1
 
 
-def test_the_quickstart_is_skipped_loudly_below_tmux_3_7(
+def test_the_quickstart_is_skipped_loudly_below_tmux_3_3a(
     world: pathlib.Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    stand_in(world / "bin", "tmux", "print('tmux 3.4')\n")
+    stand_in(world / "bin", "tmux", "print('tmux 3.3')\n")
     summary = world / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
 
     assert programs.main(["quickstart", "--framework", "net8.0", "--framework", "net10.0"]) == 0
 
-    assert "::warning title=F# quickstart skipped::It needs tmux 3.7; this runner has 3.4." in (
+    assert "::warning title=F# quickstart skipped::It needs tmux 3.3a; this runner has 3.3." in (
         capsys.readouterr().out
     )
-    assert "skipped: it needs tmux 3.7, this runner has 3.4." in summary.read_text(encoding="utf-8")
+    assert "skipped: it needs tmux 3.3a, this runner has 3.3." in summary.read_text(
+        encoding="utf-8"
+    )
     assert not (world / "calls.log").exists()
 
 
-def test_the_quickstart_runs_each_framework_and_compares_its_output(world: pathlib.Path) -> None:
+@pytest.mark.parametrize("version", ["3.3a", "3.4", "3.8"])
+def test_the_quickstart_runs_each_framework_on_supported_tmux(
+    world: pathlib.Path, version: str
+) -> None:
+    stand_in(world / "bin", "tmux", f"print('tmux {version}')\n")
     assert programs.main(["quickstart", "--framework", "net8.0", "--framework", "net10.0"]) == 0
 
     assert [line.split()[4] for line in calls(world)] == ["Release", "Release"]
     assert [line.split()[6] for line in calls(world)] == ["net8.0", "net10.0"]
     assert (world / "expected.log").read_text(encoding="utf-8").count("Quickstart:") == 2
+
+
+def test_quickstart_output_mismatch_fails(
+    world: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(world / "bin", "tmux", "print('tmux 3.3a')\n")
+    monkeypatch.setattr(
+        programs,
+        "SYNC_SNIPPETS",
+        stand_in(world, "failing-sync", "import sys; sys.exit(1)\n"),
+    )
+    assert programs.main(["quickstart", "--framework", "net10.0"]) == 1
 
 
 @pytest.mark.parametrize(

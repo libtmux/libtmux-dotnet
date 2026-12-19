@@ -65,8 +65,8 @@ let runJobAsync (log: string -> unit) (stopping: CancellationToken) (pane: Pane)
             match result with
             | PaneRun.Exited status -> log $"exited {status}"
             | PaneRun.Ended -> log "the shell exited; respawn the pane before the next job"
-            | PaneRun.NotStarted -> log "the pane was busy; nothing ran"
-            | PaneRun.TimedOut -> log "still running after ten minutes; left running"
+            | PaneRun.NotStarted -> log "start marker not observed; check pane before retrying"
+            | PaneRun.TimedOut -> log "timed out after 10 min; check pane before retrying"
         with
         // Stopping is not a failure, but a command already sent keeps
         // running in its pane after this process exits.
@@ -81,11 +81,24 @@ let runJobAsync (log: string -> unit) (stopping: CancellationToken) (pane: Pane)
 
 Only `TmuxFailure.NotSent` means tmux never saw the command, so running it again
 repeats nothing; `Retry.ifNotSent` and `Retry.ifNotSentAfter` retry exactly
-that case. After `Ran` or `MayHaveRun`, read the state back before deciding,
+that case (and `Retry.ifNotSentUnit` / `Retry.ifNotSentUnitAfter` for `Task`
+operations). After `Ran` or `MayHaveRun`, read the state back before deciding,
 and never send a mutation, keys or a run again blindly. The library does not
-retry on its own. In an `async` workflow, await with `TmuxAsync.awaitTask`:
-`Async.AwaitTask` turns a tmux client cancelled after it may have acted into a
-bare `TaskCanceledException`, which `MayHaveRun` cannot match.
+retry on its own.
+
+For `Pane.run`, inspect `LinesMissed`, `AnchorLost`, `OmittedOutputLines`, and
+`OmittedOutputBytes` on `PaneRunResult` whenever a command prints heavily: a
+returned tail may be truncated or miss its start marker once scrollback wraps.
+`PaneRun.NotStarted` only reports that the start marker was not observed; it
+never proves the command did not execute. Check the pane or an independent
+application marker before retrying.
+
+In an `async` workflow, capture `TmuxFailure.MayHaveRun` inside `task { ... }`
+before bridging with `TmuxAsync.awaitTask`: sharing `Async.CancellationToken`
+with the task lets cancellation bypass an outer `async` `with` block.
+Do not substitute `Async.AwaitTask`: it turns a tmux client cancelled after it
+may have acted into a bare `TaskCanceledException`, which `MayHaveRun` cannot
+match.
 
 This program meets each kind on a real server, and retries only the unsent
 one:

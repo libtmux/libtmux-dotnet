@@ -15,8 +15,10 @@ Narrows and runs tmux queries, and filters captured objects locally.
 Reads the sole match, or None when nothing matches; several matches raise.
 
 None means tmux reported no match, so it suits finding an object or
- creating it when absent. It returns an option rather than a
- <code>Result</code>, so it publishes under NativeAOT.
+ creating it when absent. Prefer this over <code>exactlyOne</code> when option
+ semantics are wanted; direct matching on <code>Result&lt;_, CardinalityError&gt;</code>
+ also publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code>
+ (avoid reflective <code>%A</code>/<code>printf</code> formatting).
 
 **Parameters:**
 

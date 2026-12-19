@@ -39,6 +39,31 @@ let filterShapes (panes: Pane list) (capturedSessions: Session list) =
 ```
 <!-- endfsharp-snippet -->
 
+## Operators
+
+Every `Filter` constructor builds a validated `Filter<'T>` without calling
+tmux. String operators compare ordinally (`IgnoreCase` variants use ordinal
+case-insensitive comparison).
+
+| Operator | Signature shape | Matches |
+| --- | --- | --- |
+| `Filter.eq` | `value -> field -> Filter<'T>` | Field equals constant (handles `null` strings and `option` values). |
+| `Filter.ne` | `value -> field -> Filter<'T>` | Field does not equal constant. |
+| `Filter.eqIgnoreCase` | `value -> string field -> Filter<'T>` | String equals constant ignoring case. |
+| `Filter.isNull` | `string field -> Filter<'T>` | Captured null string (throws on uncaptured field). |
+| `Filter.isNone` | `option field -> Filter<'T>` | Option field with no value (such as a running pane's `deadStatus`). |
+| `Filter.isSome` | `option field -> Filter<'T>` | Option field carrying a value (such as a dead pane's `deadStatus`). |
+| `Filter.startsWith` / `Filter.startsWithIgnoreCase` | `prefix -> string field -> Filter<'T>` | String starts with prefix. |
+| `Filter.endsWith` / `Filter.endsWithIgnoreCase` | `suffix -> string field -> Filter<'T>` | String ends with suffix. |
+| `Filter.contains` / `Filter.containsIgnoreCase` | `text -> string field -> Filter<'T>` | String contains substring. |
+| `Filter.matches` / `Filter.matchesIgnoreCase` | `pattern -> string field -> Filter<'T>` | Culture-invariant .NET regex (max 1024 chars, 1s timeout). |
+| `Filter.lt` / `Filter.le` / `Filter.gt` / `Filter.ge` | `value -> int field -> Filter<'T>` | Numeric comparison (`<`, `<=`, `>`, `>=`). |
+| `Filter.oneOf` / `Filter.notOneOf` | `values list -> field -> Filter<'T>` | Membership / exclusion (`[]` matches nothing / everything). |
+| `Filter.allOf` / `Filter.anyOf` | `filters list -> Filter<'T>` | Conjunction / disjunction (`[]` matches everything / nothing). |
+| `Filter.negate` | `filter -> Filter<'T>` | Logical negation. |
+| `Filter.any` / `Filter.all` / `Filter.none` | `relation -> child filter -> Filter<'Parent>` | Quantifiers over captured child relations. |
+| `Filter.toDocument` / `Filter.toPredicate` | `filter -> QueryDocument / ('T -> bool)` | Serialized portable document or cached local predicate. |
+
 ## Captured objects and relations
 
 Use a listing for scalar predicates, such as matching a session name.
@@ -83,16 +108,20 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         use! demo =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "demo", WindowName = "shell", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "demo" with
+                    Windows = [ WindowSpec.running "shell" "/bin/sh" ]
+                }
 
         use! _worker =
-            owned.Value.CreateOwnedSessionAsync(
-                NewSessionRequest(Name = "worker", WindowName = "jobs", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newOwnedSession
                 token
-            )
+                { SessionSpec.named "worker" with
+                    Windows = [ WindowSpec.running "jobs" "/bin/sh" ]
+                }
 
         let server = owned.Value
         let! sessions = server |> Server.sessions |> Query.list token

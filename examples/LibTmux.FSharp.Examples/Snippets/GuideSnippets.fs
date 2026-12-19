@@ -17,10 +17,8 @@ module internal GuideSnippets =
             use! ownedServer = options |> Server.createOwned cancellationToken
 
             use! _ownedSession =
-                ownedServer.Value.CreateOwnedSessionAsync(
-                    NewSessionRequest(Name = "demo", Command = "/bin/sh"),
-                    cancellationToken
-                )
+                ownedServer.Value
+                |> Server.newOwnedSession cancellationToken (SessionSpec.running "demo" "/bin/sh")
 
             let! captured =
                 ownedServer.Value |> Server.capture cancellationToken SnapshotDepth.Panes
@@ -228,7 +226,8 @@ module internal GuideSnippets =
             let server = ownedServer.Value
 
             use! ownedSession =
-                server.CreateOwnedSessionAsync(NewSessionRequest(Name = "demo", Command = "/bin/sh"), cancellationToken)
+                server
+                |> Server.newOwnedSession cancellationToken (SessionSpec.running "demo" "/bin/sh")
 
             let! panes = ownedSession.Value |> Session.panes |> Query.list cancellationToken
 
@@ -364,8 +363,7 @@ module internal GuideSnippets =
     let capturePanesBoundedAsync maximumConcurrency cancellationToken (panes: seq<Pane>) =
         panes
         |> Seq.toList
-        |> boundedMapAsync maximumConcurrency cancellationToken (fun token pane ->
-            pane |> Pane.capture token (CapturePaneRequest()))
+        |> boundedMapAsync maximumConcurrency cancellationToken (fun token pane -> pane |> Pane.captureVisible token)
     // endfsharp-snippet
 
     // fsharp-snippet: PortableFilterJson
@@ -490,7 +488,7 @@ module internal GuideSnippets =
                 | PaneRun.Exited 0 -> return "passed"
                 | PaneRun.Exited status -> return $"failed with status {status}"
                 | PaneRun.Ended -> return "the shell exited before the tests finished"
-                | PaneRun.NotStarted -> return "the shell was not at a prompt"
+                | PaneRun.NotStarted -> return "start marker was not observed"
                 | PaneRun.TimedOut -> return "still running after five minutes"
             with
             // Cancelled or lost once the command was sent: it may be running.
@@ -598,6 +596,7 @@ module internal GuideSnippets =
     // fsharp-snippet: CoreOperations
     open System.Threading
     open LibTmux
+    open LibTmux.FSharp
 
     let exerciseCoreOperationsAsync
         (cancellationToken: CancellationToken)
@@ -629,11 +628,10 @@ module internal GuideSnippets =
             // Layout and resize return the handle they changed.
             let! split = window.SplitPaneAsync(cancellationToken = cancellationToken)
 
-            let! laidOut =
-                window.SelectLayoutAsync(SelectLayoutRequest(Layout = "even-horizontal"), cancellationToken)
+            let! laidOut = window |> Window.setLayout cancellationToken Layout.EvenHorizontal
 
             let! resized =
-                split.ResizeAsync(ResizePaneRequest(Height = TmuxSize.Cells 10), cancellationToken)
+                split |> Pane.resizeTo cancellationToken None (Some(PaneSize.Cells 10))
 
             do! server.Buffers.SetAsync("fsharp-ready", "fsharp-guide", cancellationToken = cancellationToken)
             let! contents = server.Buffers.GetAsync("fsharp-guide", cancellationToken)
@@ -738,8 +736,8 @@ module internal GuideSnippets =
                 match result with
                 | PaneRun.Exited status -> log $"exited {status}"
                 | PaneRun.Ended -> log "the shell exited; respawn the pane before the next job"
-                | PaneRun.NotStarted -> log "the pane was busy; nothing ran"
-                | PaneRun.TimedOut -> log "still running after ten minutes; left running"
+                | PaneRun.NotStarted -> log "start marker not observed; check pane before retrying"
+                | PaneRun.TimedOut -> log "timed out after 10 min; check pane before retrying"
             with
             // Stopping is not a failure, but a command already sent keeps
             // running in its pane after this process exits.
@@ -779,22 +777,26 @@ module internal GuideSnippets =
     let runInAsync (pane: Pane) (command: string) =
         async {
             // Cancelling the workflow cancels a call only through the token
-            // the call was given, so pass the workflow's own.
+            // the call was given. Record MayHaveRun inside `task` before
+            // bridging with TmuxAsync.awaitTask so shared-token cancellation
+            // cannot discard the dispatch outcome.
             let! cancellationToken = Async.CancellationToken
 
-            try
-                let! result =
-                    pane
-                    |> Pane.run cancellationToken (TimeSpan.FromSeconds 10.) command
-                    |> TmuxAsync.awaitTask
+            let outcome =
+                task {
+                    try
+                        let! result = pane |> Pane.run cancellationToken (TimeSpan.FromSeconds 10.) command
 
-                return
-                    match result with
-                    | PaneRun.Exited status -> $"exited {status}"
-                    | PaneRun.Ended -> "the shell exited first"
-                    | PaneRun.NotStarted -> "the shell was not at a prompt"
-                    | PaneRun.TimedOut -> "still running"
-            with TmuxFailure.MayHaveRun _ ->
-                return "may have run; read the pane before trying again"
+                        return
+                            match result with
+                            | PaneRun.Exited status -> $"exited {status}"
+                            | PaneRun.Ended -> "the shell exited first"
+                            | PaneRun.NotStarted -> "start marker not observed; check pane before retrying"
+                            | PaneRun.TimedOut -> "timed out; check pane before retrying"
+                    with TmuxFailure.MayHaveRun _ ->
+                        return "may have run; check pane before trying again"
+                }
+
+            return! outcome |> TmuxAsync.awaitTask
         }
     // endfsharp-snippet

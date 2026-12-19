@@ -26,20 +26,20 @@ let runAsync () =
         use! owned = options |> Server.createOwned token
 
         let! build =
-            owned.Value.CreateSessionAsync(
-                NewSessionRequest(Name = "build", WindowName = "make", Command = "/bin/sh"),
+            owned.Value
+            |> Server.newSession
                 token
-            )
+                { SessionSpec.named "build" with
+                    Windows = [ WindowSpec.running "make" "/bin/sh" ]
+                }
 
         let! _ =
-            owned.Value.CreateSessionAsync(
-                NewSessionRequest(
-                    Name = "logs",
-                    WindowName = "tail",
-                    Command = "printf 'ERROR: disk full\\n'; exec sleep 60"
-                ),
+            owned.Value
+            |> Server.newSession
                 token
-            )
+                { SessionSpec.named "logs" with
+                    Windows = [ WindowSpec.running "tail" "printf 'ERROR: disk full\\n'; exec sleep 60" ]
+                }
 
         let server = owned.Value
 

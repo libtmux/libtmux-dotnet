@@ -29,6 +29,9 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+- Added doc-drift tests verifying that F# guides, `docs/fsharp/api.md`,
+  and F# example programs stay aligned with `PublicAPI.json`. (#303)
+
 ### Removed
 
 ## [0.3.3] — 2026-12-19

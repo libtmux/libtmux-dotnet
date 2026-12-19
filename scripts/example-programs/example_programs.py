@@ -44,7 +44,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "examples" / "api" / "manifest.json"
 SYNC_SNIPPETS = ROOT / "scripts" / "docs" / "sync_fsharp_snippets.py"
 QUICKSTART_PROJECT = "examples/LibTmux.FSharp.Quickstart/LibTmux.FSharp.Quickstart.fsproj"
-QUICKSTART_MINIMUM = "3.7"
+QUICKSTART_MINIMUM = "3.3a"
 AMBIENT_SELECTORS = (
     "TMUX",
     "TMUX_PANE",
@@ -242,8 +242,8 @@ def run_fsharp(framework: str, environment: t.Mapping[str, str]) -> None:
 def quickstart(frameworks: t.Sequence[str], environment: t.Mapping[str, str]) -> None:
     """Run the F# quickstart on each framework, or say it was skipped.
 
-    The quickstart waits through a control client, which tmux promises from 3.7;
-    the runner's apt tmux can be older. A skip is a warning annotation and a
+    The quickstart uses session creation, typed queries, and output waits,
+    which work from tmux 3.3a onward. A skip is a warning annotation and a
     summary line, so the run reads as skipped rather than as a pass.
     """
     with isolated_environment(environment) as clean:

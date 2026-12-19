@@ -13,7 +13,7 @@ type CardinalityError =
     /// <summary>At least two elements matched.</summary>
     | MultipleMatches
 
-    /// <summary>Names the cardinality error without formatting through printf.</summary>
+    /// <summary>Returns <c>"no matches"</c> or <c>"multiple matches"</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Distinguishes captured state from a relation the snapshot did not read.</summary>
@@ -23,7 +23,7 @@ type CaptureState<'T> =
     /// <summary>Names the unread relation and the depth the snapshot reached.</summary>
     | Uncaptured of relation: string * depth: SnapshotDepth
 
-    /// <summary>Names the capture state without formatting through printf.</summary>
+    /// <summary>Returns <c>"captured"</c> or <c>"uncaptured &lt;relation&gt; (&lt;depth&gt;)"</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Identifies one indexed placement of a window within a server generation.</summary>
@@ -38,7 +38,7 @@ type WindowPlacementKey =
             WindowIndex: int
         }
 
-    /// <summary>Formats the placement key without formatting through printf.</summary>
+    /// <summary>Returns <c>"&lt;pid&gt;:&lt;startTime&gt;:$&lt;sessionId&gt;:&lt;windowIndex&gt;:@&lt;windowId&gt;"</c> without formatting through printf.</summary>
     override ToString: unit -> string
 
 /// <summary>Reads captured values without contacting tmux.</summary>
