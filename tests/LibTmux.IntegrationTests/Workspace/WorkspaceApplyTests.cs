@@ -43,7 +43,7 @@ public sealed class WorkspaceApplyTests
         WorkspaceResult result = await builder.ApplyAsync(plan, token);
         IReadOnlyList<Pane> panes = await Assert.Single(result.Windows).GetPanesAsync(token);
         Assert.Equal(5, panes[0].Height);
-        Assert.Equal("on", Assert.Single(await result.Windows[0].Options.GetAsync(new("synchronize-panes"), token)).Value.Raw);
+        Assert.Equal("on", (await result.Windows[0].Options.GetAsync("synchronize-panes", token))?.Value.Raw);
         await using TmuxWaitChannel left = scope.Server.OpenWaitChannel($"{nonce}-{panes[0].Id}");
         await using TmuxWaitChannel right = scope.Server.OpenWaitChannel($"{nonce}-{panes[1].Id}");
         await panes[0].SendKeysAsync(new() { Text = "BARRIER", Literal = true, Enter = true }, token);
@@ -86,7 +86,7 @@ public sealed class WorkspaceApplyTests
         Assert.Equal(result.Windows[0].Id, captured.ActiveWindow.Value.Id);
         IReadOnlyList<Pane> panes = await result.Windows[0].GetPanesAsync(token);
         Assert.Equal(2, panes.Count);
-        Assert.Equal("editor", (await panes[0].Options.GetAsync(new("@role"), token)).Single().Value.Raw);
+        Assert.Equal("editor", (await panes[0].Options.GetAsync("@role", token))?.Value.Raw);
         Assert.Equal(panes[1].Id, (await result.Windows[0].RefreshAsync(token)).ActivePane.Value.Id);
         Assert.Equal(2, (await result.Session.GetWindowsAsync(token)).Count);
         Assert.Throws<NotSupportedException>(() => ((IList<WorkspaceActionOutcome>)result.Journal).Clear());
@@ -97,7 +97,7 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         Window original = (await existing.GetWindowsAsync(token)).Single();
         WorkspaceFile workspace = WorkspaceFile.Parse("""
             session_name: planned
@@ -129,7 +129,7 @@ public sealed class WorkspaceApplyTests
         Assert.NotEqual(TmuxDispatchState.NotDispatched, failure.Dispatch);
         Assert.Equal(WorkspaceActionState.Completed, Assert.Single(failure.CompensationJournal).State);
         Assert.Equal("kept", Assert.Single(await existing.Options.GetAsync(
-            new("@workspace-global") { Scope = OptionScope.Session, Global = true }, token)).Value.Raw);
+            new GetOptionRequest("@workspace-global") { Scope = OptionScope.Session, Global = true }, token)).Value.Raw);
         Assert.DoesNotContain(failure.CompensationJournal, outcome => outcome.Action.Kind == WorkspaceActionKind.SetOption);
     }
 
@@ -155,7 +155,7 @@ public sealed class WorkspaceApplyTests
             return result;
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
-        Session original = await scope.Server.CreateSessionAsync(new()
+        Session original = await scope.Server.CreateSessionAsync(new NewSessionRequest()
         {
             Name = replace ? "planned" : "anchor",
             Command = "exec /bin/cat",
@@ -185,7 +185,7 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         WorkspaceFile declaration = new("planned", options: new Dictionary<string, string> { ["default-command"] = "exec /bin/cat" },
             windows: [new WorkspaceWindow("replacement")]);
         WorkspaceBuilder builder = new(scope.Server);
@@ -208,7 +208,7 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned", windows: [new WorkspaceWindow()]),
             new() { ExistingSession = WorkspaceExistingSession.Replace, CompensateOnFailure = true }, token);
@@ -224,7 +224,7 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        await scope.Server.CreateSessionAsync(new() { Name = "anchor", Command = "exec /bin/cat" }, token);
+        await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "anchor", Command = "exec /bin/cat" }, token);
         const string name = "workspace-#{session_name}-#[bold]-##[literal]";
         WorkspaceFile declaration = new(name,
             options: new Dictionary<string, string> { ["default-command"] = "exec /bin/cat" },
@@ -292,7 +292,7 @@ public sealed class WorkspaceApplyTests
         TmuxTestOptions options = Options(interceptor);
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(options, token);
         actor = Server.Open(scope.Server.ConnectionOptions with { Interceptor = null });
-        Session origin = await actor.CreateSessionAsync(new() { Name = "origin", Command = "exec /bin/cat" }, token);
+        Session origin = await actor.CreateSessionAsync(new NewSessionRequest() { Name = "origin", Command = "exec /bin/cat" }, token);
         foreign = (await origin.GetPanesAsync(token)).Single();
         WorkspaceFile declaration = new("planned", options: new Dictionary<string, string> { ["default-command"] = "exec /bin/cat" },
             windows: [new WorkspaceWindow("created", panes: [new WorkspacePane(["must-not-send"])])]);
@@ -329,7 +329,7 @@ public sealed class WorkspaceApplyTests
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
         actor = Server.Open(scope.Server.ConnectionOptions with { Interceptor = null });
-        Session existing = await actor.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await actor.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         Pane seed = (await existing.GetPanesAsync(token)).Single();
         foreign = await seed.SplitAsync(new() { Command = "exec /bin/cat" }, token);
         WorkspaceFile declaration = new("planned", windows:
@@ -354,9 +354,9 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         string binary = ShellQuote(RawTmuxTestContext.ConfiguredBinary);
-        await existing.Options.SetAsync(new("default-command", $"{binary} wait-for -S \"$LIBTMUX_WORKSPACE_READY\"; exec /bin/cat"), token);
+        await existing.Options.SetAsync("default-command", $"{binary} wait-for -S \"$LIBTMUX_WORKSPACE_READY\"; exec /bin/cat", token);
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned", windows:
             [new WorkspaceWindow(panes: [new WorkspacePane(), new WorkspacePane()])]), new()
@@ -405,7 +405,7 @@ public sealed class WorkspaceApplyTests
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
         actor = Server.Open(scope.Server.ConnectionOptions with { Interceptor = null });
-        Session anchor = await actor.CreateSessionAsync(new() { Name = "anchor", Command = "exec /bin/cat" }, token);
+        Session anchor = await actor.CreateSessionAsync(new NewSessionRequest() { Name = "anchor", Command = "exec /bin/cat" }, token);
         foreign = (await anchor.GetPanesAsync(token)).Single();
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned",
@@ -446,7 +446,7 @@ public sealed class WorkspaceApplyTests
             return next(cancellation);
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         Window original = Assert.Single(await existing.GetWindowsAsync(token));
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned", windows: [new WorkspaceWindow()]), new()
@@ -507,7 +507,7 @@ public sealed class WorkspaceApplyTests
             return Task.FromException<TmuxCommandResult>(operation);
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
-        Session existing = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        Session existing = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         Window original = Assert.Single(await existing.GetWindowsAsync(token));
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned", windows: [new WorkspaceWindow()]), new()
@@ -564,7 +564,7 @@ public sealed class WorkspaceApplyTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session anchor = await scope.Server.CreateSessionAsync(new() { Name = "anchor", Command = "exec /bin/cat" }, token);
+        Session anchor = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "anchor", Command = "exec /bin/cat" }, token);
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned",
             options: new Dictionary<string, string> { ["default-command"] = "exec /bin/cat" },
@@ -596,7 +596,7 @@ public sealed class WorkspaceApplyTests
             string paneDirectory = Path.Combine(sessionDirectory, "pane");
             Directory.CreateDirectory(paneDirectory);
             await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-            Session anchor = await scope.Server.CreateSessionAsync(new() { Name = "anchor", Command = "exec /bin/cat" }, token);
+            Session anchor = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "anchor", Command = "exec /bin/cat" }, token);
             Window anchorWindow = Assert.Single(await anchor.GetWindowsAsync(token));
             Dictionary<string, string> environment = new()
             {
@@ -669,7 +669,7 @@ public sealed class WorkspaceApplyTests
             return await next(cancellation);
         };
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(interceptor), token);
-        await scope.Server.CreateSessionAsync(new() { Name = "anchor", Command = "exec /bin/cat" }, token);
+        await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "anchor", Command = "exec /bin/cat" }, token);
         WorkspaceBuilder builder = new(scope.Server);
         WorkspacePlan plan = await builder.PlanAsync(new("planned",
             options: new Dictionary<string, string> { ["default-command"] = "exec /bin/cat" },

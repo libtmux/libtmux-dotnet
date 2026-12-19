@@ -21,6 +21,10 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- `WorkspaceBuilder.PlanAsync` now uses `Server.FindSessionAsync(string, CancellationToken)`
+  instead of enumerating every session, and `WorkspaceFile` reads
+  `Window.Active`. (#276)
+
 ### Removed
 
 ## [0.1.4] — 2026-12-18

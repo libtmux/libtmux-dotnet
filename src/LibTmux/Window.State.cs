@@ -21,9 +21,13 @@ public sealed partial class Window
     public int Index => ReadCapturedInt("window_index", "index");
 
     /// <summary>Gets whether this captured placement is the selected window in its session.</summary>
+    /// <remarks>
+    /// A window linked into several sessions can be current in one and not in
+    /// another, as with <see cref="Index" />.
+    /// </remarks>
     /// <exception cref="IncompleteSnapshotException">The active flag was not captured.</exception>
     /// <exception cref="TmuxProtocolException">The captured flag is neither zero nor one.</exception>
-    public bool IsActive => ReadSnapshot("window_active") switch
+    public bool Active => ReadSnapshot("window_active") switch
     {
         "1" => true,
         "0" => false,
@@ -33,13 +37,6 @@ public sealed partial class Window
             value,
             TmuxDispatchState.NotDispatched),
     };
-
-    /// <summary>Gets whether this is the current window of the session it was read through.</summary>
-    /// <remarks>
-    /// A window linked into several sessions can be current in one and not in
-    /// another, as with <see cref="Index" />.
-    /// </remarks>
-    public bool Active => ReadSnapshot("window_active") == "1";
 
     /// <summary>Gets whether a bell rang in the window since it was last the current window.</summary>
     /// <remarks>tmux sets it only while <c>monitor-bell</c> is on, which it is by default.</remarks>

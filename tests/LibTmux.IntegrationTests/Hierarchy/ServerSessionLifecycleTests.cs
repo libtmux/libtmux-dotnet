@@ -472,6 +472,41 @@ public sealed class ServerSessionLifecycleTests
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),
         SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    public async Task Session_lookup_by_name_is_exact_and_string_overloads_work()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+            IsolatedOptions(),
+            token);
+        Server server = owned.Value;
+
+        Session workspace = await server.CreateSessionAsync("workspace", token);
+        Assert.Null(await server.FindSessionAsync("work", token));
+        await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => server.GetSessionAsync("work", token));
+
+        Session work = await server.CreateSessionAsync("work", token);
+        Assert.Equal(work.Id, (await server.FindSessionAsync("work", token))?.Id);
+        Assert.Equal(workspace.Id, (await server.GetSessionAsync("workspace", token)).Id);
+        Session dash = await server.CreateSessionAsync("-dash", token);
+        Assert.Equal(dash.Id, (await server.FindSessionAsync("-dash", token))?.Id);
+        // tmux resolves '=$0:' as session id $0 before checking names.
+        Session dollar = await server.CreateSessionAsync("$0", token);
+        Assert.Equal(dollar.Id, (await server.FindSessionAsync("$0", token))?.Id);
+        await Assert.ThrowsAsync<ArgumentException>(() => server.FindSessionAsync("bad:name", token));
+
+        Window initial = Assert.Single(await work.GetWindowsAsync(token));
+        Window trailing = await work.CreateWindowAsync("editor", token);
+        // Insert after the non-last window to prove WindowDirection.After bites.
+        Window inserted = await initial.CreateWindowAsync("logs", token);
+        Assert.Equal("editor", trailing.Name);
+        Assert.Equal("logs", inserted.Name);
+        Assert.Equal(initial.Index + 1, inserted.Index);
+    }
+
+    [Fact(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
     public async Task New_session_flags_emit_exact_argv()
     {
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(

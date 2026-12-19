@@ -114,6 +114,22 @@ internal sealed class MaterializationQuery
     }
 
     [UnsupportedOSPlatform("windows")]
+    internal Task<IReadOnlyDictionary<string, string?>?> FetchSessionByExactNameAsync(
+        string exactName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(exactName);
+        // display-message expects a pane target, so an exact session name
+        // needs the trailing ':' terminator or tmux looks for a window name.
+        return ReadAsync(
+            "list-sessions",
+            "session_name",
+            exactName,
+            new TmuxTarget($"={exactName}:"),
+            cancellationToken);
+    }
+
+    [UnsupportedOSPlatform("windows")]
     private async Task<IReadOnlyDictionary<string, string?>?> ReadAsync(
         string listCommand,
         string idWireName,

@@ -36,6 +36,16 @@ public sealed class HierarchyRelationErrorTests
         Assert.Throws<IncompleteSnapshotException>(() => window.Session);
     }
 
+    [Fact]
+    public void Window_active_validates_captured_flag_strictly()
+    {
+        Assert.True(CreateWindow(new Dictionary<string, string?> { ["window_active"] = "1" }).Active);
+        Assert.False(CreateWindow(new Dictionary<string, string?> { ["window_active"] = "0" }).Active);
+        Assert.Throws<IncompleteSnapshotException>(() => CreateWindow(new Dictionary<string, string?>()).Active);
+        Assert.Throws<TmuxProtocolException>(
+            () => CreateWindow(new Dictionary<string, string?> { ["window_active"] = "yes" }).Active);
+    }
+
     private static Pane CreatePane(IReadOnlyDictionary<string, string?> snapshot)
     {
         TmuxConnection connection = CreateConnection();

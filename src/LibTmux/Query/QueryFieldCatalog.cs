@@ -242,8 +242,8 @@ public static class QueryFieldCatalog
                 typeof(CapturedRelation<Window>)),
             RelationShape: new(QueryRelationCardinality.Many, QueryTarget.Window, SnapshotDepth.Windows)),
         new(
-            "window_active", QueryTarget.Window, QueryValueKind.Boolean, typeof(Window), nameof(Window.IsActive),
-            new(static element => ((Window)element).IsActive, typeof(bool))),
+            "window_active", QueryTarget.Window, QueryValueKind.Boolean, typeof(Window), nameof(Window.Active),
+            new(static element => ((Window)element).Active, typeof(bool))),
         new(
             "window_active_pane", QueryTarget.Window, null, typeof(Window), nameof(Window.ActivePane),
             Relation: new(static element => ((Window)element).ActivePane.Value, typeof(Pane)),
@@ -451,12 +451,6 @@ public static class QueryFieldCatalog
 
     internal static bool TryGetWireName(Type owner, string property, out string wireName)
     {
-        if (owner == typeof(Window) && property == nameof(Window.Active))
-        {
-            wireName = "window_active";
-            return true;
-        }
-
         foreach (FieldDefinition field in Fields)
         {
             if (field.Owner == owner

@@ -213,7 +213,11 @@ public sealed partial class Pane
     /// <summary>Shows a message on the client viewing this pane.</summary>
     /// <param name="request">The message to show.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
-    /// <returns>The printed lines when the request asked for them, else null.</returns>
+    /// <returns>
+    /// The rendered lines when <see cref="DisplayMessageRequest.ReturnText" />
+    /// is set (empty when nothing was printed), or <see langword="null" /> when
+    /// the request did not ask to return text.
+    /// </returns>
     /// <remarks>
     /// A message with no client to show it on is not a failure, so tmux's
     /// complaint is logged rather than raised.
@@ -353,11 +357,11 @@ public sealed partial class Pane
         return RunAsync(arguments, cancellationToken);
     }
 
-    /// <summary>Opens the window finder in this pane.</summary>
+    /// <summary>Opens the interactive window finder in this pane.</summary>
     /// <param name="request">What to look for.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     [UnsupportedOSPlatform("windows")]
-    public Task FindWindowAsync(
+    public Task OpenWindowFinderAsync(
         FindWindowRequest request,
         CancellationToken cancellationToken = default)
     {

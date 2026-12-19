@@ -139,7 +139,7 @@ public sealed partial class Pane
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <returns>A replacement handle carrying the state afterwards.</returns>
     [UnsupportedOSPlatform("windows")]
-    public async Task<Pane> EnterAsync(CancellationToken cancellationToken = default)
+    public async Task<Pane> SendEnterAsync(CancellationToken cancellationToken = default)
     {
         return await TmuxMutationSequence.RunAsync(
                 () => RunAsync(["send-keys", "-t", Target, "Enter"], cancellationToken),

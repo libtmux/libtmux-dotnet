@@ -299,7 +299,7 @@ internal static class Program
         QueryDocument graphQuery = QueryExtensions.Translate<Window>(window => window.Name == "package-graph"
             && window.LinkedSessions.Any(session => session.Name == "package-other"));
         IReadOnlyList<Window> placements = snapshot.Windows.Matching(QueryJson.Deserialize(QueryJson.Serialize(graphQuery)));
-        QueryDocument selected = QueryExtensions.Translate<Window>(window => window.IsActive && window.Index == 5);
+        QueryDocument selected = QueryExtensions.Translate<Window>(window => window.Active && window.Index == 5);
         QueryDocument parent = QueryExtensions.Translate<Pane>(pane => pane.Window.Session.Name == "package-other"
             && pane.Window.Name == "package-graph");
         QueryDocument descendants = QueryExtensions.Translate<Session>(session => session.Panes.Any(pane => pane.CurrentPath == path));

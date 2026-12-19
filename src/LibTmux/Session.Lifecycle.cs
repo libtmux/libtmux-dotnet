@@ -295,6 +295,20 @@ public sealed partial class Session
         (await CreateWindowCoreAsync(request ?? new NewWindowRequest(), false, cancellationToken)
             .ConfigureAwait(false)).Window;
 
+    /// <summary>Creates a detached window in this session with the given name.</summary>
+    /// <param name="name">The window name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The created window.</returns>
+    /// <exception cref="ArgumentException">The name is blank.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<Window> CreateWindowAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return CreateWindowAsync(new NewWindowRequest { Name = name }, cancellationToken);
+    }
+
     /// <summary>Creates a window and returns its initial pane identity.</summary>
     /// <param name="request">The window to create.</param>
     /// <param name="cancellationToken">Cancels creation and readback.</param>

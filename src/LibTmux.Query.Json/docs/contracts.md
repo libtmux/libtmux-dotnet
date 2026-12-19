@@ -30,7 +30,7 @@ Portable string operations read null as empty, matching tmux format expansion.
 
 `pane_current_path`, `window_active` and `window_index` query captured working
 directories and session-relative window placements.
-[`Window.IsActive`][api-window-isactive] and [`Window.Index`][api-window-index]
+[`Window.Active`][api-window-active] and [`Window.Index`][api-window-index]
 describe the placement this handle was captured through. Two handles for the
 same linked window can disagree on both values.
 
@@ -73,4 +73,4 @@ Pin the same LibTmux version on both sides of a process boundary.
 [api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/
 [api-unsupportedqueryexpressionexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsupportedqueryexpressionexception/
 [api-window-index]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-index/
-[api-window-isactive]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-isactive/
+[api-window-active]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-active/

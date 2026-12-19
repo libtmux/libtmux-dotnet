@@ -91,12 +91,12 @@ namespace LibTmux;
 /// </para>
 /// <list type="bullet">
 /// <item>
-/// <description>Get: <see cref="Server.GetSessionAsync" />,
+/// <description>Get: <see cref="Server.GetSessionAsync(SessionId, CancellationToken)" />,
 /// <see cref="Server.GetWindowAsync" />,
 /// <see cref="Server.GetPaneAsync" /></description>
 /// </item>
 /// <item>
-/// <description>Find: <see cref="Server.FindSessionAsync" />,
+/// <description>Find: <see cref="Server.FindSessionAsync(SessionId, CancellationToken)" />,
 /// <see cref="Server.FindWindowAsync" />,
 /// <see cref="Server.FindPaneAsync" /></description>
 /// </item>
@@ -179,7 +179,7 @@ namespace LibTmux;
 /// <see cref="Session" />, <see cref="Window" />, and <see cref="Pane" />.
 /// </para>
 /// <para>
-/// <see cref="Server.CreateSessionAsync" />,
+/// <see cref="Server.CreateSessionAsync(NewSessionRequest?, CancellationToken)" />,
 /// <see cref="Server.CreateSessionWithReceiptAsync" />,
 /// <see cref="Server.CreateOwnedSessionAsync" />,
 /// <see cref="Server.KillSessionAsync" />, <see cref="Server.KillAsync" />,

@@ -2016,6 +2016,54 @@
       "returnType": "System.Threading.Tasks.Task<'T>"
     },
     {
+      "id": "M:LibTmux.FSharp.Options.setRaw(System.Threading.CancellationToken,System.String,System.String,LibTmux.TmuxOptions)",
+      "package": "LibTmux.FSharp",
+      "name": "setRaw",
+      "declaringType": "T:LibTmux.FSharp.Options",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val setRaw: cancellationToken: System.Threading.CancellationToken -> name: Microsoft.FSharp.Core.string -> value: Microsoft.FSharp.Core.string -> options: LibTmux.TmuxOptions -> System.Threading.Tasks.Task<LibTmux.TmuxOptionValue>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.string -> Microsoft.FSharp.Core.string -> LibTmux.TmuxOptions -> System.Threading.Tasks.Task<LibTmux.TmuxOptionValue>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "value",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.TmuxOptions"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiledName": "setRaw",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.TmuxOptionValue>"
+    },
+    {
       "id": "M:LibTmux.FSharp.Options.set``1(System.Threading.CancellationToken,LibTmux.TmuxOptionKey{``0},``0,LibTmux.TmuxOptions)",
       "package": "LibTmux.FSharp",
       "name": "set",
@@ -2068,6 +2116,90 @@
           "name": "T"
         }
       ],
+      "returnType": "System.Threading.Tasks.Task"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Options.tryGetRaw(System.Threading.CancellationToken,System.String,LibTmux.TmuxOptions)",
+      "package": "LibTmux.FSharp",
+      "name": "tryGetRaw",
+      "declaringType": "T:LibTmux.FSharp.Options",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val tryGetRaw: cancellationToken: System.Threading.CancellationToken -> name: Microsoft.FSharp.Core.string -> options: LibTmux.TmuxOptions -> System.Threading.Tasks.Task<LibTmux.TmuxOption Microsoft.FSharp.Core.option>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.string -> LibTmux.TmuxOptions -> System.Threading.Tasks.Task<LibTmux.TmuxOption Microsoft.FSharp.Core.option>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.TmuxOptions"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "tryGetRaw",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.TmuxOption Microsoft.FSharp.Core.option>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Options.unset(System.Threading.CancellationToken,System.String,LibTmux.TmuxOptions)",
+      "package": "LibTmux.FSharp",
+      "name": "unset",
+      "declaringType": "T:LibTmux.FSharp.Options",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val unset: cancellationToken: System.Threading.CancellationToken -> name: Microsoft.FSharp.Core.string -> options: LibTmux.TmuxOptions -> System.Threading.Tasks.Task",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.string -> LibTmux.TmuxOptions -> System.Threading.Tasks.Task"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.TmuxOptions"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "unset",
+      "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task"
     },
     {
@@ -2639,6 +2771,42 @@
       "compiledName": "sendAndWaitFor",
       "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task<LibTmux.PaneWaitResult>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Pane.sendEnter(System.Threading.CancellationToken,LibTmux.Pane)",
+      "package": "LibTmux.FSharp",
+      "name": "sendEnter",
+      "declaringType": "T:LibTmux.FSharp.Pane",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val sendEnter: cancellationToken: System.Threading.CancellationToken -> pane: LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.Pane -> System.Threading.Tasks.Task<LibTmux.Pane>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "pane",
+          "optional": false,
+          "type": "LibTmux.Pane"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1
+      ],
+      "compiledName": "sendEnter",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
     },
     {
       "id": "M:LibTmux.FSharp.Pane.sendKeys(System.Threading.CancellationToken,LibTmux.SendKeysRequest,LibTmux.Pane)",
@@ -3945,6 +4113,48 @@
       "returnType": "System.Threading.Tasks.Task<LibTmux.Session Microsoft.FSharp.Core.option>"
     },
     {
+      "id": "M:LibTmux.FSharp.Server.tryFindSessionByName(System.Threading.CancellationToken,System.String,LibTmux.Server)",
+      "package": "LibTmux.FSharp",
+      "name": "tryFindSessionByName",
+      "declaringType": "T:LibTmux.FSharp.Server",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val tryFindSessionByName: cancellationToken: System.Threading.CancellationToken -> name: Microsoft.FSharp.Core.string -> server: LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.Session Microsoft.FSharp.Core.option>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.string -> LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.Session Microsoft.FSharp.Core.option>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "server",
+          "optional": false,
+          "type": "LibTmux.Server"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "tryFindSessionByName",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Session Microsoft.FSharp.Core.option>"
+    },
+    {
       "id": "M:LibTmux.FSharp.Server.tryFindWindow(System.Threading.CancellationToken,LibTmux.WindowId,LibTmux.Server)",
       "package": "LibTmux.FSharp",
       "name": "tryFindWindow",
@@ -4087,6 +4297,48 @@
       "compiledName": "activePane",
       "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task<LibTmux.Pane>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Session.createWindowNamed(System.Threading.CancellationToken,System.String,LibTmux.Session)",
+      "package": "LibTmux.FSharp",
+      "name": "createWindowNamed",
+      "declaringType": "T:LibTmux.FSharp.Session",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val createWindowNamed: cancellationToken: System.Threading.CancellationToken -> name: Microsoft.FSharp.Core.string -> session: LibTmux.Session -> System.Threading.Tasks.Task<LibTmux.Window>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> Microsoft.FSharp.Core.string -> LibTmux.Session -> System.Threading.Tasks.Task<LibTmux.Window>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "Microsoft.FSharp.Core.string"
+        },
+        {
+          "name": "session",
+          "optional": false,
+          "type": "LibTmux.Session"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "createWindowNamed",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
     },
     {
       "id": "M:LibTmux.FSharp.Session.holdWaitClient(System.Threading.CancellationToken,LibTmux.Session)",

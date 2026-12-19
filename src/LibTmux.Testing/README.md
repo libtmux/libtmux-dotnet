@@ -47,7 +47,7 @@ TmuxTestFactory factory = new();
 await using TemporaryHierarchyScope scope = await factory.CreateHierarchyAsync(cancellationToken: ct);
 
 await scope.Pane.SendTextAsync("echo $((6 * 7))", cancellationToken: ct);
-await scope.Pane.EnterAsync(ct);
+await scope.Pane.SendEnterAsync(ct);
 
 // The product is printed only once the shell has run the line.
 string screen = await TmuxWait.UntilAsync(

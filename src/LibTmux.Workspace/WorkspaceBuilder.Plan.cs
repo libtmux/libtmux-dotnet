@@ -40,8 +40,9 @@ public sealed partial class WorkspaceBuilder
         Server? observed = await _server.InspectAsync(cancellationToken).ConfigureAwait(false);
         if (observed is null && policy.ServerStartup == WorkspaceServerStartup.RequireExisting)
             throw new LibTmuxException("The workspace plan requires an existing daemon.", TmuxDispatchState.NotDispatched);
-        Session? existing = observed is null ? null : (await observed.GetSessionsAsync(cancellationToken).ConfigureAwait(false))
-            .SingleOrDefault(session => string.Equals(session.Name, sessionName, StringComparison.Ordinal));
+        Session? existing = observed is null
+            ? null
+            : await observed.FindSessionAsync(sessionName, cancellationToken).ConfigureAwait(false);
         if (existing is not null && policy.ExistingSession == WorkspaceExistingSession.Error)
         {
             throw new TmuxSessionExistsException($"Session '{sessionName}' already exists.", sessionName);

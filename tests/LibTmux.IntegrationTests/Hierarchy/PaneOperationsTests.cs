@@ -152,7 +152,7 @@ public sealed class PaneOperationsTests
         await pane.SendKeysAsync(
             new SendKeysRequest { Text = "echo 'A;'", Enter = false, Literal = true },
             token);
-        Assert.Equal(pane.Id, (await pane.EnterAsync(token)).Id);
+        Assert.Equal(pane.Id, (await pane.SendEnterAsync(token)).Id);
         Assert.Contains("A;", await ReadPaneAsync(pane, "A;", token), StringComparison.Ordinal);
 
         // Enter must be its own command: appended to the same literal send it
@@ -174,7 +174,7 @@ public sealed class PaneOperationsTests
             " echo hidden",
             await ReadPaneAsync(pane, " echo hidden", token),
             StringComparison.Ordinal);
-        await pane.EnterAsync(token);
+        await pane.SendEnterAsync(token);
 
         // The extremes render as a lone hyphen in their own token, so asking
         // for the whole history returns more than the visible pane alone.
@@ -467,7 +467,7 @@ public sealed class PaneOperationsTests
         await pane.ChooseBufferAsync(token);
         await pane.ChooseClientAsync(token);
         await pane.ChooseTreeAsync(new ChooseTreeRequest { Sort = ChooseTreeSort.Name }, token);
-        await pane.FindWindowAsync(new FindWindowRequest("nothing-matches"), token);
+        await pane.OpenWindowFinderAsync(new FindWindowRequest("nothing-matches"), token);
         Assert.Equal(pane.Id, (await pane.RefreshAsync(token)).Id);
     }
 

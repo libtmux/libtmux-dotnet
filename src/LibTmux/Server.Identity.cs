@@ -237,6 +237,62 @@ public sealed partial class Server : IEquatable<Server>
         return row is null ? null : RelationReader.ToSession(owner, row);
     }
 
+    /// <summary>Reads one session by exact name, throwing when it is absent.</summary>
+    /// <param name="name">The exact session name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>A materialized session carrying captured scalar state.</returns>
+    /// <exception cref="ArgumentException">The name is blank or contains a control character, <c>:</c>, or <c>.</c>.</exception>
+    /// <exception cref="TmuxObjectNotFoundException">The session does not exist.</exception>
+    /// <exception cref="LibTmuxException">The lookup failed, including an absent daemon.</exception>
+    /// <remarks>A handle that has not found a live server yet discovers one first.</remarks>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<Session> GetSessionAsync(
+        string name,
+        CancellationToken cancellationToken = default) =>
+        await FindSessionAsync(name, cancellationToken).ConfigureAwait(false)
+        ?? throw new TmuxObjectNotFoundException($"tmux has no session named '{name}'.", name);
+
+    /// <summary>Reads one session by exact name, returning null when it is absent.</summary>
+    /// <param name="name">The exact session name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>A materialized session, or null after a successful read finds no match.</returns>
+    /// <exception cref="ArgumentException">The name is blank or contains a control character, <c>:</c>, or <c>.</c>.</exception>
+    /// <exception cref="LibTmuxException">The lookup failed, including an absent daemon.</exception>
+    /// <remarks>
+    /// Matches the session name with ordinal equality rather than tmux's prefix
+    /// matching. A handle that has not found a live server yet discovers one first.
+    /// </remarks>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<Session?> FindSessionAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        SessionName.Validate(name);
+        Server owner = await ListingOwnerAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<string, string?>? row;
+        if (name.StartsWith('$'))
+        {
+            // tmux resolves '=$0:' as session id $0 before checking names, so
+            // list sessions and match session_name with ordinal equality.
+            IReadOnlyList<IReadOnlyDictionary<string, string?>> rows =
+                await RelationReader.ListAsync(owner, "list-sessions", [], cancellationToken)
+                    .ConfigureAwait(false);
+            row = rows.FirstOrDefault(candidate =>
+                candidate.TryGetValue("session_name", out string? candidateName)
+                && string.Equals(candidateName, name, StringComparison.Ordinal));
+        }
+        else
+        {
+            row = await RelationReader.FindSessionByExactNameAsync(
+                    owner,
+                    name,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return row is null ? null : RelationReader.ToSession(owner, row);
+    }
+
     /// <summary>Reads one window by identifier, throwing when it is absent.</summary>
     /// <param name="id">The window identifier.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>

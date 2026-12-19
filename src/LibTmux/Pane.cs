@@ -86,7 +86,7 @@ namespace LibTmux;
 /// <item>
 /// <description>Keys: <see cref="Pane.SendKeysAsync" />,
 /// <see cref="Pane.SendPrefixAsync" />,
-/// <see cref="Pane.EnterAsync" /></description>
+/// <see cref="Pane.SendEnterAsync" /></description>
 /// </item>
 /// <item>
 /// <description>Paste: <see cref="Pane.PasteBufferAsync" /></description>
@@ -199,7 +199,7 @@ namespace LibTmux;
 /// <description>Choosers: <see cref="Pane.ChooseTreeAsync" />,
 /// <see cref="Pane.ChooseBufferAsync" />,
 /// <see cref="Pane.ChooseClientAsync" />,
-/// <see cref="Pane.FindWindowAsync" /></description>
+/// <see cref="Pane.OpenWindowFinderAsync" /></description>
 /// </item>
 /// <item>
 /// <description>Overlays: <see cref="Pane.DisplayPopupAsync" />,

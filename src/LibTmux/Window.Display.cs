@@ -13,7 +13,11 @@ public sealed partial class Window
     /// <summary>Shows a message on the client viewing this window.</summary>
     /// <param name="request">The message to show.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
-    /// <returns>The printed lines when the request asked for them, else null.</returns>
+    /// <returns>
+    /// The rendered lines when <see cref="DisplayMessageRequest.ReturnText" />
+    /// is set (empty when nothing was printed), or <see langword="null" /> when
+    /// the request did not ask to return text.
+    /// </returns>
     /// <exception cref="ArgumentException">
     /// The request asks to redraw the pane, which only a pane can honour.
     /// </exception>

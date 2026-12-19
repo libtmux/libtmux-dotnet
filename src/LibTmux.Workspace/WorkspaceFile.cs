@@ -398,7 +398,7 @@ public sealed class WorkspaceFile
             }
 
             windows[windowIndex] = new WorkspaceWindow(
-                windowName: window.Name, layout: window.Layout, focus: window.IsActive, panes: panes,
+                windowName: window.Name, layout: window.Layout, focus: window.Active, panes: panes,
                 windowIndex: window.Edge.WindowIndex);
         }
 

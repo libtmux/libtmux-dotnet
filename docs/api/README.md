@@ -255,19 +255,18 @@ modes differ.
 | `LibTmux.Pane.DisplayMessageAsync(LibTmux.DisplayMessageRequest,System.Threading.CancellationToken)` | Shows a message on the client viewing this pane. |
 | `LibTmux.Pane.DisplayPaneNumbersAsync(System.Nullable{System.TimeSpan},System.Boolean,System.Threading.CancellationToken)` | Shows the pane numbers on every client. |
 | `LibTmux.Pane.DisplayPopupAsync(LibTmux.DisplayPopupRequest,System.Threading.CancellationToken)` | Shows a popup over the client viewing this pane. |
-| `LibTmux.Pane.EnterAsync(System.Threading.CancellationToken)` | Presses Enter in the pane. |
 | `LibTmux.Pane.EnterClockModeAsync(System.Threading.CancellationToken)` | Puts the pane into clock mode. |
 | `LibTmux.Pane.EnterCopyModeAsync(LibTmux.CopyModeRequest,System.Threading.CancellationToken)` | Puts the pane into copy mode. |
 | `LibTmux.Pane.EnterCustomizeModeAsync(System.Threading.CancellationToken)` | Puts the pane into customize mode. |
 | `LibTmux.Pane.Equals(LibTmux.Pane)` | Inherits the base member contract. |
 | `LibTmux.Pane.Equals(System.Object)` | Inherits the base member contract. |
 | `LibTmux.Pane.ExecuteCommandAsync(System.Collections.Generic.IReadOnlyList{System.String},System.String,System.Threading.CancellationToken)` | Executes one raw tmux command against this pane. |
-| `LibTmux.Pane.FindWindowAsync(LibTmux.FindWindowRequest,System.Threading.CancellationToken)` | Opens the window finder in this pane. |
 | `LibTmux.Pane.FromEnvironmentAsync(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)` | Returns the pane this process was spawned in. |
 | `LibTmux.Pane.GetHashCode` | Inherits the base member contract. |
 | `LibTmux.Pane.JoinAsync(LibTmux.MovePaneRequest,System.Threading.CancellationToken)` | Joins this pane into another window. |
 | `LibTmux.Pane.KillAsync(System.Boolean,System.Threading.CancellationToken)` | Stops this pane. |
 | `LibTmux.Pane.MoveAsync(LibTmux.MovePaneRequest,System.Threading.CancellationToken)` | Moves this pane to another position. |
+| `LibTmux.Pane.OpenWindowFinderAsync(LibTmux.FindWindowRequest,System.Threading.CancellationToken)` | Opens the interactive window finder in this pane. |
 | `LibTmux.Pane.PasteBufferAsync(LibTmux.PasteBufferRequest,System.Threading.CancellationToken)` | Pastes a tmux buffer into the pane. |
 | `LibTmux.Pane.PipeAsync(LibTmux.PipePaneRequest,System.Threading.CancellationToken)` | Pipes the pane's input or output through a command. |
 | `LibTmux.Pane.ReadOutputSinceAsync(LibTmux.PaneOutputPosition,System.Threading.CancellationToken)` | Reads what the pane has printed since a position, and where this read finished. |
@@ -278,6 +277,7 @@ modes differ.
 | `LibTmux.Pane.RunAsync(LibTmux.PaneRunRequest,System.Threading.CancellationToken)` | Runs a shell command in the pane and waits for its exit status. |
 | `LibTmux.Pane.RunAsync(System.String,System.TimeSpan,System.Threading.CancellationToken)` | Runs a shell command in the pane and waits for its exit status. |
 | `LibTmux.Pane.SelectAsync(LibTmux.SelectPaneRequest,System.Threading.CancellationToken)` | Selects this pane. |
+| `LibTmux.Pane.SendEnterAsync(System.Threading.CancellationToken)` | Presses Enter in the pane. |
 | `LibTmux.Pane.SendKeysAndWaitAsync(LibTmux.SendKeysRequest,LibTmux.PaneWaitRequest,System.Threading.CancellationToken)` | Sends keys to the pane and waits for what it prints in response. |
 | `LibTmux.Pane.SendKeysAsync(LibTmux.SendKeysRequest,System.Threading.CancellationToken)` | Sends keys to the pane. |
 | `LibTmux.Pane.SendPrefixAsync(System.Boolean,System.Threading.CancellationToken)` | Sends the configured prefix key to the pane. |
@@ -357,6 +357,7 @@ modes differ.
 | `LibTmux.Server.CreateOwnedAsync(LibTmux.ServerConnectionOptions,System.Threading.CancellationToken)` | Starts a server and takes ownership of it. |
 | `LibTmux.Server.CreateOwnedSessionAsync(LibTmux.NewSessionRequest,System.Threading.CancellationToken)` | Creates a session and takes ownership of it. |
 | `LibTmux.Server.CreateSessionAsync(LibTmux.NewSessionRequest,System.Threading.CancellationToken)` | Creates a session. |
+| `LibTmux.Server.CreateSessionAsync(System.String,System.Threading.CancellationToken)` | Creates a detached session with the given name. |
 | `LibTmux.Server.CreateSessionWithReceiptAsync(LibTmux.NewSessionRequest,System.Threading.CancellationToken)` | Creates a session and returns its initial window and pane identities. |
 | `LibTmux.Server.DetachAllClientsAsync(System.String,System.String,System.Threading.CancellationToken)` | Detaches every client except one. |
 | `LibTmux.Server.DetachClientAsync(System.String,System.String,System.Threading.CancellationToken)` | Detaches one client. |
@@ -367,6 +368,7 @@ modes differ.
 | `LibTmux.Server.ExecuteCommandAsync(System.Collections.Generic.IReadOnlyList{System.String},System.Threading.CancellationToken)` | Executes one raw tmux command. |
 | `LibTmux.Server.FindPaneAsync(LibTmux.PaneId,System.Threading.CancellationToken)` | Reads one pane by identifier, returning null when it is absent. |
 | `LibTmux.Server.FindSessionAsync(LibTmux.SessionId,System.Threading.CancellationToken)` | Reads one session by identifier, returning null when it is absent. |
+| `LibTmux.Server.FindSessionAsync(System.String,System.Threading.CancellationToken)` | Reads one session by exact name, returning null when it is absent. |
 | `LibTmux.Server.FindWindowAsync(LibTmux.WindowId,System.Threading.CancellationToken)` | Reads one window by identifier, returning null when it is absent. |
 | `LibTmux.Server.FromEnvironment(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})` | Returns the server whose pane this process was spawned in. |
 | `LibTmux.Server.GetAttachedSessionsAsync(System.Threading.CancellationToken)` | Reads every session with at least one attached client. |
@@ -378,6 +380,7 @@ modes differ.
 | `LibTmux.Server.GetPanesAsync(System.Threading.CancellationToken)` | Reads every pane on this server. |
 | `LibTmux.Server.GetPromptHistoryAsync(System.Nullable{LibTmux.PromptType},System.Threading.CancellationToken)` | Reads what has been typed at command prompts. |
 | `LibTmux.Server.GetSessionAsync(LibTmux.SessionId,System.Threading.CancellationToken)` | Reads one session by identifier, throwing when it is absent. |
+| `LibTmux.Server.GetSessionAsync(System.String,System.Threading.CancellationToken)` | Reads one session by exact name, throwing when it is absent. |
 | `LibTmux.Server.GetSessionsAsync(System.Threading.CancellationToken)` | Reads every session on this server. |
 | `LibTmux.Server.GetWindowAsync(LibTmux.WindowId,System.Threading.CancellationToken)` | Reads one window by identifier, throwing when it is absent. |
 | `LibTmux.Server.GetWindowsAsync(System.Threading.CancellationToken)` | Reads every window on this server. |
@@ -422,6 +425,7 @@ modes differ.
 | `LibTmux.Session.AttachAsync(LibTmux.AttachSessionRequest,System.Threading.CancellationToken)` | Attaches a client to this session. |
 | `LibTmux.Session.CreateOwnedWindowAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)` | Creates a window in this session and takes ownership of it. |
 | `LibTmux.Session.CreateWindowAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)` | Creates a window in this session. |
+| `LibTmux.Session.CreateWindowAsync(System.String,System.Threading.CancellationToken)` | Creates a detached window in this session with the given name. |
 | `LibTmux.Session.CreateWindowWithReceiptAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)` | Creates a window and returns its initial pane identity. |
 | `LibTmux.Session.DetachClientAsync(System.String,System.Threading.CancellationToken)` | Detaches every client attached to this session. |
 | `LibTmux.Session.Equals(LibTmux.Session)` | Inherits the base member contract. |
@@ -520,10 +524,14 @@ modes differ.
 | `LibTmux.TmuxHookEntry.#ctor(System.Int32,System.String)` | Initializes one hook entry. |
 | `LibTmux.TmuxHooks.GetAllAsync(LibTmux.ListHooksRequest,System.Threading.CancellationToken)` | Reads every hook in the scope. |
 | `LibTmux.TmuxHooks.GetAsync(LibTmux.HookRequest,System.Threading.CancellationToken)` | Reads one hook. |
+| `LibTmux.TmuxHooks.GetAsync(System.String,System.Threading.CancellationToken)` | Reads one hook by name. |
 | `LibTmux.TmuxHooks.RunAsync(LibTmux.HookRequest,System.Threading.CancellationToken)` | Runs a hook's commands now, without waiting for it to fire. |
+| `LibTmux.TmuxHooks.RunAsync(System.String,System.Threading.CancellationToken)` | Runs a hook's commands now by name, without waiting for it to fire. |
 | `LibTmux.TmuxHooks.SetAsync(LibTmux.SetHookRequest,System.Threading.CancellationToken)` | Sets one hook entry. |
 | `LibTmux.TmuxHooks.SetAsync(LibTmux.SetHooksRequest,System.Threading.CancellationToken)` | Sets several entries of one hook. |
+| `LibTmux.TmuxHooks.SetAsync(System.String,System.String,System.Threading.CancellationToken)` | Sets one hook entry by name. |
 | `LibTmux.TmuxHooks.UnsetAsync(LibTmux.HookRequest,System.Threading.CancellationToken)` | Removes a hook. |
+| `LibTmux.TmuxHooks.UnsetAsync(System.String,System.Threading.CancellationToken)` | Removes a hook by name. |
 | `LibTmux.TmuxInvocation.#ctor(System.Collections.Generic.IReadOnlyList{System.String})` | Initializes an invocation. |
 | `LibTmux.TmuxKeys.BindAsync(LibTmux.BindKeyRequest,System.Threading.CancellationToken)` | Binds a key to a tmux command. |
 | `LibTmux.TmuxKeys.GetAllAsync(System.String,System.String,System.Threading.CancellationToken)` | Reads the bindings as tmux rendered them. |
@@ -541,10 +549,13 @@ modes differ.
 | `LibTmux.TmuxOptionValue.#ctor(System.String,LibTmux.TmuxOptionState,System.Nullable{System.Boolean},System.Nullable{System.Int64})` | Initializes an option value. |
 | `LibTmux.TmuxOptions.GetAllAsync(LibTmux.GetOptionsRequest,System.Threading.CancellationToken)` | Reads every option in the scope. |
 | `LibTmux.TmuxOptions.GetAsync(LibTmux.GetOptionRequest,System.Threading.CancellationToken)` | Reads one option. |
+| `LibTmux.TmuxOptions.GetAsync(System.String,System.Threading.CancellationToken)` | Reads one option from this scope, returning null when unset. |
 | ```LibTmux.TmuxOptions.GetAsync``1(LibTmux.TmuxOptionKey{``0},System.Threading.CancellationToken)``` | Reads the value an option has in this scope, as its key's type. |
 | `LibTmux.TmuxOptions.SetAsync(LibTmux.SetOptionRequest,System.Threading.CancellationToken)` | Sets one option. |
+| `LibTmux.TmuxOptions.SetAsync(System.String,System.String,System.Threading.CancellationToken)` | Sets one option in this scope. |
 | ```LibTmux.TmuxOptions.SetAsync``1(LibTmux.TmuxOptionKey{``0},``0,System.Threading.CancellationToken)``` | Sets an option in this scope from a value of its key's type. |
 | `LibTmux.TmuxOptions.UnsetAsync(LibTmux.UnsetOptionRequest,System.Threading.CancellationToken)` | Unsets one option, returning it to what it inherits. |
+| `LibTmux.TmuxOptions.UnsetAsync(System.String,System.Threading.CancellationToken)` | Unsets one option in this scope, returning it to what it inherits. |
 | `LibTmux.TmuxOutputEvent.#ctor(LibTmux.PaneId,System.String)` | Bytes a pane wrote. |
 | `LibTmux.TmuxPaneContinuedEvent.#ctor(LibTmux.PaneId)` | tmux resumed sending a pane's output to this client. |
 | `LibTmux.TmuxPaneException.#ctor(System.String,LibTmux.PaneId,System.Exception)` | Initializes the exception for one pane. |
@@ -596,6 +607,7 @@ modes differ.
 | `LibTmux.WaitForRequest.ToCommand` | Returns a channel request as one tmux command. |
 | `LibTmux.Window.CreatePaneAsync(LibTmux.NewPaneRequest,System.Threading.CancellationToken)` | Creates a floating pane in this window. |
 | `LibTmux.Window.CreateWindowAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)` | Creates a window next to this one. |
+| `LibTmux.Window.CreateWindowAsync(System.String,System.Threading.CancellationToken)` | Creates a window immediately after this one with the given name. |
 | `LibTmux.Window.DisplayMessageAsync(LibTmux.DisplayMessageRequest,System.Threading.CancellationToken)` | Shows a message on the client viewing this window. |
 | `LibTmux.Window.Equals(LibTmux.Window)` | Inherits the base member contract. |
 | `LibTmux.Window.Equals(System.Object)` | Inherits the base member contract. |
@@ -1250,7 +1262,7 @@ modes differ.
 | `LibTmux.UnsupportedQueryExpressionException.Expression` | Gets the expression that could not be translated. |
 | `LibTmux.WaitForRequest.Channel` | Gets the channel name. |
 | `LibTmux.WaitForRequest.Mode` | Gets what to do with it. |
-| `LibTmux.Window.Active` | Gets whether this is the current window of the session it was read through. |
+| `LibTmux.Window.Active` | Gets whether this captured placement is the selected window in its session. |
 | `LibTmux.Window.ActivePane` | Gets the captured active pane, or an uncaptured relation. |
 | `LibTmux.Window.ActivityAlert` | Gets whether the window printed since it was last the current window. |
 | `LibTmux.Window.BellAlert` | Gets whether a bell rang in the window since it was last the current window. |
@@ -1262,7 +1274,6 @@ modes differ.
 | `LibTmux.Window.Hooks` | Gets the hooks of this window. |
 | `LibTmux.Window.Id` | Gets the window identifier. |
 | `LibTmux.Window.Index` | Gets the index this window holds in its session. |
-| `LibTmux.Window.IsActive` | Gets whether this captured placement is the selected window in its session. |
 | `LibTmux.Window.Layout` | Gets the layout string captured with this handle. |
 | `LibTmux.Window.LinkedSessions` | Gets the sessions the capture found this window linked into. |
 | `LibTmux.Window.Name` | Gets the window name captured with this handle. |

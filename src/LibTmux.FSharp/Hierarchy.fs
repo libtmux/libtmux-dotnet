@@ -139,9 +139,15 @@ module Server =
     let capture (cancellationToken: CancellationToken) depth (server: LibTmux.Server) =
         server.CaptureSnapshotAsync(depth, cancellationToken)
 
-    let tryFindSession (cancellationToken: CancellationToken) id (server: LibTmux.Server) =
+    let tryFindSession (cancellationToken: CancellationToken) (id: SessionId) (server: LibTmux.Server) =
         backgroundTask {
             let! session = server.FindSessionAsync(id, cancellationToken)
+            return Option.ofObj session
+        }
+
+    let tryFindSessionByName (cancellationToken: CancellationToken) (name: string) (server: LibTmux.Server) =
+        backgroundTask {
+            let! session = server.FindSessionAsync(name, cancellationToken)
             return Option.ofObj session
         }
 
@@ -186,6 +192,9 @@ module Session =
 
     let newWindow (cancellationToken: CancellationToken) (request: NewWindowRequest) (session: LibTmux.Session) =
         session.CreateWindowAsync(request, cancellationToken)
+
+    let createWindowNamed (cancellationToken: CancellationToken) (name: string) (session: LibTmux.Session) =
+        session.CreateWindowAsync(name, cancellationToken)
 
 [<RequireQualifiedAccess>]
 module Window =
@@ -279,6 +288,8 @@ module Pane =
     let sendText (cancellationToken: CancellationToken) (text: string) (pane: LibTmux.Pane) =
         pane.SendTextAsync(text, false, cancellationToken)
 
+    let sendEnter (cancellationToken: CancellationToken) (pane: LibTmux.Pane) = pane.SendEnterAsync(cancellationToken)
+
     let pressKey (cancellationToken: CancellationToken) (key: string) (pane: LibTmux.Pane) =
         ArgumentException.ThrowIfNullOrWhiteSpace(key)
         pane.SendKeysAsync(SendKeysRequest(Text = key, Enter = false), cancellationToken)
@@ -317,6 +328,18 @@ module Options =
 
     let set (cancellationToken: CancellationToken) (key: TmuxOptionKey<'T>) (value: 'T) (options: TmuxOptions) =
         options.SetAsync(key, value, cancellationToken)
+
+    let tryGetRaw (cancellationToken: CancellationToken) (name: string) (options: TmuxOptions) =
+        backgroundTask {
+            let! option = options.GetAsync(name, cancellationToken)
+            return Option.ofObj option
+        }
+
+    let setRaw (cancellationToken: CancellationToken) (name: string) (value: string) (options: TmuxOptions) =
+        options.SetAsync(name, value, cancellationToken)
+
+    let unset (cancellationToken: CancellationToken) (name: string) (options: TmuxOptions) =
+        options.UnsetAsync(name, cancellationToken)
 
 [<RequireQualifiedAccess>]
 module Chain =

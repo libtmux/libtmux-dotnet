@@ -27,7 +27,11 @@ public sealed partial class Server
     /// <summary>Grants or withdraws another user's access to this server.</summary>
     /// <param name="request">Who, and what they may do.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
-    /// <returns>The current list when it was asked for, and null otherwise.</returns>
+    /// <returns>
+    /// The access-list entries when <see cref="ServerAccessRequest.List" /> is
+    /// set (empty when none are listed), or <see langword="null" /> when the
+    /// request did not ask for a listing.
+    /// </returns>
     [UnsupportedOSPlatform("windows")]
     public async Task<IReadOnlyList<string>?> ConfigureAccessAsync(
         ServerAccessRequest request,

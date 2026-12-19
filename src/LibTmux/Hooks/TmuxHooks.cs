@@ -86,6 +86,20 @@ public sealed class TmuxHooks
     /// <summary>Gets the scope these hooks are read and written in by default.</summary>
     public OptionScope Scope { get; }
 
+    /// <summary>Reads one hook by name.</summary>
+    /// <param name="name">The hook name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The hook, or null when nothing is set for that name.</returns>
+    /// <exception cref="ArgumentException">The hook name is blank.</exception>
+    /// <remarks>
+    /// Reads <c>show-hooks</c> for this scope and matches the name client-side,
+    /// so an unset or unknown hook name returns <see langword="null" />.
+    /// </remarks>
+    public Task<TmuxHook?> GetAsync(
+        string name,
+        CancellationToken cancellationToken = default) =>
+        GetAsync(new HookRequest(name), cancellationToken);
+
     /// <summary>Reads one hook.</summary>
     /// <param name="request">Which hook to read.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
@@ -231,6 +245,19 @@ public sealed class TmuxHooks
         return arguments;
     }
 
+    /// <summary>Sets one hook entry by name.</summary>
+    /// <param name="name">The hook name.</param>
+    /// <param name="command">The tmux command the hook runs.</param>
+    /// <param name="cancellationToken">Cancels the tmux commands.</param>
+    /// <returns>The hook as tmux holds it afterwards.</returns>
+    /// <exception cref="ArgumentException">The hook name is blank.</exception>
+    /// <exception cref="TmuxOptionException">tmux rejected the hook or its command.</exception>
+    public Task<TmuxHook> SetAsync(
+        string name,
+        string command,
+        CancellationToken cancellationToken = default) =>
+        SetAsync(new SetHookRequest(name, command), cancellationToken);
+
     /// <summary>Sets one hook entry.</summary>
     /// <param name="request">Which hook to set, to what, and how.</param>
     /// <param name="cancellationToken">Cancels the tmux commands.</param>
@@ -303,6 +330,14 @@ public sealed class TmuxHooks
             .ConfigureAwait(false);
     }
 
+    /// <summary>Runs a hook's commands now by name, without waiting for it to fire.</summary>
+    /// <param name="name">The hook name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <exception cref="ArgumentException">The hook name is blank.</exception>
+    /// <exception cref="TmuxOptionException">tmux rejected the hook name.</exception>
+    public Task RunAsync(string name, CancellationToken cancellationToken = default) =>
+        RunAsync(new HookRequest(name), cancellationToken);
+
     /// <summary>Runs a hook's commands now, without waiting for it to fire.</summary>
     /// <param name="request">Which hook to run.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
@@ -312,6 +347,14 @@ public sealed class TmuxHooks
         ArgumentNullException.ThrowIfNull(request);
         return DispatchAsync(BuildRunArguments(request), request.Name, cancellationToken);
     }
+
+    /// <summary>Removes a hook by name.</summary>
+    /// <param name="name">The hook name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <exception cref="ArgumentException">The hook name is blank.</exception>
+    /// <exception cref="TmuxOptionException">tmux rejected the hook name.</exception>
+    public Task UnsetAsync(string name, CancellationToken cancellationToken = default) =>
+        UnsetAsync(new HookRequest(name), cancellationToken);
 
     /// <summary>Removes a hook.</summary>
     /// <param name="request">Which hook to remove.</param>

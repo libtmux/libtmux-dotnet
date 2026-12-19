@@ -572,7 +572,7 @@ public sealed class WorkspaceBuilderTests
             Assert.False(File.Exists(received));
 
             await using TmuxWaitChannel completion = result.Session.Server.OpenWaitChannel(completed);
-            await pane.EnterAsync(token);
+            await pane.SendEnterAsync(token);
             Assert.True(await completion.WaitAsync(TimeSpan.FromSeconds(1), token));
             Assert.Equal("held", await File.ReadAllTextAsync(received, token));
         }

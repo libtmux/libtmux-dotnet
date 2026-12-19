@@ -239,13 +239,13 @@ public sealed class EntityFilterTests
             session => session.ActiveWindow.Value.Name == "editor");
         Assert.Equal(raw.SessionName, Assert.Single(snapshot.Sessions.Matching(active)).Name);
         QueryDocument selectedPlacement = QueryExtensions.Translate<Window>(
-            window => window.IsActive && window.Index == 5);
+            window => window.Active && window.Index == 5);
         Assert.Equal(5, Assert.Single(snapshot.Windows.Matching(selectedPlacement)).Index);
-        Assert.Equal([false, true, false], placements.Select(window => window.IsActive));
+        Assert.Equal([false, true, false], placements.Select(window => window.Active));
         Assert.Single(snapshot.Sessions.Matching(QueryExtensions.Translate<Session>(
-            session => session.Windows.Any(window => window.IsActive && window.Name == "editor"))));
+            session => session.Windows.Any(window => window.Active && window.Name == "editor"))));
         Assert.Equal(2, snapshot.Sessions.Matching(QueryExtensions.Translate<Session>(
-            session => session.Windows.Any(window => window.IsActive)
+            session => session.Windows.Any(window => window.Active)
                 && session.Windows.Any(window => window.Name == "editor"))).Count);
         Assert.Equal(3, snapshot.Windows.Matching(QueryExtensions.Translate<Window>(
             window => window.LinkedSessions.Count == 2 && window.LinkedSessions.Any())).Count);
@@ -296,19 +296,19 @@ public sealed class EntityFilterTests
                 $"#{{?{plan.PredicateFormat},1,0}}" + Internal.FormatProjection.RowSeparator, StringComparison.Ordinal));
             Assert.Equal(mode != QueryPushdown.Never, markerSent);
         }
-        QueryDocument active = QueryExtensions.Translate<Window>(window => window.IsActive && window.Name == "editor");
+        QueryDocument active = QueryExtensions.Translate<Window>(window => window.Active && window.Name == "editor");
         QueryResult<Window> selectedActive = await active.Plan<Window>(version).ExecuteAsync(inspected, token);
         Assert.Equal(5, Assert.Single(selectedActive).Index);
         Assert.Equal(selectedActive.Snapshot.Windows.Matching(active), selectedActive);
-        QueryDocument inactive = QueryExtensions.Translate<Window>(window => !window.IsActive);
+        QueryDocument inactive = QueryExtensions.Translate<Window>(window => !window.Active);
         QueryPlan<Window> inactivePlan = inactive.Plan<Window>(version, QueryPushdown.Require);
         Assert.Null(inactivePlan.ResidualPredicate);
         QueryResult<Window> selectedInactive = await inactivePlan.ExecuteAsync(inspected, token);
         Assert.Equal(selectedInactive.Snapshot.Windows.Matching(inactive).Select(window => window.EntityKey),
             selectedInactive.Select(window => window.EntityKey));
         Assert.Equal(2, selectedInactive.Count);
-        Assert.All(selectedInactive, window => Assert.False(window.IsActive));
-        Assert.Contains(selectedInactive.Snapshot.Windows, window => window.IsActive);
+        Assert.All(selectedInactive, window => Assert.False(window.Active));
+        Assert.Contains(selectedInactive.Snapshot.Windows, window => window.Active);
         QueryDocument graph = QueryExtensions.Translate<Window>(window => window.Id == wanted && window.Panes.Any()
             && window.LinkedSessions.Any(session => session.Name == "other"));
         QueryResult<Window> retained = await graph.Plan<Window>(version).ExecuteAsync(inspected, token);

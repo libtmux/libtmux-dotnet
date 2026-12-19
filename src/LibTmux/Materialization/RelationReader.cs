@@ -54,6 +54,17 @@ internal static class RelationReader
     }
 
     [UnsupportedOSPlatform("windows")]
+    internal static Task<IReadOnlyDictionary<string, string?>?> FindSessionByExactNameAsync(
+        Server owner,
+        string exactName,
+        CancellationToken cancellationToken)
+    {
+        var context = new MaterializationContext(owner, ParseVersion(owner));
+        return new MaterializationQuery(context)
+            .FetchSessionByExactNameAsync(exactName, cancellationToken);
+    }
+
+    [UnsupportedOSPlatform("windows")]
     internal static Window ToWindow(Server owner, IReadOnlyDictionary<string, string?> row)
     {
         EntityMaterializationState state = Capture(owner, row);

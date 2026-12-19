@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.Versioning;
-using LibTmux.Internal;
 
 namespace LibTmux.Testing;
 
@@ -22,7 +21,20 @@ public sealed class TmuxNameGenerator
     public TmuxNameGenerator(string prefix = "lt")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
-        SessionName.Validate(prefix);
+        if (prefix.Any(char.IsControl))
+        {
+            throw new ArgumentException(
+                "A session name prefix cannot contain control characters.",
+                nameof(prefix));
+        }
+
+        if (prefix.AsSpan().IndexOfAny(':', '.') >= 0)
+        {
+            throw new ArgumentException(
+                "A session name prefix cannot contain ':' or '.'.",
+                nameof(prefix));
+        }
+
         _prefix = prefix;
     }
 

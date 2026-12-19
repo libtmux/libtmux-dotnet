@@ -204,7 +204,7 @@ before the shell has finished it, so the example waits for the result:
 
 ```csharp run
 await pane.SendTextAsync("echo hello-from-libtmux", cancellationToken: ct);
-await pane.EnterAsync(ct);
+await pane.SendEnterAsync(ct);
 
 // tmux accepts a command before the shell has finished it, so the result is
 // waited for rather than assumed.
@@ -314,7 +314,7 @@ which, and it runs when you ask:
 Server inspected = await server.InspectAsync(ct)
     ?? throw new InvalidOperationException("The tmux daemon is absent.");
 QueryDocument predicate = QueryExtensions.Translate<Window>(
-    candidate => candidate.IsActive
+    candidate => candidate.Active
         && candidate.Name.StartsWith("build", StringComparison.Ordinal));
 QueryPlan<Window> plan = predicate.Plan<Window>(inspected.DaemonVersion!.Value);
 QueryResult<Window> result = await plan.ExecuteAsync(inspected, ct);

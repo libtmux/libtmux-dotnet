@@ -423,6 +423,27 @@ public sealed class TmuxOptionsTests
         Assert.Equal("a$b", plain.Value.Raw);
     }
 
+    [Fact(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    public async Task String_overloads_round_trip_option_and_return_null_when_unset()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+            IsolatedOptions(),
+            token);
+        Session session = await owned.Value.CreateSessionAsync("options", token);
+
+        Assert.Null(await session.Options.GetAsync("@missing", token));
+        TmuxOptionValue stored = await session.Options.SetAsync("@greeting", "hello", token);
+        Assert.Equal("hello", stored.Raw);
+        TmuxOption? read = await session.Options.GetAsync("@greeting", token);
+        Assert.Equal("hello", read?.Value.Raw);
+        await session.Options.UnsetAsync("@greeting", token);
+        Assert.Null(await session.Options.GetAsync("@greeting", token));
+    }
+
     private static ServerConnectionOptions IsolatedOptions() =>
         new()
         {

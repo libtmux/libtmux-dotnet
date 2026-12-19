@@ -137,7 +137,7 @@ public sealed class TestingHelpersTests
             scope.Session.Server.ConnectionOptions.SocketName);
 
         await scope.Pane.SendTextAsync("echo hierarchy", cancellationToken: token);
-        await scope.Pane.EnterAsync(token);
+        await scope.Pane.SendEnterAsync(token);
         string text = await TmuxWait.UntilAsync(
             async cancellation => string.Join(
                 '\n',
@@ -228,7 +228,11 @@ public sealed class TestingHelpersTests
         Assert.False(await server.Server.HasSessionAsync(available, true, token));
 
         // A prefix that could never be a session name is refused up front.
+        Assert.Throws<ArgumentException>(() => new TmuxNameGenerator(string.Empty));
+        Assert.Throws<ArgumentException>(() => new TmuxNameGenerator("   "));
         Assert.Throws<ArgumentException>(() => new TmuxNameGenerator("has:colon"));
+        Assert.Throws<ArgumentException>(() => new TmuxNameGenerator("has.dot"));
+        Assert.Throws<ArgumentException>(() => new TmuxNameGenerator("has\ncontrol"));
     }
 
     [UnixFact]

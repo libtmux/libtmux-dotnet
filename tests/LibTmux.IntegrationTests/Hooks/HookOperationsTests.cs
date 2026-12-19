@@ -256,6 +256,34 @@ public sealed class HookOperationsTests
         Assert.Empty(await pane.Hooks.GetAllAsync(cancellationToken: token));
     }
 
+    [Fact(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    public async Task String_overloads_round_trip_run_and_unset_hook()
+    {
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(
+            TestContext.Current.CancellationToken);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+
+        Assert.Null(await session.Hooks.GetAsync("alert-bell", token));
+        TmuxHook set = await session.Hooks.SetAsync(
+            "alert-bell",
+            "set-option -s @hookran yes",
+            token);
+        Assert.Equal("alert-bell", set.Name);
+        Assert.NotNull(await session.Hooks.GetAsync("alert-bell", token));
+
+        await session.Hooks.RunAsync("alert-bell", token);
+        TmuxOption? ran = await server.Options.GetAsync("@hookran", token);
+        Assert.Equal("yes", ran?.Value.Raw);
+
+        await session.Hooks.UnsetAsync("alert-bell", token);
+        Assert.Null(await session.Hooks.GetAsync("alert-bell", token));
+    }
+
     private static Task<Server> ConnectAsync(RawTmuxTestContext raw, CancellationToken token) =>
         Server.ConnectAsync(
             new ServerConnectionOptions

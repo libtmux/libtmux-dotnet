@@ -70,7 +70,11 @@ public sealed partial class Server
     /// <param name="cancellationToken">
     /// Cancels waiting for tmux's reply. The spawned command continues in tmux.
     /// </param>
-    /// <returns>What the command printed, or null when tmux did not wait for it.</returns>
+    /// <returns>
+    /// The output lines (empty when the command printed nothing), or
+    /// <see langword="null" /> when <see cref="RunShellRequest.Background" />
+    /// prevented tmux from capturing output.
+    /// </returns>
     /// <remarks>
     /// The directory flag arrived in tmux 3.4, the error-output flag in 3.6,
     /// and passing arguments without a shell in 3.7.

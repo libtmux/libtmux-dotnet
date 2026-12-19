@@ -22,8 +22,8 @@ namespace LibTmux;
 /// linked elsewhere.
 /// </para>
 /// <para>
-/// <see cref="Server.GetSessionAsync" />,
-/// <see cref="Server.FindSessionAsync" />,
+/// <see cref="Server.GetSessionAsync(SessionId, CancellationToken)" />,
+/// <see cref="Server.FindSessionAsync(SessionId, CancellationToken)" />,
 /// <see cref="Session.FromEnvironmentAsync" />
 /// </para>
 /// <para>
@@ -118,7 +118,7 @@ namespace LibTmux;
 /// </para>
 /// <list type="bullet">
 /// <item>
-/// <description>Create: <see cref="Session.CreateWindowAsync" />,
+/// <description>Create: <see cref="Session.CreateWindowAsync(NewWindowRequest?, CancellationToken)" />,
 /// <see cref="Session.CreateWindowWithReceiptAsync" />,
 /// <see cref="Session.CreateOwnedWindowAsync" /></description>
 /// </item>

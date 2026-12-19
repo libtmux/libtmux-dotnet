@@ -1167,7 +1167,7 @@ public sealed class ConnectionPlatformContractTests
                 or nameof(Server.GetPaneAsync))
             .ToArray();
 
-        Assert.Equal(5, processBacked.Length);
+        Assert.Equal(6, processBacked.Length);
         Assert.All(
             processBacked,
             method => Assert.NotNull(

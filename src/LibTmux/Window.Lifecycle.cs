@@ -122,6 +122,22 @@ public sealed partial class Window
         return RunAsync(arguments, cancellationToken);
     }
 
+    /// <summary>Creates a window immediately after this one with the given name.</summary>
+    /// <param name="name">The window name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The created window.</returns>
+    /// <exception cref="ArgumentException">The name is blank.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<Window> CreateWindowAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return CreateWindowAsync(
+            new NewWindowRequest { Name = name, Direction = WindowDirection.After },
+            cancellationToken);
+    }
+
     /// <summary>Creates a window next to this one.</summary>
     /// <param name="request">The window to create.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>

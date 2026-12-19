@@ -159,6 +159,59 @@ public sealed class TmuxOptions
         return OptionParser.ParseRows(lines, doubleEscapedDollar);
     }
 
+    /// <summary>Reads one option from this scope, returning null when unset.</summary>
+    /// <param name="name">The option name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>
+    /// The scalar entry (or first array entry) tmux reported for the name in this
+    /// scope, or null when the option is unset here.
+    /// </returns>
+    /// <exception cref="ArgumentException">The option name is blank.</exception>
+    /// <remarks>
+    /// Sends <c>show-options -q</c> without <c>-A</c>, so inherited values are
+    /// not returned, and unknown, ambiguous, or out-of-scope option names return
+    /// <see langword="null" /> rather than throwing <see cref="TmuxOptionException" />.
+    /// For array options, returns the scalar entry or the first entry returned by
+    /// tmux. Use <see cref="GetAsync(GetOptionRequest, CancellationToken)" /> with
+    /// <see cref="GetOptionRequest.IncludeInherited" /> or
+    /// <see cref="GetAsync{T}(TmuxOptionKey{T}, CancellationToken)" /> to read
+    /// inherited values, validate names, or inspect all array entries.
+    /// </remarks>
+    public async Task<TmuxOption?> GetAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<TmuxOption> options = await GetAsync(
+                new GetOptionRequest(name) { Quiet = true },
+                cancellationToken)
+            .ConfigureAwait(false);
+        return options.FirstOrDefault(static option => option.Index is null)
+            ?? (options.Count > 0 ? options[0] : null);
+    }
+
+    /// <summary>Sets one option in this scope.</summary>
+    /// <param name="name">The option name.</param>
+    /// <param name="value">The option value.</param>
+    /// <param name="cancellationToken">Cancels the tmux commands.</param>
+    /// <returns>The value tmux holds afterwards.</returns>
+    /// <exception cref="ArgumentException">The option name is blank.</exception>
+    /// <exception cref="TmuxOptionException">tmux rejected the option or its value.</exception>
+    public Task<TmuxOptionValue> SetAsync(
+        string name,
+        string value,
+        CancellationToken cancellationToken = default) =>
+        SetAsync(new SetOptionRequest(name, value), cancellationToken);
+
+    /// <summary>Unsets one option in this scope, returning it to what it inherits.</summary>
+    /// <param name="name">The option name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <exception cref="ArgumentException">The option name is blank.</exception>
+    /// <exception cref="TmuxOptionException">tmux rejected the option name.</exception>
+    public Task UnsetAsync(
+        string name,
+        CancellationToken cancellationToken = default) =>
+        UnsetAsync(new UnsetOptionRequest(name), cancellationToken);
+
     /// <summary>Builds the arguments a set request sends.</summary>
     /// <remarks>
     /// This stays on the options handle because which scope flags and target

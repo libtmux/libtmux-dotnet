@@ -48,6 +48,7 @@ open LibTmux
 /// </para>
 /// <para>
 /// <see cref="M:LibTmux.FSharp.Server.tryFindSession" />,
+/// <see cref="M:LibTmux.FSharp.Server.tryFindSessionByName" />,
 /// <see cref="M:LibTmux.FSharp.Server.tryFindWindow" />,
 /// <see cref="M:LibTmux.FSharp.Server.tryFindPane" />,
 /// <see cref="M:LibTmux.FSharp.Server.tryFindClient" />
@@ -217,6 +218,12 @@ module Server =
     val tryFindSession:
         cancellationToken: CancellationToken -> id: SessionId -> server: LibTmux.Server -> Task<LibTmux.Session option>
 
+    /// <summary>Returns the session with an exact name or None after a successful lookup establishes absence.</summary>
+    /// <remarks>Matches with ordinal equality rather than tmux's prefix matching.</remarks>
+    /// <exception cref="T:System.ArgumentException">The name is blank or contains a control character, <c>:</c>, or <c>.</c>.</exception>
+    val tryFindSessionByName:
+        cancellationToken: CancellationToken -> name: string -> server: LibTmux.Server -> Task<LibTmux.Session option>
+
     /// <summary>Returns a window or None after a successful lookup establishes absence.</summary>
     /// <remarks>Connection, command and cancellation errors propagate unchanged.</remarks>
     val tryFindWindow:
@@ -327,6 +334,11 @@ module Session =
         request: NewWindowRequest ->
         session: LibTmux.Session ->
             Task<LibTmux.Window>
+
+    /// <summary>Creates a detached window in the session with the given name.</summary>
+    /// <exception cref="T:System.ArgumentException">The name is blank.</exception>
+    val createWindowNamed:
+        cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>
 
 /// <summary>Identifies window placements and starts queries confined to one window.</summary>
 /// <remarks>
@@ -691,6 +703,9 @@ module Pane =
     /// <exception cref="T:System.ArgumentException">The text contains NUL.</exception>
     val sendText: cancellationToken: CancellationToken -> text: string -> pane: LibTmux.Pane -> Task
 
+    /// <summary>Presses Enter in the pane and returns a refreshed handle.</summary>
+    val sendEnter: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
+
     /// <summary>Presses one key by its tmux name, such as <c>Enter</c>, <c>C-c</c> or <c>Up</c>.</summary>
     /// <remarks>tmux types a name it does not know as text. Cancellation can occur after dispatch; it does not undo the key.</remarks>
     /// <exception cref="T:System.ArgumentException">The key is empty or white space.</exception>
@@ -753,6 +768,31 @@ module Options =
     /// <summary>Sets an option in a scope from a value of its key's type.</summary>
     /// <exception cref="T:LibTmux.TmuxOptionException">tmux rejected the name or the value.</exception>
     val set: cancellationToken: CancellationToken -> key: TmuxOptionKey<'T> -> value: 'T -> options: TmuxOptions -> Task
+
+    /// <summary>Reads one option from this scope by name, returning None when unset here.</summary>
+    /// <remarks>
+    /// Sends <c>show-options -q</c> without <c>-A</c>, so inherited values are
+    /// not returned and unknown, ambiguous, or out-of-scope names return
+    /// <c>None</c> rather than raising.
+    /// </remarks>
+    /// <exception cref="T:System.ArgumentException">The option name is blank.</exception>
+    val tryGetRaw:
+        cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task<TmuxOption option>
+
+    /// <summary>Sets one option in this scope by name and raw string value.</summary>
+    /// <exception cref="T:System.ArgumentException">The option name is blank.</exception>
+    /// <exception cref="T:LibTmux.TmuxOptionException">tmux rejected the option or its value.</exception>
+    val setRaw:
+        cancellationToken: CancellationToken ->
+        name: string ->
+        value: string ->
+        options: TmuxOptions ->
+            Task<TmuxOptionValue>
+
+    /// <summary>Unsets one option in this scope by name.</summary>
+    /// <exception cref="T:System.ArgumentException">The option name is blank.</exception>
+    /// <exception cref="T:LibTmux.TmuxOptionException">tmux rejected the option name.</exception>
+    val unset: cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task
 
 /// <summary>Builds commands tmux runs together, each acting on what the one before made.</summary>
 /// <remarks>
