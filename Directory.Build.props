@@ -35,14 +35,14 @@
          is. 0.0.0-0 is the lowest version NuGet accepts at all and tells a
          reader nothing; this is the floor among the ones that say alpha, and
          every 0.0.0-alpha.N, 0.0.1, 0.1.0 and 1.0.0 sorts above it. -->
-    <VersionPrefix>0.4.2</VersionPrefix>
+    <VersionPrefix>0.4.3</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- Each package's note links its own changelog, so a reader of one package
          is not sent to the history of the other eight. The note still says the
          suite shares one version, because that is why this release covers
          every package. Why one version covers the suite, and when that is
          revisited: ADR 0007. -->
-    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Completes LibTmux.FSharp exception and partial-failure XML docs (Pane.run TmuxVersionTooLowException, Window.setLayout TmuxUnsupportedOnReleaseException, Session.newWindowWith partial-failure semantics), adds Window.kill and Options.set to the README Build table and Retry.ifNotSentUnitAfter to docs/fsharp/api.md, broadens NativeAOT %A guidance to structured F# values, removes %A from published F# example programs without changing stdout, and uses nameof in Control.cleanupFailure and Server.tryFindClient. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Syncs isNone, isSome operators for PaneFields.deadStatus in docs and DescriptorMatrixTests, completes exception docs on Control.enter*, Control.withSession, Mirror.start*, and Chain.setLayout, updates docs/fsharp/interop.md, qualifies tmux 3.7+ wait control-client sharing in service.md and concurrency.md, aligns root README parity ledger wording (3.2a-3.7c ledger, CI through 3.8), tightens TmuxFailure.(|Ran|_|) wording, and uses string interpolation in Queries.fs. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Tony Narlock</Authors>
     <Copyright>Copyright (c) 2026 Tony Narlock &lt;tony@git-pull.com&gt;</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

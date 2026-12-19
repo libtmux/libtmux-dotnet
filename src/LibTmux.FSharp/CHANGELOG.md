@@ -19,6 +19,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+### Removed
+
+## [0.4.3] — 2026-12-19
+
+### Added
+
+### Fixed
+
+### Changed
+
 - Synced `isNone, isSome` operators for `PaneFields.deadStatus` in
   `docs/fsharp/supported-query-fields.md` and `DescriptorMatrixTests`.
   (#311)
@@ -391,7 +401,8 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...v0.4.0
