@@ -35,14 +35,14 @@
          is. 0.0.0-0 is the lowest version NuGet accepts at all and tells a
          reader nothing; this is the floor among the ones that say alpha, and
          every 0.0.0-alpha.N, 0.0.1, 0.1.0 and 1.0.0 sorts above it. -->
-    <VersionPrefix>0.4.0</VersionPrefix>
+    <VersionPrefix>0.4.1</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- Each package's note links its own changelog, so a reader of one package
          is not sent to the history of the other seven. The note still says the
          suite shares one version, because that is why this release covers
          every package. Why one version covers the suite, and when that is
          revisited: ADR 0007. -->
-    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Breaks pre-1.0 LibTmux.FSharp APIs in place: adds Key and Layout unions and PaneSize (replacing SplitSize), renames Session.newWindowNamed/newWindowWith, Window.setLayout, and Chain.setLayout, adds Server.newOwnedSession, WindowSpec.running, Pane.captureVisible, Retry.ifNotSentUnit/ifNotSentUnitAfter, and Filter.isNone/isSome, adopts F# 8-10 idioms and direct Result NativeAOT smoke checks, and lowers the F# quickstart minimum tmux version to 3.3a with doc-drift checks. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Aligns LibTmux.FSharp docs and XML remarks (README quickstart summary, NativeAOT Result guidance, Find table, Retry.ifNotSentUnit quick row, Hierarchy/Library/Query/Control/Spec remarks and exception docs, Queries example without %A on Result) and adds explicit-name null validation in Control.cleanupFailure, synchronous validation in Server.tryFindClient, and whitespace rejection in Key.Ctrl and Key.Alt. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Tony Narlock</Authors>
     <Copyright>Copyright (c) 2026 Tony Narlock &lt;tony@git-pull.com&gt;</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

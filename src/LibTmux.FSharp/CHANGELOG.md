@@ -17,6 +17,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.4.1] — 2026-12-19
+
+### Added
+
+### Fixed
+
 - `Control.cleanupFailure` validates `error` with
   `ArgumentNullException.ThrowIfNull`. (#307)
 - `Server.tryFindClient` validates `name` synchronously before entering
@@ -344,7 +354,8 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
 [0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
