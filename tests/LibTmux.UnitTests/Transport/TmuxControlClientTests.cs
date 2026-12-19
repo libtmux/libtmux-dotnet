@@ -163,9 +163,132 @@ public sealed class TmuxControlClientTests
     }
 
     [Fact]
+    public async Task EvictAsync_waits_for_in_flight_follow_disposal()
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        CancellationToken token = timeout.Token;
+        string key = $"evict-during-follow-{Guid.NewGuid():N}";
+        var process = new GatedExitProcess();
+
+        using (TmuxControlClient.Lease lease = TmuxControlClient.Acquire(key))
+        {
+            ControlModeSession? session = await lease.Client.GetAsync(() => new ControlModeSession(process), token);
+            Assert.NotNull(session);
+        }
+
+        process.EndStream();
+        await process.WaitingForExit.WaitAsync(token);
+
+        Task evicting = TmuxControlClient.EvictAsync(key);
+        await Task.Delay(50, token);
+        Assert.False(evicting.IsCompleted);
+
+        process.ReleaseExit();
+        await evicting.WaitAsync(token);
+        Assert.True(process.HasExited);
+        Assert.Null(TmuxControlClient.Find(key));
+        Assert.Equal(0, TmuxControlClient.PendingShutdownCount);
+    }
+
+    [Fact]
+    public async Task EvictAsync_waits_for_in_flight_sweep_disposal()
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        CancellationToken token = timeout.Token;
+        var clock = new AdvancingClock();
+        string key = $"evict-during-sweep-{Guid.NewGuid():N}";
+        var process = new GatedExitProcess();
+
+        using (TmuxControlClient.Lease lease = TmuxControlClient.Acquire(key, timeProvider: clock, idleTimeout: TimeSpan.FromMinutes(1)))
+        {
+            ControlModeSession? session = await lease.Client.GetAsync(() => new ControlModeSession(process), token);
+            Assert.NotNull(session);
+        }
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        _ = TmuxControlClient.SweepIdle(maxEntries: int.MaxValue);
+        await process.WaitingForExit.WaitAsync(token);
+
+        Task evicting = TmuxControlClient.EvictAsync(key);
+        await Task.Delay(50, token);
+        Assert.False(evicting.IsCompleted);
+
+        process.ReleaseExit();
+        await evicting.WaitAsync(token);
+        Assert.True(process.HasExited);
+        Assert.Null(TmuxControlClient.Find(key));
+        Assert.Equal(0, TmuxControlClient.PendingShutdownCount);
+    }
+
+    [Fact]
     public void ServerConnectionOptions_rejects_undefined_transport_mode() =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ServerConnectionOptions { TransportMode = (TmuxTransportMode)99 });
+
+    private sealed class GatedExitProcess : IControlModeProcess
+    {
+        private readonly Channel<string> _output = Channel.CreateUnbounded<string>();
+        private readonly TaskCompletionSource _waitingForExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _releaseExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _hasExited;
+
+        public GatedExitProcess()
+        {
+            _output.Writer.TryWrite("%begin 1 1 0");
+            _output.Writer.TryWrite("%end 1 1 0");
+            _output.Writer.TryWrite("%session-changed $1 main");
+        }
+
+        internal Task WaitingForExit => _waitingForExit.Task;
+
+        public int? ProcessId => 1;
+
+        public bool HasExited => Volatile.Read(ref _hasExited) != 0;
+
+        internal void EndStream()
+        {
+            _output.Writer.TryWrite("%exit");
+            _ = _output.Writer.TryComplete();
+        }
+
+        internal void ReleaseExit()
+        {
+            _ = Interlocked.Exchange(ref _hasExited, 1);
+            _ = _releaseExit.TrySetResult();
+        }
+
+        public Task WriteLineAsync(ReadOnlyMemory<char> command, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public async Task<string?> ReadLineAsync()
+        {
+            while (await _output.Reader.WaitToReadAsync())
+            {
+                if (_output.Reader.TryRead(out string? line))
+                {
+                    return line;
+                }
+            }
+
+            return null;
+        }
+
+        public void CloseInput() => _ = _output.Writer.TryComplete();
+
+        public void Kill() => _ = _output.Writer.TryComplete();
+
+        public Task WaitForExitAsync(CancellationToken cancellationToken = default)
+        {
+            _ = _waitingForExit.TrySetResult();
+            return _releaseExit.Task.WaitAsync(cancellationToken);
+        }
+
+        public void Dispose() => _ = _output.Writer.TryComplete();
+    }
 
     private sealed class DelayedAttachProcess : IControlModeProcess
     {

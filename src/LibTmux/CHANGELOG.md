@@ -25,6 +25,11 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `TmuxControlClient.EvictAsync` awaits in-flight control-client disposal
+  started by `FollowAsync` or `SweepIdle` before returning, preventing a race
+  where `Server.KillAsync` or `OwnedServerScope.DisposeAsync` returned while
+  the `tmux -C` process was still exiting. (#266)
+
 ### Changed
 
 - `Pane` wait validation, `SessionName`, and `TmuxFeatureGuard` scan line
