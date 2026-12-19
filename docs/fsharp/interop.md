@@ -237,9 +237,9 @@ let inspectCoreSettingsAsync (cancellationToken: CancellationToken) (server: Ser
                 Alias =
                     aliases
                     |> Seq.tryFind (fun alias -> alias.Index = Nullable 40)
-                    |> Option.map (fun alias -> alias.Value.Raw)
+                    |> Option.map _.Value.Raw
                 HookIndexes = [ for value in hook.Values -> value.Index ]
-                Variable = variable |> Option.ofObj |> Option.map (fun entry -> entry.Value)
+                Variable = variable |> Option.ofObj |> Option.map _.Value
                 Rendered = rendered |> Option.ofObj |> Option.map List.ofSeq
             |}
     }

@@ -50,7 +50,7 @@ let runAsync () =
         let! lines = pane |> Pane.capture token (CapturePaneRequest(JoinWrappedLines = true))
 
         // Joining wrapped lines keeps the terminal's padding after the output.
-        match lines |> Seq.map (fun line -> line.TrimEnd()) |> Seq.tryFind ((=) marker) with
+        match lines |> Seq.map _.TrimEnd() |> Seq.tryFind ((=) marker) with
         | Some line -> printfn "Captured line: %s" line
         | None -> printfn "Captured line: none"
     }
