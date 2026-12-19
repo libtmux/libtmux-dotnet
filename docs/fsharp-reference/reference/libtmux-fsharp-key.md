@@ -16,7 +16,7 @@ A tmux key name for <code>Pane.pressKey</code>.
 
 #### <code><span>Alt&#32;key</span></code>
 
-Alt/Meta with a non-control character (<code>M-&lt;char&gt;</code>).
+Alt/Meta with a non-whitespace, non-control character (<code>M-&lt;char&gt;</code>).
 
 **Parameters:**
 
@@ -44,7 +44,7 @@ The Backspace key (<code>BSpace</code>).
 
 #### <code><span>Ctrl&#32;key</span></code>
 
-Ctrl with a non-control character (<code>C-&lt;char&gt;</code>).
+Ctrl with a non-whitespace, non-control character (<code>C-&lt;char&gt;</code>).
 
 **Parameters:**
 

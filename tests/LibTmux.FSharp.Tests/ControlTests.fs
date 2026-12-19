@@ -951,3 +951,10 @@ module ContextTests =
             match findViolation (IO.File.ReadAllText(source)) with
             | Some hit -> Assert.Fail($"Forbidden printf/interpolation '{hit}' in {source}")
             | None -> ()
+
+    [<Fact>]
+    let ``Control.cleanupFailure rejects null synchronously`` () =
+        let failure =
+            Assert.Throws<ArgumentNullException>(fun () -> Control.cleanupFailure (Unchecked.defaultof<exn>) |> ignore)
+
+        Assert.Equal("error", failure.ParamName)

@@ -24,6 +24,8 @@ Returns: <code><span>'T&#32;option</span></code>
 
 Type parameters: 'T
 
+[ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)<span class="fsdocs-param-name">source</span> is null.
+
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The sequence contained more than one element.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L99)
@@ -34,7 +36,7 @@ Type parameters: 'T
 
 Returns the sole match, examining at most two elements.
 
-Disposes the enumerator on success, multiple matches or failure.
+Disposes the enumerator on success, multiple matches or failure. Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
 
 **Parameters:**
 
@@ -63,5 +65,7 @@ Examines at most two elements and disposes the enumerator on every path. Safe un
 Returns: <code><span>'T&#32;option</span></code>
 
 Type parameters: 'T
+
+[ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)<span class="fsdocs-param-name">source</span> is null.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L88)

@@ -213,7 +213,11 @@ FSHARP_TASKS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         ("Mirror.start", "Mirror.tryWaitUntil", "Server.capture"),
         ("Mirror", "Snapshot", "CaptureState"),
     ),
-    ("Failures and retries", ("Retry.ifNotSent", "Retry.ifNotSentAfter"), ("TmuxFailure", "Retry")),
+    (
+        "Failures and retries",
+        ("Retry.ifNotSent", "Retry.ifNotSentAfter", "Retry.ifNotSentUnit"),
+        ("TmuxFailure", "Retry"),
+    ),
     ("Async workflows", ("TmuxAsync.awaitTask", "TmuxAsync.awaitUnitTask"), ("TmuxAsync",)),
 )
 

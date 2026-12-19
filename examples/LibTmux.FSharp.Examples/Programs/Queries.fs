@@ -130,7 +130,12 @@ let runAsync () =
             }
 
         printfn "logged: %b" logged.Found
-        printfn "named: %A" (named |> Result.map _.Name)
+
+        match named with
+        | Ok session -> printfn "named: Ok \"%s\"" session.Name
+        | Error NoMatches -> printfn "named: Error NoMatches"
+        | Error MultipleMatches -> printfn "named: Error MultipleMatches"
+
         printfn "tailing: %A" [ for session in tailing -> session.Name ]
         printfn "make panes: %A" makePanes
         printfn "error row: %A" errorRow

@@ -28,7 +28,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane) | [PaneWait](#panewait), [PaneRun](#panerun) |
 | Stream events | [`Control.withSession`](#control), [`Control.watchPane`](#control), [`Control.watchPanes`](#control), [`Control.foldWhile`](#control) | [Control](#control), [StreamStep](#streamstep), [PaneWatch](#panewatch) |
 | Live state and snapshots | [`Mirror.start`](#mirror), [`Mirror.tryWaitUntil`](#mirror), [`Server.capture`](#server) | [Mirror](#mirror), [Snapshot](#snapshot), [CaptureState](#capturestate) |
-| Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
+| Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
 | Async workflows | [`TmuxAsync.awaitTask`](#tmuxasync), [`TmuxAsync.awaitUnitTask`](#tmuxasync) | [TmuxAsync](#tmuxasync) |
 
 ## CaptureState
@@ -38,7 +38,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Captured of value: 'T` | Contains the captured value, including an observed empty collection. |
 | ``CaptureState`1`` | Distinguishes captured state from a relation the snapshot did not read. |
 | `Uncaptured of relation: string * depth: SnapshotDepth` | Names the unread relation and the depth the snapshot reached. |
-| `override ToString: unit -> string` | Returns "captured" or "uncaptured <relation> (<depth>)" without formatting through printf. |
+| `override ToString: unit -> string` | Returns "captured" or "uncaptured <relation> (<depth>)". |
 
 ## CardinalityError
 
@@ -47,7 +47,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `CardinalityError` | Describes a selection that does not contain exactly one match. |
 | `MultipleMatches` | At least two elements matched. |
 | `NoMatches` | No element matched. |
-| `override ToString: unit -> string` | Returns "no matches" or "multiple matches" without formatting through printf. |
+| `override ToString: unit -> string` | Returns "no matches" or "multiple matches". |
 
 ## Chain
 
@@ -133,10 +133,10 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 
 | Signature | Summary |
 |---|---|
-| `Alt of key: char` | Alt/Meta with a non-control character (M-<char>). |
+| `Alt of key: char` | Alt/Meta with a non-whitespace, non-control character (M-<char>). |
 | `BackTab` | Shift+Tab (BTab). |
 | `Backspace` | The Backspace key (BSpace). |
-| `Ctrl of key: char` | Ctrl with a non-control character (C-<char>). |
+| `Ctrl of key: char` | Ctrl with a non-whitespace, non-control character (C-<char>). |
 | `Delete` | Delete key (Delete). |
 | `Down` | Down arrow (Down). |
 | `End` | End key (End). |
@@ -154,7 +154,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Space` | The Space key (Space). |
 | `Tab` | The Tab key (Tab). |
 | `Up` | Up arrow (Up). |
-| `override ToString: unit -> string` | Returns the tmux key name (for example "Enter", "BTab", "C-c", or "F5") without formatting through printf. |
+| `override ToString: unit -> string` | Returns the tmux key name (for example "Enter", "BTab", "C-c", or "F5"). |
 
 ## Layout
 
@@ -167,7 +167,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `MainHorizontal` | One main pane above the rest (main-horizontal). |
 | `MainVertical` | One main pane beside the rest (main-vertical). |
 | `Tiled` | An even grid (tiled). |
-| `override ToString: unit -> string` | Returns the tmux layout name (such as "even-horizontal") or custom layout string without formatting through printf. |
+| `override ToString: unit -> string` | Returns the tmux layout name (such as "even-horizontal") or custom layout string. |
 
 ## Mirror
 
@@ -267,7 +267,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Cells of cells: int` | A number of cells: columns for width, rows for height; at least 1. |
 | `PaneSize` | A pane size in cells or as a percentage of available space. |
 | `Percent of percent: int` | A share of available space, from 1 to 100. |
-| `override ToString: unit -> string` | Returns text such as "20 cells" or "50%", without formatting through printf. |
+| `override ToString: unit -> string` | Returns text such as "20 cells" or "50%". |
 
 ## PaneWait
 
@@ -323,7 +323,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `PosixRegexIgnoringCase of pattern: string` | Matches a POSIX extended regular expression ignoring case. |
 | `Text of text: string` | Matches literal text. |
 | `TextIgnoringCase of text: string` | Matches literal text ignoring case. |
-| `override ToString: unit -> string` | Returns "text: ...", "text (ignore case): ...", "regex: ...", or "regex (ignore case): ..." without formatting through printf. |
+| `override ToString: unit -> string` | Returns "text: ...", "text (ignore case): ...", "regex: ...", or "regex (ignore case): ...". |
 
 ## Selection
 
@@ -391,7 +391,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Name: string` | The session's name. |
 | `Windows: WindowSpec list` | The windows, in order; the first is the one tmux creates with the session. |
 | `module SessionSpec` | Starts session descriptions. |
-| `override ToString: unit -> string` | Returns "session <name>" without formatting through printf. |
+| `override ToString: unit -> string` | Returns "session <name>". |
 | `val named: name: string -> SessionSpec` | A named session with tmux's single default window. |
 | `val running: name: string -> command: string -> SessionSpec` | A named session whose one window runs a command instead of the default shell. |
 
@@ -414,7 +414,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `SplitSpec` | Describes a pane split off the pane created before it. |
 | `Size: PaneSize option` | The pane's size, such as PaneSize.Cells 20 or PaneSize.Percent 30; tmux splits in half when None. |
 | `module SplitSpec` | Starts split descriptions. |
-| `override ToString: unit -> string` | Returns "split running <command>" (or "split running the default shell") without formatting through printf. |
+| `override ToString: unit -> string` | Returns "split running <command>" (or "split running the default shell"). |
 | `val empty: SplitSpec` | A split below the pane before it, running the default shell. |
 
 ## StreamStep
@@ -424,7 +424,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Continue of state: 'State` | Retains state and reads the next event. |
 | ``StreamStep`1`` | Represents a decision to continue or stop an event fold. |
 | `Stop of state: 'State` | Retains state and stops before reading another event. |
-| `override ToString: unit -> string` | Returns "continue" or "stop" without formatting through printf. |
+| `override ToString: unit -> string` | Returns "continue" or "stop". |
 
 ## TmuxAsync
 
@@ -484,7 +484,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Signature | Summary |
 |---|---|
 | `WindowPlacementKey` | Identifies one indexed placement of a window within a server generation. |
-| `override ToString: unit -> string` | Returns "<pid>:<startTime>:$<sessionId>:<windowIndex>:@<windowId>" without formatting through printf. |
+| `override ToString: unit -> string` | Returns "<pid>:<startTime>:$<sessionId>:<windowIndex>:@<windowId>". |
 
 ## WindowSpec
 
@@ -497,7 +497,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Name: string option` | The window's name; tmux names it after its command when None. |
 | `Splits: SplitSpec list` | The panes split off in order, each beside the pane before it. |
 | `module WindowSpec` | Starts window descriptions. |
-| `override ToString: unit -> string` | Returns "window <name>" (or "window named by tmux") without formatting through printf. |
+| `override ToString: unit -> string` | Returns "window <name>" (or "window named by tmux"). |
 | `val empty: WindowSpec` | A window tmux names after its command, running the default shell. |
 | `val named: name: string -> WindowSpec` | A named window running the default shell. |
 | `val running: name: string -> command: string -> WindowSpec` | A named window whose first pane runs a command instead of the default shell. |

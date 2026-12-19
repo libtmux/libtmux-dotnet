@@ -37,8 +37,8 @@ $ dotnet add package LibTmux.FSharp
 
 ## Quick start
 
-Start a server of its own, type a command, wait for its output, run another
-command to its exit status, and list sessions with a filter. This is the whole
+Start a server of its own, create a session running a shell, list its active
+panes with a filter, type a command, and wait for its output. This is the whole
 program:
 
 <!-- fsharp-snippet: Quickstart run -->
@@ -155,11 +155,11 @@ let shellPanesAsync (cancellationToken: CancellationToken) (server: Server) =
 Run it with a server from [`Server.createOwned`][api-fs-server-createowned]; it
 returns the panes whose command is one of the three shells.
 
-[`Query.exactlyOne`][api-fs-query-exactlyone] returns a `Result` for the case
-where exactly one match is expected, and
-[`Query.atMostOne`][api-fs-query-atmostone] returns an option and raises on
-several matches. [`Query.tryExactlyOne`][api-fs-query-tryexactlyone] is the form
-to use under NativeAOT.
+[`Query.exactlyOne`][api-fs-query-exactlyone] returns
+`Result<'T, CardinalityError>` (match it directly under NativeAOT, without
+`%A`/`printf`). [`Query.atMostOne`][api-fs-query-atmostone] returns an option
+and raises on several matches;
+[`Query.tryExactlyOne`][api-fs-query-tryexactlyone] returns `None` for both.
 
 ## Type into a pane and wait
 
@@ -275,10 +275,10 @@ PowerShell, and a REPL.
 | List and filter | `Server.panes server \|> Query.where filter \|> Query.list ct` | `IReadOnlyList<Pane>` |
 | One session's or window's panes | [`Session.panes`][api-fs-session-panes]` session \|> Query.list ct`; [`Window.panes`][api-fs-window-panes] alike | `IReadOnlyList<Pane>` |
 | Panes showing some text | `Server.panes server \|> `[`Query.showing`][api-fs-query-showing]` search \|> Query.list ct` | `IReadOnlyList<Pane>` |
-| Exactly one match | `Query.exactlyOne ct query`, [`Query.tryExactlyOne`][api-fs-query-tryexactlyone], `Selection.tryExactlyOne`, `Selection.atMostOne` | `Result<'T, CardinalityError>`; `'T option` |
+| Exactly one match | `Query.exactlyOne ct query`, [`Query.tryExactlyOne`][api-fs-query-tryexactlyone], `Selection.exactlyOne`, `Selection.tryExactlyOne`, `Selection.atMostOne` | `Result<'T, CardinalityError>`; `'T option` |
 | Find, or create when absent | `Query.atMostOne ct query` | `'T option`; several raise |
 | One object by ID or name | [`Server.tryFindPane`][api-fs-server-tryfindpane]` ct id server`, `Server.tryFindSessionByName ct name server`, `Window.placementKey window` | `Pane option`; `Session option`; `WindowPlacementKey` |
-| Read captured relations | `Snapshot.relation rel`, `Snapshot.value val`, `Pane.currentPath pane` | `CaptureState<'T>`; `string option` |
+| Read captured relations | `Snapshot.relation rel`, `Snapshot.value val`, `Pane.currentPath pane`, `Pane.currentCommand pane` | `CaptureState<'T>`; `string option` |
 | The pane a session or window shows | [`Session.activePane`][api-fs-session-activepane]` ct session`, [`Window.activePane`][api-fs-window-activepane]` ct window` | `Pane` |
 
 ### Type, wait and run
@@ -377,7 +377,7 @@ gives the order. Code running inside a tmux pane can use
 - **.NET.** .NET 8 and .NET 10, using the matching `LibTmux` package version.
 - **F#.** FSharp.Core 8.0.100 or newer, so an application keeps its SDK's
   FSharp.Core.
-- **tmux.** 3.3a or newer, tested through 3.8.
+- **tmux.** 3.3a or newer, tested in CI through 3.8.
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows is
   unsupported: the core marks its tmux calls
   `[UnsupportedOSPlatform("windows")]`.

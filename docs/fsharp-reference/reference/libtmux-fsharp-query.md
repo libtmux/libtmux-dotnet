@@ -40,6 +40,8 @@ Type parameters: 'T
 
 Reads the sole match, or why there is not exactly one.
 
+Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
+
 **Parameters:**
 
 **cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>

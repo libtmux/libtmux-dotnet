@@ -392,9 +392,11 @@ module Session =
 /// <see cref="M:LibTmux.FSharp.Window.placementKey" />
 /// </para>
 /// <para>
-/// <b>Arranging.</b> A layout is applied by name, and a name tmux may not
-/// recognise is refused with <see cref="T:LibTmux.TmuxWindowException" /> before
-/// anything is sent. Resizing and moving take the core request.
+/// <b>Arranging.</b> Layouts are passed as a typed <c>Layout</c> union
+/// (<c>EvenHorizontal</c>, <c>Tiled</c>, <c>Custom</c>): a blank custom string
+/// raises <see cref="T:System.ArgumentException" />, and an unrecognised layout
+/// is refused with <see cref="T:LibTmux.TmuxWindowException" /> before anything
+/// is sent. Resizing and moving take the core request.
 /// </para>
 /// <para>
 /// <see cref="M:LibTmux.FSharp.Window.setLayout" />,
@@ -514,8 +516,9 @@ module Window =
 /// </list>
 /// <para>
 /// <b>Sending input.</b> Text is typed literally, with or without Enter, and a
-/// key is pressed by its tmux name, where tmux types a name it does not know as
-/// text. Cancellation can occur after dispatch and does not undo what was sent.
+/// key is pressed with a typed <c>Key</c> value (<c>Enter</c>, <c>Ctrl</c>,
+/// <c>Alt</c>, <c>F 1</c>..<c>F 12</c>, <c>Named</c>) validated before dispatch.
+/// Cancellation can occur after dispatch and does not undo what was sent.
 /// A line whose text was sent but whose Enter failed must not be sent again.
 /// </para>
 /// <list type="bullet">
@@ -529,9 +532,10 @@ module Window =
 /// </item>
 /// </list>
 /// <para>
-/// <b>Waiting.</b> A wait sleeps on the pane's own output rather than polling,
-/// and returns the outcome <c>TimedOut</c> when time runs out, where only
-/// <c>Mirror.waitUntil</c> raises. Text already on screen ends a wait at once.
+/// <b>Waiting.</b> A wait sleeps on the pane's own output from tmux 3.7 and
+/// polls on earlier releases, and returns the outcome <c>TimedOut</c> when time
+/// runs out, where only <c>Mirror.waitUntil</c> raises. Text already on screen
+/// ends a wait at once.
 /// Sending and then waiting counts only output after the keys and discounts the
 /// shell's echo of literal text, so it does not match the typed line itself.
 /// A wait throws <see cref="T:LibTmux.TmuxPaneException" /> when the pane's
@@ -640,8 +644,9 @@ module Pane =
     /// <summary>Waits for a line the pane prints to contain the text.</summary>
     /// <remarks>
     /// Text already on screen ends the wait at once as <c>PresentAtEntry</c>.
-    /// The wait sleeps on the pane's own output rather than polling, and ends
-    /// early when the pane's program exits or a full-screen program starts.
+    /// The wait sleeps on the pane's own output from tmux 3.7 and polls on
+    /// earlier releases, and ends early when the pane's program exits or a
+    /// full-screen program starts.
     /// Running out of time returns the outcome <c>TimedOut</c>; only <c>Mirror.waitUntil</c> raises instead.
     /// </remarks>
     /// <exception cref="T:System.ArgumentException">The text is empty or spans lines.</exception>
@@ -741,8 +746,8 @@ module Pane =
     val sendEnter: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>
 
     /// <summary>Presses one typed tmux key.</summary>
-    /// <remarks>Validates modifier characters, function-key range (<c>F1</c>–<c>F12</c>), and non-blank <c>Key.Named</c> values without whitespace or control characters before dispatch. Cancellation can occur after dispatch; it does not undo the key.</remarks>
-    /// <exception cref="T:System.ArgumentException">A modifier character is a control character, or a named key is blank or contains whitespace or control characters.</exception>
+    /// <remarks>Validates modifier characters (no whitespace or control characters), function-key range (<c>F1</c>–<c>F12</c>), and non-blank <c>Key.Named</c> values without whitespace or control characters before dispatch. Cancellation can occur after dispatch; it does not undo the key.</remarks>
+    /// <exception cref="T:System.ArgumentException">A modifier character is whitespace or a control character, or a named key is blank or contains whitespace or control characters.</exception>
     /// <exception cref="T:System.ArgumentOutOfRangeException">A function key number is outside <c>1..12</c>.</exception>
     val pressKey: cancellationToken: CancellationToken -> key: Key -> pane: LibTmux.Pane -> Task
 
@@ -879,7 +884,7 @@ module Chain =
     val sendLine: line: string -> chain: TmuxChain -> TmuxChain
 
     /// <summary>Arranges the current window with a typed tmux layout; the chain checks the name before tmux sees it.</summary>
-    /// <exception cref="T:System.ArgumentException">A custom layout string is blank.</exception>
+    /// <exception cref="T:System.ArgumentException">A custom layout string is blank, or <c>Chain.run</c> rejects an unrecognised custom layout string.</exception>
     val setLayout: layout: Layout -> chain: TmuxChain -> TmuxChain
 
     /// <summary>Appends any command, such as a typed request's <c>ToCommand</c>.</summary>

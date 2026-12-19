@@ -68,10 +68,10 @@ module internal Key =
         ArgumentNullException.ThrowIfNull(box key, paramName)
 
         match key with
-        | Key.Ctrl ch when Char.IsControl ch ->
-            raise (ArgumentException("A control key character cannot be a control character.", paramName))
-        | Key.Alt ch when Char.IsControl ch ->
-            raise (ArgumentException("An Alt key character cannot be a control character.", paramName))
+        | Key.Ctrl ch when Char.IsWhiteSpace ch || Char.IsControl ch ->
+            raise (ArgumentException("A control key character cannot be whitespace or a control character.", paramName))
+        | Key.Alt ch when Char.IsWhiteSpace ch || Char.IsControl ch ->
+            raise (ArgumentException("An Alt key character cannot be whitespace or a control character.", paramName))
         | Key.F number when number < 1 || number > 12 ->
             raise (ArgumentOutOfRangeException(paramName, number, "Function keys range from F1 to F12."))
         | Key.Named name ->
