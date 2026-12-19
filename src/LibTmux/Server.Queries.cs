@@ -95,7 +95,9 @@ public sealed partial class Server
                 .Where(window => request.Session is null || window.Edge.SessionId == request.Session)
                 .Cast<T>(),
             QueryTarget.Pane => captured.Panes
-                .Where(pane => request.Session is null || pane.Window.Edge.SessionId == request.Session)
+                .Where(pane => (request.Session is null || pane.Window.Edge.SessionId == request.Session)
+                    && (request.Window is null || pane.Window.Id == request.Window)
+                    && (request.WindowIndex is null || pane.Window.Edge.WindowIndex == request.WindowIndex))
                 .Cast<T>(),
             _ => throw new InvalidOperationException($"A {request.Target} listing has no relations to capture."),
         };
@@ -125,13 +127,15 @@ public sealed partial class Server
     };
 
     private static (string Command, string[] Arguments) ListCommand(ListingRequest request) =>
-        (request.Target, request.Session, request.Window) switch
+        (request.Target, request.Session, request.Window, request.WindowIndex) switch
         {
-            (QueryTarget.Session, _, _) => ("list-sessions", []),
-            (QueryTarget.Window, { } session, _) => ("list-windows", ["-t", session.ToString()]),
-            (QueryTarget.Window, _, _) => ("list-windows", ["-a"]),
-            (_, _, { } window) => ("list-panes", ["-t", window.ToString()]),
-            (_, { } session, _) => ("list-panes", ["-s", "-t", session.ToString()]),
+            (QueryTarget.Session, _, _, _) => ("list-sessions", []),
+            (QueryTarget.Window, { } session, _, _) => ("list-windows", ["-t", session.ToString()]),
+            (QueryTarget.Window, _, _, _) => ("list-windows", ["-a"]),
+            (_, { } session, { }, { } index) => ("list-panes", ["-t", TmuxTarget.In(session, index).Value]),
+            (_, { } session, { } window, null) => ("list-panes", ["-t", TmuxTarget.In(session, window).Value]),
+            (_, _, { } window, _) => ("list-panes", ["-t", window.ToString()]),
+            (_, { } session, _, _) => ("list-panes", ["-s", "-t", session.ToString()]),
             _ => ("list-panes", ["-a"]),
         };
 

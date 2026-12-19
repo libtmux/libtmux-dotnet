@@ -139,7 +139,12 @@ module internal ScreenSearch =
 [<Sealed>]
 type Query<'T> =
     static member internal Create:
-        server: LibTmux.Server * target: QueryTarget * session: SessionId option * window: WindowId option -> Query<'T>
+        server: LibTmux.Server *
+        target: QueryTarget *
+        session: SessionId option *
+        window: WindowId option *
+        ?windowIndex: int ->
+            Query<'T>
 
 /// <summary>Narrows and runs tmux queries, and filters captured objects locally.</summary>
 [<RequireQualifiedAccess>]
