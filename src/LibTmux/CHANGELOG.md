@@ -29,6 +29,9 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `SubscribeSessionAsync` now documents `#{session_windows}` for a live
+  window count. The bare word `session_windows` returns literal text. (#217)
+
 ### Changed
 
 - **Breaking:** `Window.Active` now uses strict snapshot validation (throwing

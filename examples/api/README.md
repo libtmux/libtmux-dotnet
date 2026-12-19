@@ -145,6 +145,16 @@ explicitly captured hierarchy. Portable query evaluation uses reflection and
 is not presented as a trimmed or Native AOT example; the repository's separate
 AOT programs cover that deployment mode.
 
+## Watch a session gain a window
+
+Subscribe with `#{session_windows}` on tmux 3.7 or newer. The control client
+reports the session's count as `1`. After receiving that report, create a
+window and wait for the same subscription to report `2`. tmux samples
+formats periodically, so creating the window sooner can skip the first value.
+
+[C# program](../LibTmux.Examples/Programs/SessionWindowCount.cs) ·
+[F# program](../LibTmux.FSharp.Examples/Programs/SessionWindowCount.fs)
+
 ## Check the programs
 
 [manifest.json](manifest.json) binds each complete program to its public C# and
