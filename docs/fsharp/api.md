@@ -147,7 +147,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Insert` | Insert key (Insert). |
 | `Left` | Left arrow (Left). |
 | `Key` | A tmux key name for Pane.pressKey. |
-| `Named of name: string` | An explicit tmux key name, validated as non-blank before dispatch. |
+| `Named of name: string` | An explicit tmux key name, validated before dispatch as non-blank with no whitespace or control characters. |
 | `PageDown` | Page Down key (PageDown). |
 | `PageUp` | Page Up key (PageUp). |
 | `Right` | Right arrow (Right). |
