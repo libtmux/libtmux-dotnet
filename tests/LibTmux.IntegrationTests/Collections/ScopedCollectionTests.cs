@@ -168,7 +168,7 @@ public sealed class ScopedCollectionTests
                 TmuxBinaryPath = raw.TmuxBinaryPath,
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
-                ForceProcessTransport = forceProcessTransport,
+                TransportMode = forceProcessTransport ? TmuxTransportMode.Process : TmuxTransportMode.Automatic,
             },
             token);
     [UnixFact]

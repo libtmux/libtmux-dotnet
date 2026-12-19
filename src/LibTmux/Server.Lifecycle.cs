@@ -82,17 +82,24 @@ public sealed partial class Server
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var deadline = new TmuxCommandDispatcher.Deadline(StopTimeout, cancellationToken, ConnectionOptions.Clock);
+        bool stopSent = false;
         try
         {
             var identity = await ReadStopIdentityAsync(deadline.Token).ConfigureAwait(false);
             deadline.Token.ThrowIfCancellationRequested();
             if (identity is not { } selected)
             {
+                if (Connection is { } absentConnection)
+                {
+                    await TmuxControlClient.EvictAsync(absentConnection.GetEndpointFingerprint()).ConfigureAwait(false);
+                }
+
                 return;
             }
 
             var process = IdentifyDaemonProcess(selected.Generation.ProcessId);
             await SendKillAsync(deadline.Token, selected).ConfigureAwait(false);
+            stopSent = true;
             if (process is { } daemon)
             {
                 await WaitForDaemonExitAsync(daemon, deadline.Token).ConfigureAwait(false);
@@ -101,6 +108,13 @@ public sealed partial class Server
         catch (OperationCanceledException error) when (deadline.Expired && !cancellationToken.IsCancellationRequested)
         {
             throw new LibTmuxException("Stopping the tmux server did not complete within five seconds.", error);
+        }
+        finally
+        {
+            if (stopSent && Connection is { } connection)
+            {
+                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -648,10 +662,20 @@ public sealed class OwnedServerScope : IAsyncDisposable
                 }
             }
 
+            if (Value.Connection is { } connection)
+            {
+                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
+
             attempt.SetResult();
         }
         catch (Exception error)
         {
+            if (Value.Connection is { } failedConnection)
+            {
+                await TmuxControlClient.EvictAsync(failedConnection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
+
             attempt.SetException(error);
         }
     }

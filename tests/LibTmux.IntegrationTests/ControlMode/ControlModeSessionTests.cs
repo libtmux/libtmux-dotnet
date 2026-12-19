@@ -658,7 +658,7 @@ public sealed class ControlModeSessionTests
             Server server = Server.Open(new ServerConnectionOptions
             {
                 TmuxBinaryPath = wrapper,
-                ForceProcessTransport = true, // the wrapper stands in for every tmux launch, so each command must be one
+                TransportMode = TmuxTransportMode.Process, // the wrapper stands in for every tmux launch, so each command must be one
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
             });
@@ -703,7 +703,7 @@ public sealed class ControlModeSessionTests
             Server server = Server.Open(new ServerConnectionOptions
             {
                 TmuxBinaryPath = wrapper,
-                ForceProcessTransport = true, // the wrapper stands in for every tmux launch, so each command must be one
+                TransportMode = TmuxTransportMode.Process, // the wrapper stands in for every tmux launch, so each command must be one
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
                 InitializeAsync = (_, _) =>
@@ -767,7 +767,7 @@ public sealed class ControlModeSessionTests
                 new ServerConnectionOptions
                 {
                     TmuxBinaryPath = wrapper,
-                    ForceProcessTransport = true, // the wrapper stands in for every tmux launch, so each command must be one
+                    TransportMode = TmuxTransportMode.Process, // the wrapper stands in for every tmux launch, so each command must be one
                     SocketPath = raw.SocketPath,
                     ConfigurationFile = "/dev/null",
                 },
@@ -834,7 +834,7 @@ public sealed class ControlModeSessionTests
                 new ServerConnectionOptions
                 {
                     TmuxBinaryPath = wrapper,
-                    ForceProcessTransport = true, // the wrapper stands in for every tmux launch, so each command must be one
+                    TransportMode = TmuxTransportMode.Process, // the wrapper stands in for every tmux launch, so each command must be one
                     SocketPath = raw.SocketPath,
                     ConfigurationFile = "/dev/null",
                 },
@@ -866,7 +866,7 @@ public sealed class ControlModeSessionTests
                 TmuxBinaryPath = raw.TmuxBinaryPath,
                 SocketPath = raw.SocketPath,
                 ConfigurationFile = "/dev/null",
-                ForceProcessTransport = forceProcessTransport,
+                TransportMode = forceProcessTransport ? TmuxTransportMode.Process : TmuxTransportMode.Automatic,
             },
             token);
 

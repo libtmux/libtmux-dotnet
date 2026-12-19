@@ -47,18 +47,37 @@ public sealed record ServerConnectionOptions
     private readonly string? _socketPath;
     private readonly string? _configurationFile;
     private readonly TmuxColorMode _colorMode;
+    private readonly TmuxTransportMode _transportMode;
     private readonly IReadOnlyDictionary<string, string?>? _childEnvironment;
     private readonly TimeSpan? _commandTimeout;
     private readonly int? _maxCapturedBytesPerStream;
     private readonly int? _controlModeEventBufferCapacity;
     private readonly int? _controlModeEventBufferMaxBytes;
 
-    /// <summary>Gets whether one-shot commands must each run on their own tmux process.</summary>
+    /// <summary>Gets how one-shot commands reach tmux.</summary>
     /// <remarks>
-    /// Internal, for tests that exercise what a process transport shows, such as
-    /// an executable standing in for tmux that reads each command's arguments.
+    /// Defaults to <see cref="TmuxTransportMode.Automatic" />. Set
+    /// <see cref="TmuxTransportMode.Process" /> to avoid attaching a shared
+    /// control client on tmux 3.7 or newer without changing
+    /// <c>LIBTMUX_CONTROL_TRANSPORT</c>.
     /// </remarks>
-    internal bool ForceProcessTransport { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined <see cref="TmuxTransportMode" />.</exception>
+    public TmuxTransportMode TransportMode
+    {
+        get => _transportMode;
+        init
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    $"Unknown tmux transport mode. Use {nameof(TmuxTransportMode.Automatic)} or {nameof(TmuxTransportMode.Process)}.");
+            }
+
+            _transportMode = value;
+        }
+    }
 
     /// <summary>Gets the clock <see cref="CommandTimeout" /> runs on, or null for the system clock.</summary>
     /// <remarks>

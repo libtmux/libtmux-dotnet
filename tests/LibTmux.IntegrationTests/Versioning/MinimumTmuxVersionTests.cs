@@ -389,7 +389,7 @@ public sealed class MinimumTmuxVersionTests
             Assert.True(version < TmuxVersion.Parse("3.5"));
         }
 
-        Server server = Server.Open(daemon.Options(Qualified()) with { ForceProcessTransport = true });
+        Server server = Server.Open(daemon.Options(Qualified()) with { TransportMode = TmuxTransportMode.Process });
         await server.ExecuteCommandAsync(["list-sessions"], token);
 
         // A layout that depends on the version reads it, which once used

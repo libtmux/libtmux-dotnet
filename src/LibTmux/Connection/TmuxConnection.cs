@@ -337,7 +337,7 @@ internal sealed class TmuxConnection
             beforeStart: VerifyBeforeStartAsync);
         if (!OperatingSystem.IsWindows()
             && Options.PsmuxPreview is null
-            && !Options.ForceProcessTransport
+            && Options.TransportMode != TmuxTransportMode.Process
             && TmuxControlTransport.EnabledFor(Options.ChildEnvironment))
         {
             return (
@@ -376,14 +376,16 @@ internal sealed class TmuxConnection
         int defaultCap = new TmuxTransportLimits().MaxCapturedBytesPerStream;
         int cap = Options.MaxCapturedBytesPerStream ?? defaultCap;
         int sharedCap = Math.Max(cap, defaultCap);
+        string? socketPath = resolved.SocketPath
+            ?? resolved.ServerPath
+            ?? UnixFileIdentity.NamedSocketPath(
+                resolved.SocketName ?? TmuxConnectionEndpoint.DefaultSocketName);
         return new TmuxControlTransport(
             process,
-            TmuxControlClient.For(
+            () => TmuxControlClient.Acquire(
                 _endpointFingerprint,
-                resolved.SocketPath
-                    ?? resolved.ServerPath
-                    ?? UnixFileIdentity.NamedSocketPath(
-                        resolved.SocketName ?? TmuxConnectionEndpoint.DefaultSocketName)),
+                socketPath,
+                Options.Clock),
             () => ControlModeSession.Start(
                 Options.TmuxBinaryPath,
                 PrefixArguments,

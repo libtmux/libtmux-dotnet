@@ -36,12 +36,15 @@ what a program writes into a pane, you need a client that stays —
 ## How a call reaches tmux
 
 The library keeps one control client per server, shared by every `Server`
-handle on the same socket, and sends one-shot commands over it. The client
-starts with the first command that can use it, only against a server that has a
-session, and attaches with the `ignore-size` and `no-output` client flags, so
-it changes no window's size and receives no pane output. It is not the client
-`EnterControlModeAsync` returns, reports nothing to you, and ends with its
-session or server; the next command starts another.
+handle on the same socket, and sends one-shot commands over it. Set
+`ServerConnectionOptions.TransportMode = TmuxTransportMode.Process` (or
+`LIBTMUX_CONTROL_TRANSPORT=0`) to run every command in its own tmux process
+instead. The client starts with the first command that can use it, only against
+a server that has a session, and attaches with the `ignore-size` and
+`no-output` client flags, so it changes no window's size and receives no pane
+output. It is not the client `EnterControlModeAsync` returns, reports nothing
+to you, and ends with its session or server, on `Server.KillAsync` or
+`OwnedServerScope.DisposeAsync`, or after being idle.
 
 The client is used from tmux 3.7. On an older server every command runs on a
 process, as before, because before 3.7 a notification that fires while a
@@ -80,6 +83,11 @@ What follows from it:
   other clients one by one and leave this one attached.
 - **The `client-attached` hook fires once per attach**, not once per command:
   at the first command, and again each time the client has to start over.
+- **Process mode (`TmuxTransportMode.Process`)** avoids client-attached
+  semantics when they matter: `exit-unattached` and `destroy-unattached` keep
+  working, new panes inherit the caller's `PATH` and working directory, default
+  targets follow the most recently used session, and a blocking `if-shell -F`
+  cannot stall other commands.
 - **Its socket connection is long-lived.** Changing the socket's permissions or
   replacing the executable after it attached does not affect commands it
   carries.

@@ -139,7 +139,7 @@ internal sealed class TmuxControlTransport
     private static readonly string[] Named = [.. OnProcess, .. Reads];
 
     private readonly Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> _process;
-    private readonly TmuxControlClient _client;
+    private readonly Func<TmuxControlClient.Lease> _acquireClient;
     private readonly Func<ControlModeSession> _start;
     private readonly Func<TmuxVersion?> _version;
     private readonly Func<CancellationToken, Task<TmuxVersion?>>? _daemonVersion;
@@ -147,7 +147,7 @@ internal sealed class TmuxControlTransport
 
     internal TmuxControlTransport(
         Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>> process,
-        TmuxControlClient client,
+        Func<TmuxControlClient.Lease> acquireClient,
         Func<ControlModeSession> start,
         Func<TmuxVersion?>? version = null,
         Func<CancellationToken, Task<TmuxVersion?>>? daemonVersion = null,
@@ -155,7 +155,7 @@ internal sealed class TmuxControlTransport
     {
         _daemonVersion = daemonVersion;
         _process = process;
-        _client = client;
+        _acquireClient = acquireClient;
         _start = start;
         _version = version ?? (static () => null);
         _maxOutputBytes = maxOutputBytes;
@@ -190,30 +190,33 @@ internal sealed class TmuxControlTransport
     {
         IReadOnlyList<IReadOnlyList<string>> commands = request.Commands;
 
+        using TmuxControlClient.Lease lease = _acquireClient();
+        TmuxControlClient client = lease.Client;
+
         if (_version() is { } running && running < FirstSafeVersion)
         {
-            return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+            return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
         }
 
         if (request.MayStopServer || commands.Any(static command => IsOnProcess(command)))
         {
-            return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+            return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
         }
 
         // The server may be older than the tmux binary that reaches it, when it
         // started before an upgrade. Ask it once, without a control client.
         if (_daemonVersion is { } read
-            && !await _client.DaemonIsAtLeastAsync(read, FirstSafeVersion, cancellationToken).ConfigureAwait(false))
+            && !await client.DaemonIsAtLeastAsync(read, FirstSafeVersion, cancellationToken).ConfigureAwait(false))
         {
-            return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+            return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
         }
 
-        ControlModeSession? session = await _client
+        ControlModeSession? session = await client
             .GetAsync(_start, cancellationToken)
             .ConfigureAwait(false);
         if (session is null)
         {
-            return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+            return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
         }
 
         var probe = new ControlModeSendProbe();
@@ -247,7 +250,7 @@ internal sealed class TmuxControlTransport
 
             if (commands.All(static command => IsRead(command)))
             {
-                return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+                return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
             }
 
             throw new TmuxTransportException(
@@ -260,14 +263,14 @@ internal sealed class TmuxControlTransport
         {
             // The line is larger than the control client accepts; a process
             // takes the arguments as they are.
-            return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+            return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (error is not OperationCanceledException
             && (error is InvalidOperationException or TmuxProtocolException or IOException or ObjectDisposedException))
         {
             if (!probe.MayHaveRun || commands.All(static command => IsRead(command)))
             {
-                return await RunOnProcessAsync(request, cancellationToken).ConfigureAwait(false);
+                return await RunOnProcessAsync(client, request, cancellationToken).ConfigureAwait(false);
             }
 
             throw new TmuxTransportException(
@@ -279,13 +282,14 @@ internal sealed class TmuxControlTransport
     }
 
     private async Task<TmuxCommandResult> RunOnProcessAsync(
+        TmuxControlClient client,
         TmuxCommandRequest request,
         CancellationToken cancellationToken)
     {
         TmuxCommandRequest sent = request;
-        if (_client.Own is { } own && request.Commands.Any(NeedsAClient))
+        if (client.Own is { } own && request.Commands.Any(NeedsAClient))
         {
-            IReadOnlyList<IReadOnlyList<string>>? pointed = await PointAtAnotherClientAsync(request, own, cancellationToken)
+            IReadOnlyList<IReadOnlyList<string>>? pointed = await PointAtAnotherClientAsync(client, request, own, cancellationToken)
                 .ConfigureAwait(false);
             if (pointed is null)
             {
@@ -303,21 +307,21 @@ internal sealed class TmuxControlTransport
         }
 
         TmuxCommandResult result = await _process(sent, cancellationToken).ConfigureAwait(false);
-        if (_client.Own is not null
+        if (client.Own is not null
             && (request.MayStopServer || request.Commands.Any(static c => EndsSessions.Contains(Canonical(c[0])))))
         {
             // tmux has ended the client's session or server by the time the
             // command answers, but the client learns it a moment later. Ask it
             // something: it either answers or is seen to have ended, so the
             // next command starts from one or the other, not from between.
-            await _client.SettleAsync(cancellationToken).ConfigureAwait(false);
+            await client.SettleAsync(cancellationToken).ConfigureAwait(false);
         }
 
         if (result.ExitCode == 0
             && request.Commands.Any(static c => Canonical(c[0]) is "new-session" or "start-server" or "list-sessions"
                 or "has-session" or "source-file"))
         {
-            _client.MayHaveSession();
+            client.MayHaveSession();
         }
 
         return result;
@@ -329,6 +333,7 @@ internal sealed class TmuxControlTransport
     // detach-client -a and -s would detach ours with the rest, so they detach
     // the others one by one.
     private async Task<IReadOnlyList<IReadOnlyList<string>>?> PointAtAnotherClientAsync(
+        TmuxControlClient client,
         TmuxCommandRequest request,
         OwnControlClient own,
         CancellationToken cancellationToken)
@@ -356,7 +361,7 @@ internal sealed class TmuxControlTransport
                 continue;
             }
 
-            others ??= await ListOtherClientsAsync(own, cancellationToken).ConfigureAwait(false);
+            others ??= await ListOtherClientsAsync(client, own, cancellationToken).ConfigureAwait(false);
             if (others.Count == 0)
             {
                 if (spec.Alone.Drop)
@@ -383,7 +388,7 @@ internal sealed class TmuxControlTransport
             string? sessionId = null;
             if (!detach.All && detach.Session is { } named)
             {
-                sessionId = await ResolveSessionIdAsync(named, cancellationToken).ConfigureAwait(false);
+                sessionId = await ResolveSessionIdAsync(client, named, cancellationToken).ConfigureAwait(false);
                 if (sessionId is null)
                 {
                     // Let tmux say what it says of a session it cannot find.
@@ -409,10 +414,11 @@ internal sealed class TmuxControlTransport
     }
 
     private async Task<IReadOnlyList<OtherClient>> ListOtherClientsAsync(
+        TmuxControlClient client,
         OwnControlClient own,
         CancellationToken cancellationToken)
     {
-        ControlModeSession? session = await _client.GetAsync(_start, cancellationToken).ConfigureAwait(false);
+        ControlModeSession? session = await client.GetAsync(_start, cancellationToken).ConfigureAwait(false);
         if (session is null)
         {
             return [];
@@ -439,9 +445,12 @@ internal sealed class TmuxControlTransport
         return others;
     }
 
-    private async Task<string?> ResolveSessionIdAsync(string target, CancellationToken cancellationToken)
+    private async Task<string?> ResolveSessionIdAsync(
+        TmuxControlClient client,
+        string target,
+        CancellationToken cancellationToken)
     {
-        ControlModeSession? session = await _client.GetAsync(_start, cancellationToken).ConfigureAwait(false);
+        ControlModeSession? session = await client.GetAsync(_start, cancellationToken).ConfigureAwait(false);
         if (session is null)
         {
             return null;

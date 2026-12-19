@@ -157,6 +157,7 @@ modes differ.
 | `LibTmux.TmuxProtocolException` | Reports an answer from tmux this library could not read. |
 | `LibTmux.TmuxSessionExistsException` | Thrown when a session name is already taken. |
 | `LibTmux.TmuxTransportException` | Reports a process-transport failure. |
+| `LibTmux.TmuxTransportMode` | Defines how one-shot commands reach a tmux server. |
 | `LibTmux.TmuxUnsupportedOnReleaseException` | Reports a command or feature that is unsafe or unavailable on the running tmux release. |
 | `LibTmux.TmuxVersion` | Represents one lossless parsed tmux version. |
 | `LibTmux.TmuxVersionTooLowException` | Reports an unsupported tmux version. |
@@ -1077,6 +1078,7 @@ modes differ.
 | `LibTmux.ServerConnectionOptions.SocketNameFactory` | Gets the deferred socket-name factory. |
 | `LibTmux.ServerConnectionOptions.SocketPath` | Gets the explicit socket path. |
 | `LibTmux.ServerConnectionOptions.TmuxBinaryPath` | Gets the tmux executable path. |
+| `LibTmux.ServerConnectionOptions.TransportMode` | Gets how one-shot commands reach tmux. |
 | `LibTmux.ServerGeneration.ProcessId` | Gets the tmux daemon process identifier. |
 | `LibTmux.ServerGeneration.StartTime` | Gets the tmux daemon start time. |
 | `LibTmux.ServerMirror.Current` | Gets the latest published view. |
@@ -1363,6 +1365,8 @@ modes differ.
 | `LibTmux.TmuxOptionState.Off` | tmux reported the flag value off. |
 | `LibTmux.TmuxOptionState.On` | tmux reported the flag value on. |
 | `LibTmux.TmuxOptionState.Value` | tmux reported a value that is neither on nor off. |
+| `LibTmux.TmuxTransportMode.Automatic` | Uses a shared background control client on tmux 3.7 or newer unless LIBTMUX_CONTROL_TRANSPORT=0 disables it, and runs one process per command otherwise. |
+| `LibTmux.TmuxTransportMode.Process` | Runs every one-shot command in its own tmux process without attaching a shared control client. |
 | `LibTmux.TmuxWaitMode.Lock` | Take the channel's lock, blocking until it is free. |
 | `LibTmux.TmuxWaitMode.Signal` | Release everything waiting on the channel. |
 | `LibTmux.TmuxWaitMode.Unlock` | Release the channel's lock. |
