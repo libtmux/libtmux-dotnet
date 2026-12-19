@@ -30,6 +30,12 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Removed
 
+## [0.1.4] — 2026-12-18
+
+Adds `TmuxTransportMode`, bounds and evicts shared control-client registry
+entries, and caches row-separator bytes. `0.1.3` was tagged without
+publishing; its fixes ship in `0.1.4`.
+
 ## [0.1.3] — 2026-12-18
 
 Fixes unmaterialized-handle capability checks, per-connection shared
@@ -774,7 +780,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1

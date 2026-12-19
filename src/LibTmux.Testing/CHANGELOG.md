@@ -23,6 +23,10 @@ the release after.
 
 ### Removed
 
+## [0.1.4] — 2026-12-18
+
+No entries for `LibTmux.Testing`.
+
 ## [0.1.3] — 2026-12-18
 
 No entries for `LibTmux.Testing`.
@@ -93,7 +97,8 @@ No entries for `LibTmux.Testing`.
 - **Test scopes move to the `LibTmux.Testing` package.** Add that package to
   projects using the testing helpers. (#28)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1

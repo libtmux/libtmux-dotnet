@@ -21,6 +21,10 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Removed
 
+## [0.1.4] — 2026-12-18
+
+No entries for `LibTmux.Workspace.Cli`.
+
 ## [0.1.3] — 2026-12-18
 
 No entries for `LibTmux.Workspace.Cli`.
@@ -219,7 +223,8 @@ No entries for `LibTmux.Workspace.Cli`.
   or running tmux or Python, since every supported tmux version rejects
   88-color mode. (#26)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.4
 [0.1.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.3
 [0.1.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.2
 [0.1.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.1.1
