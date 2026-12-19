@@ -13,7 +13,7 @@ type CardinalityError =
     /// <summary>At least two elements matched.</summary>
     | MultipleMatches
 
-    /// <summary>Returns <c>"no matches"</c> or <c>"multiple matches"</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"no matches"</c> or <c>"multiple matches"</c>.</summary>
     override ToString: unit -> string
 
 /// <summary>Distinguishes captured state from a relation the snapshot did not read.</summary>
@@ -23,7 +23,7 @@ type CaptureState<'T> =
     /// <summary>Names the unread relation and the depth the snapshot reached.</summary>
     | Uncaptured of relation: string * depth: SnapshotDepth
 
-    /// <summary>Returns <c>"captured"</c> or <c>"uncaptured &lt;relation&gt; (&lt;depth&gt;)"</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"captured"</c> or <c>"uncaptured &lt;relation&gt; (&lt;depth&gt;)"</c>.</summary>
     override ToString: unit -> string
 
 /// <summary>Identifies one indexed placement of a window within a server generation.</summary>
@@ -38,7 +38,7 @@ type WindowPlacementKey =
             WindowIndex: int
         }
 
-    /// <summary>Returns <c>"&lt;pid&gt;:&lt;startTime&gt;:$&lt;sessionId&gt;:&lt;windowIndex&gt;:@&lt;windowId&gt;"</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"&lt;pid&gt;:&lt;startTime&gt;:$&lt;sessionId&gt;:&lt;windowIndex&gt;:@&lt;windowId&gt;"</c>.</summary>
     override ToString: unit -> string
 
 /// <summary>Reads captured values without contacting tmux.</summary>
@@ -54,16 +54,18 @@ module Snapshot =
 [<RequireQualifiedAccess>]
 module Selection =
     /// <summary>Returns the sole match, examining at most two elements.</summary>
-    /// <remarks>Disposes the enumerator on success, multiple matches or failure.</remarks>
+    /// <remarks>Disposes the enumerator on success, multiple matches or failure. Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
     /// <exception cref="T:System.ArgumentNullException"><paramref name="source" /> is null.</exception>
     val exactlyOne: source: seq<'T> -> Result<'T, CardinalityError>
 
     /// <summary>Returns the sole match, or <c>None</c> when there are none or several.</summary>
     /// <remarks>Examines at most two elements and disposes the enumerator on every path. Safe under NativeAOT.</remarks>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="source" /> is null.</exception>
     val tryExactlyOne: source: seq<'T> -> 'T option
 
     /// <summary>Returns the sole match, or <c>None</c> when empty; several elements raise.</summary>
     /// <remarks>Examines at most two elements and disposes the enumerator on every path. Safe under NativeAOT.</remarks>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="source" /> is null.</exception>
     /// <exception cref="T:System.InvalidOperationException">The sequence contained more than one element.</exception>
     val atMostOne: source: seq<'T> -> 'T option
 

@@ -24,9 +24,11 @@ Identifies window placements and starts queries confined to one window.
  names the session and index a handle was captured at.
  </p><p class='fsdocs-para'><a href="../reference/libtmux-fsharp-window.md#panes">Window.panes</a>,
  <a href="../reference/libtmux-fsharp-window.md#activePane">Window.activePane</a>,
- <a href="../reference/libtmux-fsharp-window.md#placementKey">Window.placementKey</a></p><p class='fsdocs-para'><b>Arranging.</b> A layout is applied by name, and a name tmux may not
- recognise is refused with TmuxWindowException before
- anything is sent. Resizing and moving take the core request.
+ <a href="../reference/libtmux-fsharp-window.md#placementKey">Window.placementKey</a></p><p class='fsdocs-para'><b>Arranging.</b> Layouts are passed as a typed <code>Layout</code> union
+ (<code>EvenHorizontal</code>, <code>Tiled</code>, <code>Custom</code>): a blank custom string
+ raises <a href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a>, and an unrecognised layout
+ is refused with TmuxWindowException before anything
+ is sent. Resizing and moving take the core request.
  </p><p class='fsdocs-para'><a href="../reference/libtmux-fsharp-window.md#setLayout">Window.setLayout</a>,
  <a href="../reference/libtmux-fsharp-window.md#resize">Window.resize</a>,
  <a href="../reference/libtmux-fsharp-window.md#move">Window.move</a></p><p class='fsdocs-para'><b>Changing the window.</b> Renaming returns a handle carrying the new name,
@@ -61,7 +63,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux reports no such pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L255)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L256)
 
 <a name="kill"></a>
 
@@ -79,7 +81,7 @@ The core&#39;s <code>Window.KillAsync</code> without <code>allExcept</code>.
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L263)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L264)
 
 <a name="move"></a>
 
@@ -97,7 +99,7 @@ Moves the window as the request says, and returns a handle carrying the state af
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Window&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L284)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L285)
 
 <a name="panes"></a>
 
@@ -113,7 +115,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-query-1.md">Query</a>&
 
 `IncompleteSnapshotException` The window was not read through a server.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L245)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L246)
 
 <a name="placementKey"></a>
 
@@ -129,7 +131,7 @@ Returns: <code><a href="../reference/libtmux-fsharp-windowplacementkey.md">Windo
 
 `IncompleteSnapshotException` The placement was not captured.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L243)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L244)
 
 <a name="rename"></a>
 
@@ -149,7 +151,7 @@ tmux expands the name as a format, so a <code>#</code> in it does not survive ve
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Window&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L258)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L259)
 
 <a name="resize"></a>
 
@@ -169,7 +171,7 @@ Full-flag operations (<code>Window.resize</code>, <code>Window.move</code>) acce
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Window&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L270)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L271)
 
 <a name="resizeTo"></a>
 
@@ -191,7 +193,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A supplied dimension is not positive.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L273)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L274)
 
 <a name="select"></a>
 
@@ -207,7 +209,7 @@ Makes the window its session's current window, and returns a handle carrying the
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Window&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L261)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L262)
 
 <a name="setLayout"></a>
 
@@ -231,4 +233,4 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxWindowException`tmux may not recognise the layout, so it is refused before anything is sent.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L266)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L267)

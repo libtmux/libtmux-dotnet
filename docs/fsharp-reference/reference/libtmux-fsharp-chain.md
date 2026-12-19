@@ -34,7 +34,7 @@ Appends any command, such as a typed request&#39;s <code>ToCommand</code>.
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L444)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L445)
 
 <a name="newWindow"></a>
 
@@ -54,7 +54,7 @@ It fails rather than reach another session when tmux restarted after the session
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L422)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L423)
 
 <a name="run"></a>
 
@@ -72,7 +72,7 @@ Cancellation after dispatch does not undo commands tmux already ran.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;TmuxCommandResult&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L446)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L447)
 
 <a name="sendLine"></a>
 
@@ -90,7 +90,7 @@ Returns: <code>TmuxChain</code>
 
 [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)<span class="fsdocs-param-name">line</span> is null.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L436)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L437)
 
 <a name="setLayout"></a>
 
@@ -106,9 +106,9 @@ Arranges the current window with a typed tmux layout; the chain checks the name 
 
 Returns: <code>TmuxChain</code>
 
-[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A custom layout string is blank.
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A custom layout string is blank, or <code>Chain.run</code> rejects an unrecognised custom layout string.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L440)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L441)
 
 <a name="splitLeftRight"></a>
 
@@ -122,7 +122,7 @@ Splits the current pane into a left and a right one; the right becomes current.
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L432)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L433)
 
 <a name="splitTopBottom"></a>
 
@@ -136,7 +136,7 @@ Splits the current pane into a top and a bottom one; the bottom becomes current.
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L434)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L435)
 
 <a name="start"></a>
 
@@ -152,4 +152,4 @@ Returns: <code>TmuxChain</code>
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The server handle has no connection.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L420)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L421)

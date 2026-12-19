@@ -182,8 +182,9 @@ module Server =
         }
 
     let tryFindClient (cancellationToken: CancellationToken) name (server: LibTmux.Server) =
+        ArgumentException.ThrowIfNullOrWhiteSpace(name, "name")
+
         backgroundTask {
-            ArgumentException.ThrowIfNullOrWhiteSpace(name)
             let! clients = server.GetClientsAsync(cancellationToken)
             return clients |> Seq.tryFind (fun client -> client.Name = name)
         }

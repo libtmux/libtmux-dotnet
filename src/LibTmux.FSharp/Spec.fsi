@@ -10,7 +10,7 @@ type PaneSize =
     /// <summary>A share of available space, from 1 to 100.</summary>
     | Percent of percent: int
 
-    /// <summary>Returns text such as <c>"20 cells"</c> or <c>"50%"</c>, without formatting through printf.</summary>
+    /// <summary>Returns text such as <c>"20 cells"</c> or <c>"50%"</c>.</summary>
     override ToString: unit -> string
 
 /// <summary>A tmux key name for <c>Pane.pressKey</c>.</summary>
@@ -48,16 +48,16 @@ type Key =
     | Insert
     /// <summary>Delete key (<c>Delete</c>).</summary>
     | Delete
-    /// <summary>Ctrl with a non-control character (<c>C-&lt;char&gt;</c>).</summary>
+    /// <summary>Ctrl with a non-whitespace, non-control character (<c>C-&lt;char&gt;</c>).</summary>
     | Ctrl of key: char
-    /// <summary>Alt/Meta with a non-control character (<c>M-&lt;char&gt;</c>).</summary>
+    /// <summary>Alt/Meta with a non-whitespace, non-control character (<c>M-&lt;char&gt;</c>).</summary>
     | Alt of key: char
     /// <summary>Function key <c>F1</c> through <c>F12</c>.</summary>
     | F of number: int
     /// <summary>An explicit tmux key name, validated before dispatch as non-blank with no whitespace or control characters.</summary>
     | Named of name: string
 
-    /// <summary>Returns the tmux key name (for example <c>"Enter"</c>, <c>"BTab"</c>, <c>"C-c"</c>, or <c>"F5"</c>) without formatting through printf.</summary>
+    /// <summary>Returns the tmux key name (for example <c>"Enter"</c>, <c>"BTab"</c>, <c>"C-c"</c>, or <c>"F5"</c>).</summary>
     override ToString: unit -> string
 
 module internal Key =
@@ -79,7 +79,7 @@ type Layout =
     /// <summary>An explicit tmux layout string, validated as non-blank before dispatch.</summary>
     | Custom of layout: string
 
-    /// <summary>Returns the tmux layout name (such as <c>"even-horizontal"</c>) or custom layout string without formatting through printf.</summary>
+    /// <summary>Returns the tmux layout name (such as <c>"even-horizontal"</c>) or custom layout string.</summary>
     override ToString: unit -> string
 
 module internal Layout =
@@ -101,7 +101,7 @@ type SplitSpec =
         Environment: Map<string, string>
     }
 
-    /// <summary>Returns <c>"split running &lt;command&gt;"</c> (or <c>"split running the default shell"</c>) without formatting through printf.</summary>
+    /// <summary>Returns <c>"split running &lt;command&gt;"</c> (or <c>"split running the default shell"</c>).</summary>
     override ToString: unit -> string
 
 /// <summary>Describes a window: its first pane, then each pane split off the one before.</summary>
@@ -120,7 +120,7 @@ type WindowSpec =
         Splits: SplitSpec list
     }
 
-    /// <summary>Returns <c>"window &lt;name&gt;"</c> (or <c>"window named by tmux"</c>) without formatting through printf.</summary>
+    /// <summary>Returns <c>"window &lt;name&gt;"</c> (or <c>"window named by tmux"</c>).</summary>
     override ToString: unit -> string
 
 /// <summary>Describes a session and its windows, for <c>Server.newSession</c>.</summary>
@@ -141,7 +141,7 @@ type SessionSpec =
         Windows: WindowSpec list
     }
 
-    /// <summary>Returns <c>"session &lt;name&gt;"</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"session &lt;name&gt;"</c>.</summary>
     override ToString: unit -> string
 
 /// <summary>Starts split descriptions.</summary>

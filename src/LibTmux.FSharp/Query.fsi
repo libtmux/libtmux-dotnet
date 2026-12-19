@@ -133,7 +133,7 @@ type ScreenSearch =
     /// <summary>Matches a POSIX extended regular expression ignoring case.</summary>
     | PosixRegexIgnoringCase of pattern: string
 
-    /// <summary>Returns <c>"text: ..."</c>, <c>"text (ignore case): ..."</c>, <c>"regex: ..."</c>, or <c>"regex (ignore case): ..."</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"text: ..."</c>, <c>"text (ignore case): ..."</c>, <c>"regex: ..."</c>, or <c>"regex (ignore case): ..."</c>.</summary>
     override ToString: unit -> string
 
 module internal ScreenSearch =
@@ -174,6 +174,7 @@ module Query =
     val list: cancellationToken: CancellationToken -> query: Query<'T> -> Task<IReadOnlyList<'T>>
 
     /// <summary>Reads the sole match, or why there is not exactly one.</summary>
+    /// <remarks>Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
     val exactlyOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<Result<'T, CardinalityError>>
 
     /// <summary>Reads the sole match, or None when there are none or several.</summary>

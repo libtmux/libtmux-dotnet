@@ -27,14 +27,16 @@ Reads captured pane fields and starts explicit pane operations.
  <see cref="M:LibTmux.FSharp.Pane.currentCommand" /></description></li><li><description>Contents: <see cref="M:LibTmux.FSharp.Pane.capture" />,
  <see cref="M:LibTmux.FSharp.Pane.readSince" />,
  <see cref="M:LibTmux.FSharp.Pane.findOnScreen" /></description></li></ul><p class='fsdocs-para'><b>Sending input.</b> Text is typed literally, with or without Enter, and a
- key is pressed by its tmux name, where tmux types a name it does not know as
- text. Cancellation can occur after dispatch and does not undo what was sent.
+ key is pressed with a typed <code>Key</code> value (<code>Enter</code>, <code>Ctrl</code>,
+ <code>Alt</code>, <code>F 1</code>..<code>F 12</code>, <code>Named</code>) validated before dispatch.
+ Cancellation can occur after dispatch and does not undo what was sent.
  A line whose text was sent but whose Enter failed must not be sent again.
  </p><ul><li><description>Text: <see cref="M:LibTmux.FSharp.Pane.sendLine" />,
  <see cref="M:LibTmux.FSharp.Pane.sendText" /></description></li><li><description>Keys: <see cref="M:LibTmux.FSharp.Pane.pressKey" />,
- <see cref="M:LibTmux.FSharp.Pane.sendKeys" /></description></li></ul><p class='fsdocs-para'><b>Waiting.</b> A wait sleeps on the pane&#39;s own output rather than polling,
- and returns the outcome <code>TimedOut</code> when time runs out, where only
- <code>Mirror.waitUntil</code> raises. Text already on screen ends a wait at once.
+ <see cref="M:LibTmux.FSharp.Pane.sendKeys" /></description></li></ul><p class='fsdocs-para'><b>Waiting.</b> A wait sleeps on the pane&#39;s own output from tmux 3.7 and
+ polls on earlier releases, and returns the outcome <code>TimedOut</code> when time
+ runs out, where only <code>Mirror.waitUntil</code> raises. Text already on screen
+ ends a wait at once.
  Sending and then waiting counts only output after the keys and discounts the
  shell&#39;s echo of literal text, so it does not match the typed line itself.
  A wait throws TmuxPaneException when the pane&#39;s
@@ -85,7 +87,7 @@ Captures pane contents using the supplied core request.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span><a href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;string&gt;</span>&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L292)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L293)
 
 <a name="captureVisible"></a>
 
@@ -101,7 +103,7 @@ Captures the rows currently visible on the pane's screen.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span><a href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;string&gt;</span>&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L295)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L296)
 
 <a name="clearHistory"></a>
 
@@ -117,7 +119,7 @@ Clears the pane's scrollback history; what the screen shows stays.
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L395)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L396)
 
 <a name="currentCommand"></a>
 
@@ -133,7 +135,7 @@ Returns: <code><span>string&#32;option</span></code>
 
 `IncompleteSnapshotException` The command field was not captured.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L290)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L291)
 
 <a name="currentPath"></a>
 
@@ -149,7 +151,7 @@ Returns: <code><span>string&#32;option</span></code>
 
 `IncompleteSnapshotException` The path field was not captured.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L289)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L290)
 
 <a name="findOnScreen"></a>
 
@@ -171,7 +173,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The text cannot be written as a tmux format.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L301)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L302)
 
 <a name="kill"></a>
 
@@ -189,7 +191,7 @@ The core&#39;s <code>Pane.KillAsync</code> without <code>allExcept</code>.
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L366)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L367)
 
 <a name="pressKey"></a>
 
@@ -197,7 +199,7 @@ Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.
 
 Presses one typed tmux key.
 
-Validates modifier characters, function-key range (<code>F1</code>–<code>F12</code>), and non-blank <code>Key.Named</code> values without whitespace or control characters before dispatch. Cancellation can occur after dispatch; it does not undo the key.
+Validates modifier characters (no whitespace or control characters), function-key range (<code>F1</code>–<code>F12</code>), and non-blank <code>Key.Named</code> values without whitespace or control characters before dispatch. Cancellation can occur after dispatch; it does not undo the key.
 
 **Parameters:**
 
@@ -209,11 +211,11 @@ Validates modifier characters, function-key range (<code>F1</code>–<code>F12</
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A modifier character is a control character, or a named key is blank or contains whitespace or control characters.
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A modifier character is whitespace or a control character, or a named key is blank or contains whitespace or control characters.
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A function key number is outside <code>1..12</code>.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L349)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L350)
 
 <a name="readSince"></a>
 
@@ -241,7 +243,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L298)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L299)
 
 <a name="resize"></a>
 
@@ -259,7 +261,7 @@ Resizes the pane as the request says, and returns a handle carrying the state af
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L372)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L373)
 
 <a name="resizeTo"></a>
 
@@ -281,7 +283,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A cell count is less than 1 or a percentage is outside <code>1..100</code>.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L375)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L376)
 
 <a name="respawn"></a>
 
@@ -302,7 +304,7 @@ The core&#39;s <code>Pane.RespawnAsync</code>. tmux refuses a pane whose program
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L392)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L393)
 
 <a name="run"></a>
 
@@ -333,7 +335,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `LibTmuxException` The command was sent and the run was cancelled or could not be observed; <code>TmuxFailure.MayHaveRun</code> matches it, and the pane needs inspecting before a retry.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L338)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L339)
 
 <a name="select"></a>
 
@@ -351,7 +353,7 @@ The core&#39;s <code>Pane.SelectAsync</code> without a request; pass one to it t
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L363)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L364)
 
 <a name="sendAndWait"></a>
 
@@ -386,7 +388,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L313)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L314)
 
 <a name="sendAndWaitFor"></a>
 
@@ -416,7 +418,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L322)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L323)
 
 <a name="sendEnter"></a>
 
@@ -432,7 +434,7 @@ Presses Enter in the pane and returns a refreshed handle.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L347)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L348)
 
 <a name="sendKeys"></a>
 
@@ -452,7 +454,7 @@ Cancellation can occur after dispatch; it does not undo sent keys.
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L353)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L354)
 
 <a name="sendLine"></a>
 
@@ -474,7 +476,7 @@ Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.
 
 `LibTmuxException` The text was sent but Enter failed; whether tmux pressed it is unknown, so do not send the line again.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L341)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L342)
 
 <a name="sendText"></a>
 
@@ -494,7 +496,7 @@ Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The text contains NUL.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L344)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L345)
 
 <a name="setTitle"></a>
 
@@ -512,7 +514,7 @@ Sets the pane's title and returns a handle carrying it.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L369)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L370)
 
 <a name="split"></a>
 
@@ -536,7 +538,7 @@ Full-flag operations (<code>Pane.split</code>, <code>Pane.resize</code>, <code>P
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L356)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L357)
 
 <a name="splitWith"></a>
 
@@ -556,7 +558,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The split size is out of range.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L359)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L360)
 
 <a name="swap"></a>
 
@@ -574,7 +576,7 @@ Swaps the pane with another, as the request names it.
 
 Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L389)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L390)
 
 <a name="waitFor"></a>
 
@@ -598,7 +600,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L310)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L311)
 
 <a name="waitForText"></a>
 
@@ -607,8 +609,9 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 Waits for a line the pane prints to contain the text.
 
 Text already on screen ends the wait at once as <code>PresentAtEntry</code>.
- The wait sleeps on the pane&#39;s own output rather than polling, and ends
- early when the pane&#39;s program exits or a full-screen program starts.
+ The wait sleeps on the pane&#39;s own output from tmux 3.7 and polls on
+ earlier releases, and ends early when the pane&#39;s program exits or a
+ full-screen program starts.
  Running out of time returns the outcome <code>TimedOut</code>; only <code>Mirror.waitUntil</code> raises instead.
 
 **Parameters:**
@@ -629,7 +632,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L307)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L308)
 
 <a name="waitUntil"></a>
 
@@ -656,4 +659,4 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the pane.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L330)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L331)

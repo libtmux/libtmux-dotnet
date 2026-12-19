@@ -14,7 +14,7 @@ type StreamStep<'State> =
     /// <summary>Retains state and stops before reading another event.</summary>
     | Stop of state: 'State
 
-    /// <summary>Returns <c>"continue"</c> or <c>"stop"</c> without formatting through printf.</summary>
+    /// <summary>Returns <c>"continue"</c> or <c>"stop"</c>.</summary>
     override ToString: unit -> string
 
 module internal CleanupFailure =
@@ -123,6 +123,7 @@ module Control =
     /// <c>:? TmuxPaneException</c> or a <c>when</c> filter, still matches;
     /// an <c>AggregateException</c> of both would slip past those handlers.
     /// </remarks>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="error" /> is null.</exception>
     val cleanupFailure: error: exn -> exn option
 
 /// <summary>Follows a server's sessions, windows, panes and clients as tmux announces changes.</summary>

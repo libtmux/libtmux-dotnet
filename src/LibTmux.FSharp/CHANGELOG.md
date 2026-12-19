@@ -17,7 +17,26 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- `Control.cleanupFailure` validates `error` with
+  `ArgumentNullException.ThrowIfNull`. (#307)
+- `Server.tryFindClient` validates `name` synchronously before entering
+  its `backgroundTask`. (#307)
+- `Key.Ctrl` and `Key.Alt` reject whitespace characters consistently
+  with `Key.Named`. (#307)
+
 ### Changed
+
+- Updated `src/LibTmux.FSharp/README.md` (quickstart summary, NativeAOT
+  `Result` guidance, Find table entries for `Selection.exactlyOne` and
+  `Pane.currentCommand`, and CI tmux version wording),
+  `docs/fsharp/interop.md`, and `docs/fsharp/api.md` quick row
+  (`Retry.ifNotSentUnit`). (#307)
+- Updated stale remarks and missing `<exception>` docs across
+  `Hierarchy.fsi`, `Library.fsi`, `Query.fsi`, `Control.fsi`, and
+  `Spec.fsi`, and removed repeated `printf` boilerplate from `ToString`
+  summaries. (#307)
+- Replaced `%A` formatting of a `Result` in the `Queries` example
+  program with explicit pattern matching. (#307)
 
 ### Removed
 

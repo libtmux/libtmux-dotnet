@@ -32,7 +32,7 @@ Type parameters: 'T
 
 `TmuxOptionException`tmux rejected the name, reported no value, or reported one the key cannot read.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L400)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L401)
 
 <a name="set"></a>
 
@@ -56,7 +56,7 @@ Type parameters: 'T
 
 `TmuxOptionException`tmux rejected the name or the value.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L403)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L404)
 
 <a name="setRaw"></a>
 
@@ -80,7 +80,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxOptionException`tmux rejected the option or its value.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L412)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L413)
 
 <a name="tryGetRaw"></a>
 
@@ -104,7 +104,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The option name is blank.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L406)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L407)
 
 <a name="unset"></a>
 
@@ -126,4 +126,4 @@ Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.
 
 `TmuxOptionException`tmux rejected the option name.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L415)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L416)

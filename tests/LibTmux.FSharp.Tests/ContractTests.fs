@@ -1870,3 +1870,28 @@ module FailureTests =
 
         checkModule "LibTmux.FSharp.Session" [ "newWindow", "newWindowWith" ]
         checkModule "LibTmux.FSharp.Pane" [ "split", "splitWith" ]
+
+    [<Fact>]
+    let ``Server.tryFindClient validates blank name synchronously`` () =
+        let server = Unchecked.defaultof<LibTmux.Server>
+
+        let failure =
+            Assert.Throws<ArgumentException>(fun () ->
+                Server.tryFindClient CancellationToken.None "   " server |> ignore)
+
+        Assert.Equal("name", failure.ParamName)
+
+    [<Fact>]
+    let ``Key.Ctrl and Key.Alt reject whitespace characters`` () =
+        let pane = Unchecked.defaultof<LibTmux.Pane>
+
+        let ctrlFailure =
+            Assert.Throws<ArgumentException>(fun () ->
+                Pane.pressKey CancellationToken.None (Key.Ctrl ' ') pane |> ignore)
+
+        let altFailure =
+            Assert.Throws<ArgumentException>(fun () ->
+                Pane.pressKey CancellationToken.None (Key.Alt '\t') pane |> ignore)
+
+        Assert.Equal("key", ctrlFailure.ParamName)
+        Assert.Equal("key", altFailure.ParamName)

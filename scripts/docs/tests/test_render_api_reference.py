@@ -251,7 +251,10 @@ def test_fsharp_renderer_refuses_a_task_call_the_facade_lacks() -> None:
     """The task index names calls; one that was renamed or removed fails the render."""
     render_fsharp = load_renderer()["render_fsharp"]
 
-    with pytest.raises(ValueError, match=r"Retry\.ifNotSent, Retry\.ifNotSentAfter"):
+    with pytest.raises(
+        ValueError,
+        match=r"Retry\.ifNotSent, Retry\.ifNotSentAfter, Retry\.ifNotSentUnit",
+    ):
         render_fsharp(
             [
                 {
@@ -273,10 +276,10 @@ def test_fsharp_renderer_refuses_a_task_call_the_facade_lacks() -> None:
                 "signature": f"val {name}: int -> unit",
                 "summary": "Retries.",
             }
-            for name in ("ifNotSent", "ifNotSentAfter")
+            for name in ("ifNotSent", "ifNotSentAfter", "ifNotSentUnit")
         ]
     )
     assert (
-        "| Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry) |"
-        in rendered
+        "| Failures and retries | [`Retry.ifNotSent`](#retry), "
+        "[`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry) |" in rendered
     )
