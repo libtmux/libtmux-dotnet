@@ -127,6 +127,9 @@ type ScreenSearch =
     /// <summary>Matches a POSIX extended regular expression ignoring case.</summary>
     | PosixRegexIgnoringCase of pattern: string
 
+    /// <summary>Describes the search without formatting through printf.</summary>
+    override ToString: unit -> string
+
 module internal ScreenSearch =
     val toCore: search: ScreenSearch -> PaneScreenSearch
 

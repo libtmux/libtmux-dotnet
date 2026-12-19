@@ -14,6 +14,9 @@ type StreamStep<'State> =
     /// <summary>Retains state and stops before reading another event.</summary>
     | Stop of state: 'State
 
+    /// <summary>Names the step without formatting through printf.</summary>
+    override ToString: unit -> string
+
 /// <summary>Opens control clients and reads their event streams.</summary>
 /// <remarks>
 /// Streams are cold: nothing is read until a consumer enumerates one, and the

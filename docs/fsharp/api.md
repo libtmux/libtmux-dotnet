@@ -38,6 +38,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Captured of value: 'T` | Contains the captured value, including an observed empty collection. |
 | ``CaptureState`1`` | Distinguishes captured state from a relation the snapshot did not read. |
 | `Uncaptured of relation: string * depth: SnapshotDepth` | Names the unread relation and the depth the snapshot reached. |
+| `override ToString: unit -> string` | Names the capture state without formatting through printf. |
 
 ## CardinalityError
 
@@ -46,6 +47,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `CardinalityError` | Describes a selection that does not contain exactly one match. |
 | `MultipleMatches` | At least two elements matched. |
 | `NoMatches` | No element matched. |
+| `override ToString: unit -> string` | Names the cardinality error without formatting through printf. |
 
 ## Chain
 
@@ -265,13 +267,16 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `PosixRegexIgnoringCase of pattern: string` | Matches a POSIX extended regular expression ignoring case. |
 | `Text of text: string` | Matches literal text. |
 | `TextIgnoringCase of text: string` | Matches literal text ignoring case. |
+| `override ToString: unit -> string` | Describes the search without formatting through printf. |
 
 ## Selection
 
 | Signature | Summary |
 |---|---|
 | `module Selection` | Selects values from ordinary F# sequences. |
+| `val atMostOne: source: 'T seq -> 'T option` | Returns the sole match, or None when empty; several elements raise. |
 | `val exactlyOne: source: 'T seq -> Result<'T,CardinalityError>` | Returns the sole match, examining at most two elements. |
+| `val tryExactlyOne: source: 'T seq -> 'T option` | Returns the sole match, or None when there are none or several. |
 
 ## Server
 
@@ -370,6 +375,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Continue of state: 'State` | Retains state and reads the next event. |
 | ``StreamStep`1`` | Represents a decision to continue or stop an event fold. |
 | `Stop of state: 'State` | Retains state and stops before reading another event. |
+| `override ToString: unit -> string` | Names the step without formatting through printf. |
 
 ## TmuxAsync
 
@@ -428,6 +434,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Signature | Summary |
 |---|---|
 | `WindowPlacementKey` | Identifies one indexed placement of a window within a server generation. |
+| `override ToString: unit -> string` | Formats the placement key without formatting through printf. |
 
 ## WindowSpec
 

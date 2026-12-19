@@ -359,17 +359,33 @@ public sealed class QuerySemanticsTests
     [Fact]
     public void Reflection_based_evaluation_declares_its_trimming_contract()
     {
-        MethodInfo[] evaluationMethods =
+        MethodInfo[] genericMethods =
         [
             .. typeof(QueryExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .Where(method => method.Name is "Compile" or "Matching"),
+                .Where(method => method.IsGenericMethodDefinition && method.Name is "Compile" or "Matching"),
         ];
 
-        Assert.Equal(4, evaluationMethods.Length);
+        Assert.Equal(4, genericMethods.Length);
         Assert.All(
-            evaluationMethods,
+            genericMethods,
             method => Assert.NotNull(
                 method.GetCustomAttribute<RequiresUnreferencedCodeAttribute>()));
+
+        MethodInfo[] entityMethods =
+        [
+            .. typeof(QueryExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .Where(method => !method.IsGenericMethodDefinition
+                    && method.Name is "CompileSession" or "CompileWindow" or "CompilePane" or "CompileClient" or "Matching"),
+        ];
+
+        Assert.Equal(16, entityMethods.Length);
+        Assert.All(
+            entityMethods,
+            method =>
+            {
+                Assert.Null(method.GetCustomAttribute<RequiresUnreferencedCodeAttribute>());
+                Assert.Null(method.GetCustomAttribute<RequiresDynamicCodeAttribute>());
+            });
     }
 
     [Fact]

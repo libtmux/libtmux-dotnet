@@ -22,7 +22,7 @@ Contains the captured value, including an observed empty collection.
 
 **value**: <code>'T</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fsi#L19)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fsi#L22)
 
 <a name="Uncaptured"></a>
 
@@ -36,7 +36,7 @@ Names the unread relation and the depth the snapshot reached.
 
 **depth**: <code>SnapshotDepth</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fsi#L21)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fsi#L24)
 
 ### Instance members
 
@@ -46,7 +46,7 @@ Names the unread relation and the depth the snapshot reached.
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L14)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L19)
 
 <a name="IsUncaptured"></a>
 
@@ -54,4 +54,4 @@ Returns: <code>bool</code>
 
 Returns: <code>bool</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L15)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L20)

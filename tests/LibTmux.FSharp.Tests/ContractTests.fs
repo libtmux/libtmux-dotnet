@@ -74,6 +74,72 @@ module ContractTests =
         Assert.True disposed
 
     [<Fact>]
+    let ``tryExactlyOne and atMostOne handle cardinality and dispose after two elements`` () =
+        Assert.Equal<int option>(None, Selection.tryExactlyOne Seq.empty)
+        Assert.Equal<int option>(Some 42, Selection.tryExactlyOne [ 42 ])
+        Assert.Equal<int option>(None, Selection.atMostOne Seq.empty)
+        Assert.Equal<int option>(Some 42, Selection.atMostOne [ 42 ])
+
+        let mutable tryDisposed = false
+        let mutable atMostDisposed = false
+
+        let twoItems onDispose =
+            seq {
+                try
+                    yield 1
+                    yield 2
+                    failwith "A third element must never be requested."
+                finally
+                    onDispose ()
+            }
+
+        Assert.Equal<int option>(None, Selection.tryExactlyOne (twoItems (fun () -> tryDisposed <- true)))
+        Assert.True tryDisposed
+
+        Assert.Throws<InvalidOperationException>(fun () ->
+            Selection.atMostOne (twoItems (fun () -> atMostDisposed <- true)) |> ignore)
+        |> ignore
+
+        Assert.Throws<ArgumentNullException>(fun () ->
+            Selection.tryExactlyOne (Unchecked.defaultof<seq<int>>) |> ignore)
+        |> ignore
+
+        Assert.Throws<ArgumentNullException>(fun () -> Selection.atMostOne (Unchecked.defaultof<seq<int>>) |> ignore)
+        |> ignore
+
+        Assert.True atMostDisposed
+
+    [<Fact>]
+    let ``public F# unions and placement key override ToString without reflection`` () =
+        Assert.Equal("no matches", CardinalityError.NoMatches.ToString())
+        Assert.Equal("multiple matches", CardinalityError.MultipleMatches.ToString())
+        Assert.Equal("captured", (CaptureState.Captured 1).ToString())
+        Assert.Contains("Server", (CaptureState<int>.Uncaptured("panes", SnapshotDepth.Server)).ToString())
+        Assert.Contains("Sessions", (CaptureState<int>.Uncaptured("sessions", SnapshotDepth.Sessions)).ToString())
+        Assert.Contains("Windows", (CaptureState<int>.Uncaptured("windows", SnapshotDepth.Windows)).ToString())
+        Assert.Contains("Panes", (CaptureState<int>.Uncaptured("panes", SnapshotDepth.Panes)).ToString())
+        Assert.Contains("hello", (ScreenSearch.Text "hello").ToString())
+        Assert.Contains("ignore case", (ScreenSearch.TextIgnoringCase "hello").ToString())
+        Assert.Contains("regex", (ScreenSearch.PosixRegex "a+").ToString())
+        Assert.Contains("ignore case", (ScreenSearch.PosixRegexIgnoringCase "a+").ToString())
+        Assert.Equal("continue", (StreamStep.Continue 1).ToString())
+        Assert.Equal("stop", (StreamStep.Stop 1).ToString())
+
+        let connection =
+            TmuxConnection(
+                ServerConnectionOptions(SocketName = "fsharp-placement-key"),
+                fun _ _ -> failwith "No tmux command expected."
+            )
+
+        let generation = ServerGeneration(17, 29)
+        let server = LibTmux.Server(connection, generation, "tmux 3.8")
+        let fields = Dictionary<string, string | null>()
+        fields["session_id"] <- "$1"
+        fields["window_index"] <- "5"
+        let window = LibTmux.Window(server, connection, generation, WindowId 2, fields)
+        Assert.Equal("17:29:$1:5:@2", (Window.placementKey window).ToString())
+
+    [<Fact>]
     let ``unread relations remain explicit without contacting tmux`` () =
         let server =
             LibTmux.Server.Open(ServerConnectionOptions(SocketName = "fsharp-no-io"))

@@ -17,6 +17,14 @@ changes under each shipped in the release after.
 
 ### Added
 
+- Reflection-free, NativeAOT-safe `QueryExtensions.CompileSession`,
+  `CompileWindow`, `CompilePane`, `CompileClient`, and concrete `Matching`
+  overloads for `Session`, `Window`, `Pane`, and `Client` backed by
+  `QueryInterpreter.CompileEntity<T>`. (#281)
+- Live row-narrowing `QuerySessionsAsync`, `QueryWindowsAsync`,
+  `QueryPanesAsync`, and `QueryClientsAsync` on `Server`, `QueryWindowsAsync`
+  and `QueryPanesAsync` on `Session`, and placement-preserving
+  `QueryPanesAsync` on `Window`. (#281)
 - `readonly record struct TmuxSize` (`Cells(int)`, `Percent(int)`,
   `IParsable<TmuxSize>`, `ISpanParsable<TmuxSize>`). (#277)
 - `TmuxNotification` record hierarchy and

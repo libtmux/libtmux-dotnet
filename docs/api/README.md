@@ -344,7 +344,23 @@ modes differ.
 | `LibTmux.PsmuxSession.GetWindowsAsync(System.Threading.CancellationToken)` | Reads the session's current windows. |
 | `LibTmux.PsmuxWindow.GetPanesAsync(System.Threading.CancellationToken)` | Reads the window's current panes. |
 | `LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget,System.String)` | Parses a name__contains lookup into a query document. |
+| `LibTmux.Query.QueryExtensions.CompileClient(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a client query document without reflection. |
+| `LibTmux.Query.QueryExtensions.CompilePane(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a pane query document without reflection. |
+| `LibTmux.Query.QueryExtensions.CompileSession(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a session query document without reflection. |
+| `LibTmux.Query.QueryExtensions.CompileWindow(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a window query document without reflection. |
 | ```LibTmux.Query.QueryExtensions.Compile``1(LibTmux.Query.QueryDocument)``` | Compiles a document into an in-memory predicate. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Client},LibTmux.Query.QueryDocument)` | Filters a client snapshot with a translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Client},LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Filters a client snapshot with a cancellable translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Client},System.Linq.Expressions.Expression{System.Func{LibTmux.Client,System.Boolean}})` | Filters a client snapshot without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Pane},LibTmux.Query.QueryDocument)` | Filters a pane snapshot with a translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Pane},LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Filters a pane snapshot with a cancellable translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Pane},System.Linq.Expressions.Expression{System.Func{LibTmux.Pane,System.Boolean}})` | Filters a pane snapshot without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Session},LibTmux.Query.QueryDocument)` | Filters a session snapshot with a translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Session},LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Filters a session snapshot with a cancellable translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Session},System.Linq.Expressions.Expression{System.Func{LibTmux.Session,System.Boolean}})` | Filters a session snapshot without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Window},LibTmux.Query.QueryDocument)` | Filters a window snapshot with a translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Window},LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Filters a window snapshot with a cancellable translated document without reflection. |
+| `LibTmux.Query.QueryExtensions.Matching(System.Collections.Generic.IEnumerable{LibTmux.Window},System.Linq.Expressions.Expression{System.Func{LibTmux.Window,System.Boolean}})` | Filters a window snapshot without reflection. |
 | ```LibTmux.Query.QueryExtensions.Matching``1(System.Collections.Generic.IEnumerable{``0},LibTmux.Query.QueryDocument)``` | Filters a snapshot with an already translated document. |
 | ```LibTmux.Query.QueryExtensions.Matching``1(System.Collections.Generic.IEnumerable{``0},LibTmux.Query.QueryDocument,System.Threading.CancellationToken)``` | Filters a snapshot with a cancellable translated document. |
 | ```LibTmux.Query.QueryExtensions.Matching``1(System.Collections.Generic.IEnumerable{``0},System.Linq.Expressions.Expression{System.Func{``0,System.Boolean}})``` | Filters a snapshot with a declarative predicate. |
@@ -412,6 +428,14 @@ modes differ.
 | `LibTmux.Server.LockClientAsync(System.String,System.Threading.CancellationToken)` | Locks one client. |
 | `LibTmux.Server.Open(LibTmux.ServerConnectionOptions)` | Opens an unmaterialized server connection handle. |
 | `LibTmux.Server.OpenWaitChannel(System.String)` | Opens a wait on a channel that survives a timed attempt. |
+| `LibTmux.Server.QueryClientsAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries live attached clients using a portable query document narrowed by tmux 3.4+ when possible. |
+| `LibTmux.Server.QueryClientsAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Client,System.Boolean}},System.Threading.CancellationToken)` | Queries live attached clients using a portable predicate narrowed by tmux 3.4+ when possible. |
+| `LibTmux.Server.QueryPanesAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries live panes across all sessions using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Server.QueryPanesAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Pane,System.Boolean}},System.Threading.CancellationToken)` | Queries live panes across all sessions using a portable predicate narrowed by tmux when possible. |
+| `LibTmux.Server.QuerySessionsAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries live sessions using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Server.QuerySessionsAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Session,System.Boolean}},System.Threading.CancellationToken)` | Queries live sessions using a portable predicate narrowed by tmux when possible. |
+| `LibTmux.Server.QueryWindowsAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries live windows across all sessions using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Server.QueryWindowsAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Window,System.Boolean}},System.Threading.CancellationToken)` | Queries live windows across all sessions using a portable predicate narrowed by tmux when possible. |
 | `LibTmux.Server.RefreshClientAsync(System.String,System.Boolean,System.Threading.CancellationToken)` | Redraws one client. |
 | `LibTmux.Server.RunShellAsync(LibTmux.RunShellRequest,System.Threading.CancellationToken)` | Runs a shell command and reports what it printed. |
 | `LibTmux.Server.SearchClientsAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over every attached client. |
@@ -461,6 +485,10 @@ modes differ.
 | `LibTmux.Session.KillAsync(System.Boolean,System.Boolean,System.Boolean,System.Threading.CancellationToken)` | Stops this session. |
 | `LibTmux.Session.KillWindowAsync(System.String,System.Threading.CancellationToken)` | Stops one window in this session. |
 | `LibTmux.Session.LockAsync(System.Threading.CancellationToken)` | Locks this session. |
+| `LibTmux.Session.QueryPanesAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries this session's panes using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Session.QueryPanesAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Pane,System.Boolean}},System.Threading.CancellationToken)` | Queries this session's panes using a portable predicate narrowed by tmux when possible. |
+| `LibTmux.Session.QueryWindowsAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries this session's windows using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Session.QueryWindowsAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Window,System.Boolean}},System.Threading.CancellationToken)` | Queries this session's windows using a portable predicate narrowed by tmux when possible. |
 | `LibTmux.Session.RefreshAsync(System.Threading.CancellationToken)` | Re-reads this session from tmux. |
 | `LibTmux.Session.RenameAsync(System.String,System.Threading.CancellationToken)` | Renames this session. |
 | `LibTmux.Session.SearchPanesAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over this session's panes. |
@@ -662,6 +690,8 @@ modes differ.
 | `LibTmux.Window.KillAsync(System.Boolean,System.Threading.CancellationToken)` | Stops this window. |
 | `LibTmux.Window.LinkAsync(LibTmux.LinkWindowRequest,System.Threading.CancellationToken)` | Links this window into another session. |
 | `LibTmux.Window.MoveAsync(LibTmux.MoveWindowRequest,System.Threading.CancellationToken)` | Moves this window to another index or session. |
+| `LibTmux.Window.QueryPanesAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries this window's panes using a portable query document narrowed by tmux when possible. |
+| `LibTmux.Window.QueryPanesAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Pane,System.Boolean}},System.Threading.CancellationToken)` | Queries this window's panes using a portable predicate narrowed by tmux when possible. |
 | `LibTmux.Window.RefreshAsync(System.Threading.CancellationToken)` | Re-reads this window from tmux. |
 | `LibTmux.Window.RenameAsync(System.String,System.Threading.CancellationToken)` | Renames this window. |
 | `LibTmux.Window.ResizeAsync(LibTmux.ResizeWindowRequest,System.Threading.CancellationToken)` | Resizes this window. |

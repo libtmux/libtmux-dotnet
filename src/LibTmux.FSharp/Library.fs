@@ -10,9 +10,28 @@ type CardinalityError =
     | NoMatches
     | MultipleMatches
 
+    override this.ToString() =
+        match this with
+        | NoMatches -> "no matches"
+        | MultipleMatches -> "multiple matches"
+
 type CaptureState<'T> =
     | Captured of value: 'T
     | Uncaptured of relation: string * depth: SnapshotDepth
+
+    override this.ToString() =
+        match this with
+        | Captured _ -> "captured"
+        | Uncaptured(relation, depth) ->
+            let depthText =
+                match depth with
+                | SnapshotDepth.Server -> "Server"
+                | SnapshotDepth.Sessions -> "Sessions"
+                | SnapshotDepth.Windows -> "Windows"
+                | SnapshotDepth.Panes -> "Panes"
+                | _ -> "Unknown"
+
+            "uncaptured " + relation + " (" + depthText + ")"
 
 [<StructuralEquality; StructuralComparison>]
 type WindowPlacementKey =
@@ -24,6 +43,18 @@ type WindowPlacementKey =
             WindowId: int
             WindowIndex: int
         }
+
+    override this.ToString() =
+        this.ServerProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        + ":"
+        + this.ServerStartTime.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        + ":"
+        + '$'.ToString()
+        + this.SessionId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        + ":"
+        + this.WindowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        + ":@"
+        + this.WindowId.ToString(System.Globalization.CultureInfo.InvariantCulture)
 
 [<RequireQualifiedAccess>]
 module Snapshot =
@@ -53,6 +84,33 @@ module Selection =
                 Error MultipleMatches
             else
                 Ok first
+
+    let tryExactlyOne (source: seq<'T>) =
+        ArgumentNullException.ThrowIfNull source
+        use iterator = source.GetEnumerator()
+
+        if not (iterator.MoveNext()) then
+            None
+        else
+            let first = iterator.Current
+
+            if iterator.MoveNext() then None else Some first
+
+    let atMostOne (source: seq<'T>) =
+        ArgumentNullException.ThrowIfNull source
+        use iterator = source.GetEnumerator()
+
+        if not (iterator.MoveNext()) then
+            None
+        else
+            let first = iterator.Current
+
+            if iterator.MoveNext() then
+                raise (
+                    InvalidOperationException("Expected at most one match; sequence contained more than one element.")
+                )
+            else
+                Some first
 
 [<RequireQualifiedAccess>]
 module TmuxFailure =

@@ -207,6 +207,64 @@ public sealed partial class Session
             .ConfigureAwait(false);
     }
 
+    /// <summary>Queries this session's windows using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The window predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching windows in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Window>> QueryWindowsAsync(
+        System.Linq.Expressions.Expression<Func<Window, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryWindowsAsync(Query.QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries this session's windows using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable window predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching windows in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="Query.QueryTarget.Window" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Window>> QueryWindowsAsync(
+        Query.QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return RequireOwner("windows").QueryAsync<Window>(
+            new Query.ListingRequest(Query.QueryTarget.Window, Session: _id, Filter: filter),
+            cancellationToken);
+    }
+
+    /// <summary>Queries this session's panes using a portable predicate narrowed by tmux when possible.</summary>
+    /// <param name="predicate">The pane predicate to translate and evaluate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="predicate" /> is null.</exception>
+    /// <exception cref="UnsupportedQueryExpressionException">The predicate uses an unsupported expression.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        System.Linq.Expressions.Expression<Func<Pane, bool>> predicate,
+        CancellationToken cancellationToken = default) =>
+        QueryPanesAsync(Query.QueryExtensions.Translate(predicate), cancellationToken);
+
+    /// <summary>Queries this session's panes using a portable query document narrowed by tmux when possible.</summary>
+    /// <param name="filter">The portable pane predicate.</param>
+    /// <param name="cancellationToken">Cancels the tmux command and evaluation.</param>
+    /// <returns>The matching panes in tmux's listing order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="filter" /> is null.</exception>
+    /// <exception cref="ArgumentException">The filter target is not <see cref="Query.QueryTarget.Pane" />.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<IReadOnlyList<Pane>> QueryPanesAsync(
+        Query.QueryDocument filter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return RequireOwner("panes").QueryAsync<Pane>(
+            new Query.ListingRequest(Query.QueryTarget.Pane, Session: _id, Filter: filter),
+            cancellationToken);
+    }
+
     /// <summary>Runs a tmux-side filter over this session's windows.</summary>
     /// <param name="filter">The raw tmux filter expression.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>

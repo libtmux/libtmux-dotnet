@@ -3,6 +3,54 @@
   "version": 1,
   "members": [
     {
+      "id": "M:LibTmux.FSharp.CaptureState`1.ToString",
+      "package": "LibTmux.FSharp",
+      "name": "ToString",
+      "declaringType": "T:LibTmux.FSharp.CaptureState`1",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "override ToString: Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string"
+      ],
+      "attributes": [],
+      "parameters": [],
+      "argumentGroups": [
+        0
+      ],
+      "compiledName": "ToString",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.string"
+    },
+    {
+      "id": "M:LibTmux.FSharp.CardinalityError.ToString",
+      "package": "LibTmux.FSharp",
+      "name": "ToString",
+      "declaringType": "T:LibTmux.FSharp.CardinalityError",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "override ToString: Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string"
+      ],
+      "attributes": [],
+      "parameters": [],
+      "argumentGroups": [
+        0
+      ],
+      "compiledName": "ToString",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.string"
+    },
+    {
       "id": "M:LibTmux.FSharp.Chain.add(LibTmux.TmuxCommand,LibTmux.TmuxChain)",
       "package": "LibTmux.FSharp",
       "name": "add",
@@ -3736,6 +3784,65 @@
       "returnType": "System.Threading.Tasks.Task<'T>"
     },
     {
+      "id": "M:LibTmux.FSharp.ScreenSearch.ToString",
+      "package": "LibTmux.FSharp",
+      "name": "ToString",
+      "declaringType": "T:LibTmux.FSharp.ScreenSearch",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "override ToString: Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string"
+      ],
+      "attributes": [],
+      "parameters": [],
+      "argumentGroups": [
+        0
+      ],
+      "compiledName": "ToString",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.string"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Selection.atMostOne``1(System.Collections.Generic.IEnumerable{``0})",
+      "package": "LibTmux.FSharp",
+      "name": "atMostOne",
+      "declaringType": "T:LibTmux.FSharp.Selection",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val atMostOne: source: 'T Microsoft.FSharp.Collections.seq -> 'T Microsoft.FSharp.Core.option",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "'T Microsoft.FSharp.Collections.seq -> 'T Microsoft.FSharp.Core.option"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "source",
+          "optional": false,
+          "type": "'T Microsoft.FSharp.Collections.seq"
+        }
+      ],
+      "argumentGroups": [
+        1
+      ],
+      "compiledName": "atMostOne",
+      "genericParameters": [
+        {
+          "constraints": [],
+          "name": "T"
+        }
+      ],
+      "returnType": "'T Microsoft.FSharp.Core.option"
+    },
+    {
       "id": "M:LibTmux.FSharp.Selection.exactlyOne``1(System.Collections.Generic.IEnumerable{``0})",
       "package": "LibTmux.FSharp",
       "name": "exactlyOne",
@@ -3769,6 +3876,41 @@
         }
       ],
       "returnType": "Microsoft.FSharp.Core.Result<'T,LibTmux.FSharp.CardinalityError>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Selection.tryExactlyOne``1(System.Collections.Generic.IEnumerable{``0})",
+      "package": "LibTmux.FSharp",
+      "name": "tryExactlyOne",
+      "declaringType": "T:LibTmux.FSharp.Selection",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val tryExactlyOne: source: 'T Microsoft.FSharp.Collections.seq -> 'T Microsoft.FSharp.Core.option",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "'T Microsoft.FSharp.Collections.seq -> 'T Microsoft.FSharp.Core.option"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "source",
+          "optional": false,
+          "type": "'T Microsoft.FSharp.Collections.seq"
+        }
+      ],
+      "argumentGroups": [
+        1
+      ],
+      "compiledName": "tryExactlyOne",
+      "genericParameters": [
+        {
+          "constraints": [],
+          "name": "T"
+        }
+      ],
+      "returnType": "'T Microsoft.FSharp.Core.option"
     },
     {
       "id": "M:LibTmux.FSharp.Server.capture(System.Threading.CancellationToken,LibTmux.SnapshotDepth,LibTmux.Server)",
@@ -4798,6 +4940,30 @@
       "returnType": "Microsoft.FSharp.Core.string"
     },
     {
+      "id": "M:LibTmux.FSharp.StreamStep`1.ToString",
+      "package": "LibTmux.FSharp",
+      "name": "ToString",
+      "declaringType": "T:LibTmux.FSharp.StreamStep`1",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "override ToString: Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string"
+      ],
+      "attributes": [],
+      "parameters": [],
+      "argumentGroups": [
+        0
+      ],
+      "compiledName": "ToString",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.string"
+    },
+    {
       "id": "M:LibTmux.FSharp.TmuxAsync.awaitTask``1(System.Threading.Tasks.Task{``0})",
       "package": "LibTmux.FSharp",
       "name": "awaitTask",
@@ -5287,6 +5453,30 @@
       "compiledName": "selectLayout",
       "genericParameters": [],
       "returnType": "System.Threading.Tasks.Task<LibTmux.Window>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.WindowPlacementKey.ToString",
+      "package": "LibTmux.FSharp",
+      "name": "ToString",
+      "declaringType": "T:LibTmux.FSharp.WindowPlacementKey",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "override ToString: Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "Microsoft.FSharp.Core.unit -> Microsoft.FSharp.Core.string"
+      ],
+      "attributes": [],
+      "parameters": [],
+      "argumentGroups": [
+        0
+      ],
+      "compiledName": "ToString",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.string"
     },
     {
       "id": "M:LibTmux.FSharp.WindowSpec.ToString",

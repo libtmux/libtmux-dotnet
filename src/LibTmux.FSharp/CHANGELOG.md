@@ -15,6 +15,8 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Selection.tryExactlyOne` and `Selection.atMostOne` for NativeAOT-safe
+  single-match selection over ordinary sequences. (#281)
 - `Control.tryParseNotification` returning `TmuxNotification option`. (#277)
 - `Server.tryFindSessionByName`, `Session.createWindowNamed`, `Pane.sendEnter`,
   and `Options.tryGetRaw`, `Options.setRaw`, `Options.unset`. (#276)
@@ -23,6 +25,10 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- `LibTmux.FSharp`: enabled `<IsTrimmable>true</IsTrimmable>` and
+  `<IsAotCompatible>true</IsAotCompatible>`, and added explicit `ToString()`
+  overrides on `CardinalityError`, `CaptureState<'T>`, `WindowPlacementKey`,
+  `ScreenSearch`, and `StreamStep<'State>`. (#281)
 - `Server.newSession` maps `SplitSize` directly to `TmuxSize`. (#277)
 
 ### Removed

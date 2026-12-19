@@ -12,6 +12,11 @@ type StreamStep<'State> =
     | Continue of state: 'State
     | Stop of state: 'State
 
+    override this.ToString() =
+        match this with
+        | Continue _ -> "continue"
+        | Stop _ -> "stop"
+
 module private AsyncCleanup =
     let run (cleanupKey: string) (work: unit -> Task<'T>) (cleanup: unit -> Task) =
         backgroundTask {

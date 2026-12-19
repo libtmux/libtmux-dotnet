@@ -164,6 +164,13 @@ type ScreenSearch =
     | PosixRegex of pattern: string
     | PosixRegexIgnoringCase of pattern: string
 
+    override this.ToString() =
+        match this with
+        | Text text -> "text: " + text
+        | TextIgnoringCase text -> "text (ignore case): " + text
+        | PosixRegex pattern -> "regex: " + pattern
+        | PosixRegexIgnoringCase pattern -> "regex (ignore case): " + pattern
+
 module internal ScreenSearch =
     let toCore search =
         match search with

@@ -28,6 +28,11 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+- Updated `tests/LibTmux.AotSmoke` to exercise reflection-free entity queries
+  without `[DynamicDependency]` or `[UnconditionalSuppressMessage]`, and
+  expanded `tests/LibTmux.FSharp.AotSmoke` to cover `Selection.tryExactlyOne`,
+  `Selection.atMostOne`, `ScreenSearch.Text`, and `Window.placementKey`
+  (`ContractTests.fs` covers explicit `ToString()` overrides). (#281)
 - Updated `README.md`, `docs/fsharp/interop.md`, and API references for
   `TmuxSize`, `TmuxNotification`, and `Control.tryParseNotification`. (#277)
 - Updated `README.md`, package docs, and `REVIEW.md` for `Window.Active`,
