@@ -17,6 +17,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.3.3] — 2026-12-19
+
+### Added
+
+### Fixed
+
 - `Mirror.tryWaitUntil` maps only owned deadline expiry (`null` from
   `ServerMirror.WaitForMatchAsync`) to `None`, propagating predicate
   timeouts and foreign cancellation. (#297)
@@ -266,7 +276,8 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
 [0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0

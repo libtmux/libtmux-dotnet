@@ -19,6 +19,16 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+### Changed
+
+### Removed
+
+## [0.3.3] — 2026-12-19
+
+### Added
+
+### Fixed
+
 - `Server.EnterControlModeAsync` passes the materialized handle's bound
   `Generation` into `RediscoverCurrentGenerationAsync`, rejecting a
   restarted daemon before running `InitializeAsync` or attaching. (#294)
@@ -890,7 +900,8 @@ No entries for `LibTmux`.
   hooks and buffers, typed and asynchronous, against tmux 3.2a through 3.7b on
   net8.0 and net10.0. One dependency.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
 [0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0

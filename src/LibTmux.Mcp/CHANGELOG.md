@@ -23,6 +23,10 @@ changes under each shipped in the release after.
 
 ### Removed
 
+## [0.3.3] — 2026-12-19
+
+No entries for `LibTmux.Mcp`.
+
 ## [0.3.2] — 2026-12-19
 
 ### Added
@@ -549,7 +553,8 @@ No entries for `LibTmux.Mcp`.
 
 - `LibTmux.Mcp` — a Model Context Protocol server, installed as a .NET tool.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.3
 [0.3.2]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.2
 [0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
