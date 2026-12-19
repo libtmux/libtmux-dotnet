@@ -295,7 +295,7 @@ PowerShell, and a REPL.
 
 | Need | F# call | Returns |
 | --- | --- | --- |
-| Type a line, or press a key | [`Pane.sendLine`][api-fs-pane-sendline]` ct line pane`; [`Pane.pressKey`][api-fs-pane-presskey]` ct "C-c" pane` | `Task` |
+| Type a line, or press a key | [`Pane.sendLine`][api-fs-pane-sendline]` ct line pane`; [`Pane.pressKey`][api-fs-pane-presskey]` ct (Key.Ctrl 'c') pane` | `Task` |
 | Type a line, wait for its output | `Pane.sendAndWait ct timeout line text pane`; [`Pane.sendAndWaitFor`][api-fs-pane-sendandwaitfor] for keys and patterns | `PaneWaitResult`; `.Found`, or match `PaneWait` |
 | Wait for output you did not type | [`Pane.waitForText`][api-fs-pane-waitfortext]` ct timeout text pane`; [`Pane.waitFor`][api-fs-pane-waitfor] for patterns | `PaneWaitResult` |
 | Wait for a screen condition | [`Pane.waitUntil`][api-fs-pane-waituntil]` ct timeout condition pane` | `PaneWaitResult` |
@@ -313,7 +313,7 @@ PowerShell, and a REPL.
 | Rename a session or window | [`Window.rename`][api-fs-window-rename]` ct name window` | a handle with the new name |
 | Make a window or pane current | [`Window.select`][api-fs-window-select]` ct window`, [`Pane.select`][api-fs-pane-select]` ct pane` | a handle with the state afterwards |
 | Kill a session, window or pane | [`Pane.kill`][api-fs-pane-kill]` ct pane` | `Task` |
-| Arrange, resize or move a window | [`Window.selectLayout`][api-fs-window-selectlayout]` ct layout window`, [`Window.resize`][api-fs-window-resize]` ct request window`, [`Window.move`][api-fs-window-move]` ct request window` | a handle with the state afterwards |
+| Arrange, resize or move a window | [`Window.setLayout`][api-fs-window-setlayout]` ct layout window`, [`Window.resize`][api-fs-window-resize]` ct request window`, [`Window.move`][api-fs-window-move]` ct request window` | a handle with the state afterwards |
 | Title, resize, swap, respawn or clear a pane | [`Pane.setTitle`][api-fs-pane-settitle]` ct title pane`, [`Pane.resize`][api-fs-pane-resize], [`Pane.swap`][api-fs-pane-swap], [`Pane.respawn`][api-fs-pane-respawn], [`Pane.clearHistory`][api-fs-pane-clearhistory] | the handle, or `Task` |
 | Add a window to a session | [`Session.newWindow`][api-fs-session-newwindow]` ct request session` | the new `Window` |
 | Create a session running one command | [`Server.newSession`][api-fs-server-newsession]` ct (`[`SessionSpec.running`][api-fs-sessionspec-running]` name command) server` | `Session` |
@@ -492,4 +492,4 @@ gives the order. Code running inside a tmux pane can use
 [api-fs-window-rename]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-rename/
 [api-fs-window-resize]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-resize/
 [api-fs-window-select]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-select/
-[api-fs-window-selectlayout]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-selectlayout/
+[api-fs-window-setlayout]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-setlayout/

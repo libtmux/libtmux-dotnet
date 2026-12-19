@@ -67,3 +67,47 @@ Type parameters: 'T
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A delay is negative.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L272)
+
+<a name="ifNotSentUnit"></a>
+
+#### <code><span>Retry.ifNotSentUnit&#32;<span>cancellationToken&#32;retries&#32;operation</span></span></code>
+
+Runs a unit operation, and again up to <code>retries</code> times while nothing it sent reached tmux.
+
+The <code>Task</code> equivalent of <code>ifNotSent</code> for operations that return no value.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**retries**: <code>int</code>
+
+**operation**: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>&#32;->&#32;<a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></span></code>
+
+Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
+
+[ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The retry count is negative.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L281)
+
+<a name="ifNotSentUnitAfter"></a>
+
+#### <code><span>Retry.ifNotSentUnitAfter&#32;<span>cancellationToken&#32;delays&#32;operation</span></span></code>
+
+Runs a unit operation, and after each delay in turn runs it again while nothing it sent reached tmux.
+
+The <code>Task</code> equivalent of <code>ifNotSentAfter</code> for operations that return no value.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**delays**: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a>&#32;list</span></code>
+
+**operation**: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>&#32;->&#32;<a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></span></code>
+
+Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
+
+[ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) A delay is negative.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L284)

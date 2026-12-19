@@ -17,6 +17,10 @@ type StreamStep<'State> =
     /// <summary>Names the step without formatting through printf.</summary>
     override ToString: unit -> string
 
+module internal CleanupFailure =
+    val key: string
+    val attach: primary: exn -> cleanup: exn -> unit
+
 /// <summary>Opens control clients and reads their event streams.</summary>
 /// <remarks>
 /// Streams are cold: nothing is read until a consumer enumerates one, and the

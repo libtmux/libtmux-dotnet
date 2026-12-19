@@ -48,7 +48,7 @@ let runAsync () =
         let wasCurrent = notes.Active
         let! current = notes |> Window.select token
         let! focused = original |> Pane.select token
-        let! _ = current |> Window.selectLayout token "even-horizontal"
+        let! _ = current |> Window.setLayout token Layout.EvenHorizontal
         let! titled = focused |> Pane.setTitle token "editor"
         do! added |> Pane.kill token
 

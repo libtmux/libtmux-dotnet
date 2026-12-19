@@ -178,15 +178,26 @@ FSHARP_TASKS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ),
     (
         "Describe sessions, windows and splits",
-        ("Server.newSession", "SessionSpec.named", "WindowSpec.named", "SplitSpec.empty"),
-        ("SessionSpec", "WindowSpec", "SplitSpec", "SplitSize"),
+        (
+            "Server.newSession",
+            "Server.newOwnedSession",
+            "SessionSpec.named",
+            "WindowSpec.named",
+            "WindowSpec.running",
+            "SplitSpec.empty",
+        ),
+        ("SessionSpec", "WindowSpec", "SplitSpec", "PaneSize"),
     ),
     (
         "Split panes and find the active one",
-        ("Pane.split", "Session.activePane", "Window.activePane"),
-        ("Session", "Window", "WindowPlacementKey"),
+        ("Pane.split", "Session.activePane", "Window.activePane", "Window.setLayout"),
+        ("Session", "Window", "WindowPlacementKey", "Layout"),
     ),
-    ("Type into a pane", ("Pane.sendLine", "Pane.sendKeys", "Pane.pressKey"), ("Pane", "Chain")),
+    (
+        "Type into a pane",
+        ("Pane.sendLine", "Pane.sendKeys", "Pane.pressKey"),
+        ("Pane", "Chain", "Key"),
+    ),
     (
         "Wait, run and read results",
         ("Pane.sendAndWait", "Pane.waitForText", "Pane.run", "Pane.capture"),

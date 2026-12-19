@@ -350,7 +350,7 @@ module ContractTests =
             let pane =
                 LibTmux.Pane(server, connection, generation, PaneId 1, Dictionary<string, string>())
 
-            do! pane |> Pane.pressKey CancellationToken.None "C-c"
+            do! pane |> Pane.pressKey CancellationToken.None (Key.Ctrl 'c')
 
             // Each command also carries the server generation check, so look
             // for the key; a following Enter would be a second command.
@@ -358,7 +358,34 @@ module ContractTests =
             Assert.Contains("C-c", arguments)
             Assert.DoesNotContain("-l", arguments)
 
-            Assert.Throws<ArgumentException>(fun () -> pane |> Pane.pressKey CancellationToken.None " " |> ignore)
+            Assert.Throws<ArgumentException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.Named " ") |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.Named "a b") |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.Ctrl '\n') |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.Alt '\000') |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.F 0) |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentNullException>(fun () ->
+                pane
+                |> Pane.pressKey CancellationToken.None (Unchecked.defaultof<Key>)
+                |> ignore)
+            |> ignore
+
+            Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+                pane |> Pane.pressKey CancellationToken.None (Key.F 13) |> ignore)
             |> ignore
         }
 
@@ -489,9 +516,17 @@ module ContractTests =
         let window =
             LibTmux.Window(server, connection, generation, WindowId 3, Dictionary<string, string>())
 
+        Assert.Throws<ArgumentNullException>(fun () ->
+            window
+            |> Window.setLayout CancellationToken.None (Unchecked.defaultof<Layout>)
+            |> ignore)
+        |> ignore
+
         for blank in [ ""; " " ] do
             Assert.ThrowsAny<ArgumentException>(fun () ->
-                window |> Window.selectLayout CancellationToken.None blank |> ignore)
+                window
+                |> Window.setLayout CancellationToken.None (Layout.Custom blank)
+                |> ignore)
             |> ignore
 
     [<Fact>]
@@ -838,7 +873,7 @@ module FailureTests =
             |> Chain.splitLeftRight
             |> Chain.splitTopBottom
             |> Chain.sendLine "tail -f log"
-            |> Chain.arrange "tiled"
+            |> Chain.setLayout Layout.Tiled
 
         Assert.Equal<string list list>(
             [
@@ -859,7 +894,7 @@ module FailureTests =
         Assert.ThrowsAsync<ArgumentException>(fun () ->
             server
             |> Chain.start
-            |> Chain.arrange "no-such-layout"
+            |> Chain.setLayout (Layout.Custom "no-such-layout")
             |> Chain.run CancellationToken.None
             :> Task)
         |> fun refused -> refused.GetAwaiter().GetResult() |> ignore
@@ -915,7 +950,7 @@ module FailureTests =
 
             // A size outside the documented range is refused before the session exists;
             // tmux itself refuses a share over 100 and clamps a split of no cells.
-            for size in [ SplitSize.Cells 0; SplitSize.Percent 101 ] do
+            for size in [ PaneSize.Cells 0; PaneSize.Percent 101 ] do
                 let sized =
                     { SessionSpec.named "dev" with
                         Windows =
@@ -942,7 +977,7 @@ module FailureTests =
                 (string conflicting, string conflicting.Windows[0], string SplitSpec.empty)
             )
 
-            Assert.Equal(("20 cells", "50%"), (string (SplitSize.Cells 20), string (SplitSize.Percent 50)))
+            Assert.Equal(("20 cells", "50%"), (string (PaneSize.Cells 20), string (PaneSize.Percent 50)))
         }
 
     [<Fact>]
@@ -1304,7 +1339,7 @@ module FailureTests =
             let session =
                 LibTmux.Session(server, connection, generation, SessionId 1, Dictionary())
 
-            let! created = Session.createWindowNamed CancellationToken.None "editor" session
+            let! created = Session.newWindowNamed CancellationToken.None "editor" session
             let pane = LibTmux.Pane(server, connection, generation, PaneId 4, Dictionary())
             let! entered = Pane.sendEnter CancellationToken.None pane
             let! unsetBefore = Options.tryGetRaw CancellationToken.None "@fsharp" session.Options
@@ -1329,7 +1364,7 @@ module FailureTests =
         }
 
     [<Fact>]
-    let ``newWindowFromSpec splitWith and resizeTo issue expected tmux commands`` () =
+    let ``newWindowWith splitWith and resizeTo issue expected tmux commands`` () =
         task {
             let commands = ResizeArray<string array>()
             let generation = ServerGeneration(17, 29)
@@ -1427,7 +1462,7 @@ module FailureTests =
             let splitSpec =
                 { SplitSpec.empty with
                     Direction = Some PaneDirection.Right
-                    Size = Some(SplitSize.Percent 35)
+                    Size = Some(PaneSize.Percent 35)
                     Command = Some "cat"
                     Environment = Map.ofList [ "FOO", "bar" ]
                 }
@@ -1438,14 +1473,14 @@ module FailureTests =
                     Splits = [ splitSpec ]
                 }
 
-            let! created = Session.newWindowFromSpec CancellationToken.None windowSpec session
+            let! created = Session.newWindowWith CancellationToken.None windowSpec session
             let! splitPane = Pane.splitWith CancellationToken.None splitSpec pane
 
             let! resizedWindow =
                 Window.resizeTo CancellationToken.None (Some 120) (Some 40) window
 
             let! resizedPane =
-                Pane.resizeTo CancellationToken.None (Some(TmuxSize.Percent 50)) (Some(TmuxSize.Cells 20)) pane
+                Pane.resizeTo CancellationToken.None (Some(PaneSize.Percent 50)) (Some(PaneSize.Cells 20)) pane
 
             Assert.Equal("build", created.Name)
             Assert.Equal(PaneId 4, splitPane.Id)
@@ -1476,7 +1511,7 @@ module FailureTests =
         }
 
     [<Fact>]
-    let ``splitWith and newWindowFromSpec reject invalid split sizes before IO`` () =
+    let ``splitWith newWindowWith and resizeTo reject invalid pane sizes before IO`` () =
         let mutable calls = 0
         let generation = ServerGeneration(17, 29)
 
@@ -1497,12 +1532,12 @@ module FailureTests =
 
         let zeroCells =
             { SplitSpec.empty with
-                Size = Some(SplitSize.Cells 0)
+                Size = Some(PaneSize.Cells 0)
             }
 
         let overPercent =
             { SplitSpec.empty with
-                Size = Some(SplitSize.Percent 101)
+                Size = Some(PaneSize.Percent 101)
             }
 
         Assert.Throws<ArgumentOutOfRangeException>(fun () ->
@@ -1510,7 +1545,7 @@ module FailureTests =
         |> ignore
 
         Assert.Throws<ArgumentOutOfRangeException>(fun () ->
-            Session.newWindowFromSpec
+            Session.newWindowWith
                 CancellationToken.None
                 { WindowSpec.empty with
                     Splits = [ overPercent ]
@@ -1519,4 +1554,319 @@ module FailureTests =
             |> ignore)
         |> ignore
 
+        let widthEx =
+            Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+                Pane.resizeTo CancellationToken.None (Some(PaneSize.Cells 0)) None pane
+                |> ignore)
+
+        Assert.Equal("width", widthEx.ParamName)
+
+        let heightEx =
+            Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+                Pane.resizeTo CancellationToken.None None (Some(PaneSize.Percent 0)) pane
+                |> ignore)
+
+        Assert.Equal("height", heightEx.ParamName)
+
         Assert.Equal(0, calls)
+
+    [<Fact>]
+    let ``Key and Layout cases validate and work against real tmux`` () =
+        task {
+            let ct = TestContext.Current.CancellationToken
+
+            use! scope =
+                LibTmux.Testing.TmuxTestFactory().CreateSessionAsync(cancellationToken = ct)
+
+            let! pane = scope.Session.GetActivePaneAsync(ct)
+            let! windows = scope.Session.GetWindowsAsync(ct)
+            let window = windows[0]
+
+            let allKeys =
+                [
+                    Key.Enter, "Enter"
+                    Key.Escape, "Escape"
+                    Key.Tab, "Tab"
+                    Key.BackTab, "BTab"
+                    Key.Backspace, "BSpace"
+                    Key.Space, "Space"
+                    Key.Up, "Up"
+                    Key.Down, "Down"
+                    Key.Left, "Left"
+                    Key.Right, "Right"
+                    Key.Home, "Home"
+                    Key.End, "End"
+                    Key.PageUp, "PageUp"
+                    Key.PageDown, "PageDown"
+                    Key.Insert, "Insert"
+                    Key.Delete, "Delete"
+                    Key.Ctrl 'c', "C-c"
+                    Key.Alt 'x', "M-x"
+                    Key.F 1, "F1"
+                    Key.F 12, "F12"
+                    Key.Named "C-Space", "C-Space"
+                ]
+
+            for key, expected in allKeys do
+                Assert.Equal(expected, string key)
+
+                let! _ =
+                    scope.Session.Server.ExecuteCommandAsync(
+                        [| "bind-key"; "-T"; "fsharp-key-check"; expected; "refresh-client" |],
+                        cancellationToken = ct
+                    )
+
+                do! pane |> Pane.pressKey ct key
+
+            let allLayouts =
+                [
+                    Layout.EvenHorizontal, "even-horizontal"
+                    Layout.EvenVertical, "even-vertical"
+                    Layout.MainHorizontal, "main-horizontal"
+                    Layout.MainVertical, "main-vertical"
+                    Layout.Tiled, "tiled"
+                ]
+
+            for layout, expected in allLayouts do
+                Assert.Equal(expected, string layout)
+                let! _ = window |> Window.setLayout ct layout
+                ()
+        }
+
+    [<Fact>]
+    let ``Server.newOwnedSession populates and cleans up on disposal or partial failure`` () =
+        task {
+            let ct = TestContext.Current.CancellationToken
+
+            use! serverScope =
+                LibTmux.Testing.TmuxTestFactory().CreateServerAsync(cancellationToken = ct)
+
+            let server = serverScope.Server
+
+            // Keep an anchor session alive so disposing owned-ok does not shut down the server.
+            let! _anchor =
+                server.CreateSessionAsync(NewSessionRequest(Name = "anchor"), cancellationToken = ct)
+
+            let spec =
+                { SessionSpec.named "owned-ok" with
+                    Windows = [ WindowSpec.running "first" "/bin/sh"; WindowSpec.running "second" "/bin/sh" ]
+                }
+
+            let! sessionScope = Server.newOwnedSession ct spec server
+            let sessionName = sessionScope.Value.Name
+
+            let! windowNames =
+                task {
+                    let! windows = sessionScope.Value.GetWindowsAsync(ct)
+                    return windows |> Seq.map (fun w -> w.Name) |> Seq.toList
+                }
+
+            do! sessionScope.DisposeAsync()
+            Assert.Equal<string list>([ "first"; "second" ], windowNames)
+            Assert.Equal("owned-ok", sessionName)
+            let! after = Server.tryFindSessionByName ct sessionName server
+            Assert.True(Option.isNone after)
+
+            // Partial failure: second window fails, created session must still be disposed.
+            let commands = ResizeArray<string array>()
+
+            let mutable killed = 0
+            let killFailure = InvalidOperationException("kill failed")
+
+            let fakeConnection =
+                TmuxConnection(
+                    ServerConnectionOptions(SocketName = "fsharp-owned-partial"),
+                    Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun request _ ->
+                        let arguments = request.LogicalArguments |> Seq.toArray
+                        let inner = request.Commands.[request.Commands.Count - 1] |> Seq.toArray
+                        commands.Add inner
+
+                        let reply (raw: string) (lines: string array) =
+                            let bytes = Encoding.UTF8.GetBytes(raw)
+
+                            Task.FromResult(
+                                TmuxCommandResult(
+                                    arguments,
+                                    0,
+                                    ReadOnlyMemory<byte>(bytes),
+                                    ReadOnlyMemory<byte>.Empty,
+                                    lines,
+                                    [||]
+                                )
+                            )
+
+                        match inner.[0] with
+                        | "-V" -> reply "tmux 3.3a\n" [| "tmux 3.3a" |]
+                        | "new-session" -> reply "17:29\t$1\t@1\t%1\t0\n" [| "17:29\t$1\t@1\t%1\t0" |]
+                        | "list-panes" ->
+                            let projection = FormatProjection.Create("list-panes", TmuxVersion.Parse "3.3a")
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun f ->
+                                       (match f.WireName with
+                                        | "pid" -> "17"
+                                        | "start_time" -> "29"
+                                        | "session_id" -> "$1"
+                                        | "window_id" -> "@1"
+                                        | "pane_id" -> "%1"
+                                        | _ -> "")
+                                       + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
+                        | "display-message" when inner.[inner.Length - 1].Contains("session_name") ->
+                            let projection = FormatProjection.Create("list-sessions", TmuxVersion.Parse "3.3a")
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun f ->
+                                       (match f.WireName with
+                                        | "pid" -> "17"
+                                        | "start_time" -> "29"
+                                        | "session_id" -> "$1"
+                                        | "session_name" -> "partial"
+                                        | _ -> "")
+                                       + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
+                        | "display-message" -> reply "17:29\n" [| "17:29" |]
+                        | "new-window" -> Task.FromException<TmuxCommandResult>(System.IO.IOException("window boom"))
+                        | "kill-session" ->
+                            killed <- killed + 1
+                            Task.FromException<TmuxCommandResult>(killFailure)
+                        | _ -> reply "17:29\n" [| "17:29" |])
+                )
+
+            let fakeServer =
+                LibTmux.Server(fakeConnection, ServerGeneration(17, 29), "tmux 3.3a")
+
+            let partialSpec =
+                { SessionSpec.named "partial" with
+                    Windows = [ WindowSpec.named "one"; WindowSpec.named "two" ]
+                }
+
+            let! thrown =
+                Assert.ThrowsAsync<System.IO.IOException>(fun () ->
+                    Server.newOwnedSession CancellationToken.None partialSpec fakeServer :> Task)
+
+            Assert.Equal(1, killed)
+            Assert.Equal(Some(killFailure :> exn), Control.cleanupFailure thrown)
+        }
+
+    [<Fact>]
+    let ``Pane.captureVisible and Retry.ifNotSentUnit helpers behave as specified`` () =
+        task {
+            let ct = TestContext.Current.CancellationToken
+
+            use! scope =
+                LibTmux.Testing.TmuxTestFactory().CreateSessionAsync(cancellationToken = ct)
+
+            let! pane = scope.Session.GetActivePaneAsync(ct)
+
+            let! _ =
+                pane
+                |> Pane.sendAndWait ct (TimeSpan.FromSeconds 5.) "echo CAP_MARKER_42" "CAP_MARKER_42"
+
+            let! visible = pane |> Pane.captureVisible ct
+            Assert.Contains(visible, fun line -> line.Contains("CAP_MARKER_42", StringComparison.Ordinal))
+
+            use canceled = new CancellationTokenSource()
+            canceled.Cancel()
+            let mutable unitCalls = 0
+
+            let! _ =
+                Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                    Retry.ifNotSentUnit canceled.Token 2 (fun _ ->
+                        unitCalls <- unitCalls + 1
+                        Task.CompletedTask))
+
+            let! _ =
+                Assert.ThrowsAnyAsync<OperationCanceledException>(fun () ->
+                    Retry.ifNotSentUnitAfter canceled.Token [ TimeSpan.FromMilliseconds 10. ] (fun _ ->
+                        unitCalls <- unitCalls + 1
+                        Task.CompletedTask))
+
+            Assert.Equal(0, unitCalls)
+
+            let! _ =
+                Assert.ThrowsAsync<ArgumentOutOfRangeException>(fun () ->
+                    Retry.ifNotSentUnitAfter ct [ TimeSpan.FromMilliseconds -1. ] (fun _ -> Task.CompletedTask))
+
+            let mutable attempts = 0
+
+            do!
+                Retry.ifNotSentUnit ct 2 (fun _ ->
+                    attempts <- attempts + 1
+
+                    if attempts = 1 then
+                        Task.FromException(TmuxTransportException("refused", [], TmuxDispatchState.NotDispatched))
+                    else
+                        Task.CompletedTask)
+
+            Assert.Equal(2, attempts)
+
+            let mutable delayedAttempts = 0
+
+            do!
+                Retry.ifNotSentUnitAfter ct [ TimeSpan.FromMilliseconds 10. ] (fun _ ->
+                    delayedAttempts <- delayedAttempts + 1
+
+                    if delayedAttempts = 1 then
+                        Task.FromException(TmuxTransportException("refused", [], TmuxDispatchState.NotDispatched))
+                    else
+                        Task.CompletedTask)
+
+            Assert.Equal(2, delayedAttempts)
+        }
+
+    [<Fact>]
+    let ``facade has zero Obsolete members and enforces With naming rule`` () =
+        let assembly = typeof<PaneSize>.Assembly
+
+        let obsolete =
+            assembly.GetExportedTypes()
+            |> Array.collect (fun t ->
+                let typeName = Option.ofObj t.FullName |> Option.defaultValue t.Name
+
+                let onType =
+                    if t.IsDefined(typeof<ObsoleteAttribute>, false) then
+                        [| typeName |]
+                    else
+                        [||]
+
+                let onMembers =
+                    t.GetMembers(
+                        Reflection.BindingFlags.Public
+                        ||| Reflection.BindingFlags.Static
+                        ||| Reflection.BindingFlags.Instance
+                    )
+                    |> Array.filter (fun m -> m.IsDefined(typeof<ObsoleteAttribute>, false))
+                    |> Array.map (fun m -> typeName + "." + m.Name)
+
+                Array.append onType onMembers)
+
+        Assert.Empty(obsolete)
+
+        // Spec-taking functions paired with core-request functions must end with "With".
+        let checkModule (moduleName: string) (expectedPairs: (string * string) list) =
+            match assembly.GetType(moduleName) with
+            | null -> Assert.Fail("Missing module " + moduleName)
+            | moduleType ->
+                let names =
+                    moduleType.GetMethods(Reflection.BindingFlags.Public ||| Reflection.BindingFlags.Static)
+                    |> Array.map (fun m -> m.Name)
+                    |> Set.ofArray
+
+                for baseName, specName in expectedPairs do
+                    Assert.Contains(baseName, names)
+                    Assert.Contains(specName, names)
+                    Assert.EndsWith("With", specName)
+
+        checkModule "LibTmux.FSharp.Session" [ "newWindow", "newWindowWith" ]
+        checkModule "LibTmux.FSharp.Pane" [ "split", "splitWith" ]

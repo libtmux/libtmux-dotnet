@@ -22,7 +22,7 @@ The command the pane runs instead of the default shell.
 
 Field type: <code><span>string&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L23)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L95)
 
 <a name="Direction"></a>
 
@@ -32,7 +32,7 @@ Where the new pane goes, beside the pane before it; tmux puts it below when None
 
 Field type: <code><span>PaneDirection&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L21)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L93)
 
 <a name="Directory"></a>
 
@@ -42,7 +42,7 @@ The pane's working directory.
 
 Field type: <code><span>string&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L25)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L97)
 
 <a name="Environment"></a>
 
@@ -52,14 +52,14 @@ Variables added to the pane's environment.
 
 Field type: <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-fsharpmap-2">Map</a>&lt;<span>string,&#32;string</span>&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L29)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L101)
 
 <a name="Size"></a>
 
 #### <code>Size</code>
 
-The pane&#39;s size, such as <code>SplitSize.Cells 20</code> or <code>SplitSize.Percent 30</code>; tmux splits in half when None.
+The pane&#39;s size, such as <code>PaneSize.Cells 20</code> or <code>PaneSize.Percent 30</code>; tmux splits in half when None.
 
-Field type: <code><span><a href="../reference/libtmux-fsharp-splitsize.md">SplitSize</a>&#32;option</span></code>
+Field type: <code><span><a href="../reference/libtmux-fsharp-panesize.md">PaneSize</a>&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L27)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Spec.fsi#L99)

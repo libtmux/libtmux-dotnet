@@ -22,9 +22,9 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Fields to filter on | [`PaneFields.currentCommand`](#panefields), [`WindowFields.name`](#windowfields), [`SessionFields.name`](#sessionfields) | [PaneFields](#panefields), [WindowFields](#windowfields), [SessionFields](#sessionfields), [ClientFields](#clientfields) |
 | Pick one match, or panes showing text | [`Query.exactlyOne`](#query), [`Query.atMostOne`](#query), [`Query.showing`](#query), [`Server.tryFindPane`](#server) | [Selection](#selection), [CardinalityError](#cardinalityerror), [ScreenSearch](#screensearch) |
 | Start or attach to a server | [`Server.createOwned`](#server), [`Server.connect`](#server), [`Server.within`](#server) | [Server](#server), [Options](#options) |
-| Describe sessions, windows and splits | [`Server.newSession`](#server), [`SessionSpec.named`](#sessionspec), [`WindowSpec.named`](#windowspec), [`SplitSpec.empty`](#splitspec) | [SessionSpec](#sessionspec), [WindowSpec](#windowspec), [SplitSpec](#splitspec), [SplitSize](#splitsize) |
-| Split panes and find the active one | [`Pane.split`](#pane), [`Session.activePane`](#session), [`Window.activePane`](#window) | [Session](#session), [Window](#window), [WindowPlacementKey](#windowplacementkey) |
-| Type into a pane | [`Pane.sendLine`](#pane), [`Pane.sendKeys`](#pane), [`Pane.pressKey`](#pane) | [Pane](#pane), [Chain](#chain) |
+| Describe sessions, windows and splits | [`Server.newSession`](#server), [`Server.newOwnedSession`](#server), [`SessionSpec.named`](#sessionspec), [`WindowSpec.named`](#windowspec), [`WindowSpec.running`](#windowspec), [`SplitSpec.empty`](#splitspec) | [SessionSpec](#sessionspec), [WindowSpec](#windowspec), [SplitSpec](#splitspec), [PaneSize](#panesize) |
+| Split panes and find the active one | [`Pane.split`](#pane), [`Session.activePane`](#session), [`Window.activePane`](#window), [`Window.setLayout`](#window) | [Session](#session), [Window](#window), [WindowPlacementKey](#windowplacementkey), [Layout](#layout) |
+| Type into a pane | [`Pane.sendLine`](#pane), [`Pane.sendKeys`](#pane), [`Pane.pressKey`](#pane) | [Pane](#pane), [Chain](#chain), [Key](#key) |
 | Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane) | [PaneWait](#panewait), [PaneRun](#panerun) |
 | Stream events | [`Control.withSession`](#control), [`Control.watchPane`](#control), [`Control.watchPanes`](#control), [`Control.foldWhile`](#control) | [Control](#control), [StreamStep](#streamstep), [PaneWatch](#panewatch) |
 | Live state and snapshots | [`Mirror.start`](#mirror), [`Mirror.tryWaitUntil`](#mirror), [`Server.capture`](#server) | [Mirror](#mirror), [Snapshot](#snapshot), [CaptureState](#capturestate) |
@@ -55,10 +55,10 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 |---|---|
 | `module Chain` | Builds commands tmux runs together, each acting on what the one before made. |
 | `val add: command: TmuxCommand -> chain: TmuxChain -> TmuxChain` | Appends any command, such as a typed request's ToCommand. |
-| `val arrange: layout: string -> chain: TmuxChain -> TmuxChain` | Arranges the current window with a tmux layout; the chain checks the name before tmux sees it. |
 | `val newWindow: session: LibTmux.Session -> name: string -> chain: TmuxChain -> TmuxChain` | Adds a window to a session and makes it the one following steps act on. |
 | `val run: cancellationToken: CancellationToken -> chain: TmuxChain -> Task<TmuxCommandResult>` | Runs every command in one tmux invocation and returns tmux's combined answer. |
 | `val sendLine: line: string -> chain: TmuxChain -> TmuxChain` | Types a line into the current pane and presses Enter. |
+| `val setLayout: layout: Layout -> chain: TmuxChain -> TmuxChain` | Arranges the current window with a typed tmux layout; the chain checks the name before tmux sees it. |
 | `val splitLeftRight: chain: TmuxChain -> TmuxChain` | Splits the current pane into a left and a right one; the right becomes current. |
 | `val splitTopBottom: chain: TmuxChain -> TmuxChain` | Splits the current pane into a top and a bottom one; the bottom becomes current. |
 | `val start: server: LibTmux.Server -> TmuxChain` | Starts an empty chain against a server. |
@@ -112,7 +112,9 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val eqIgnoreCase: value: string -> field: Field<'T,string> -> Filter<'T>` | Matches a string equal to a constant ignoring case. |
 | `val ge: value: int -> field: Field<'T,int> -> Filter<'T>` | Matches a count at least a constant. |
 | `val gt: value: int -> field: Field<'T,int> -> Filter<'T>` | Matches a count above a constant. |
+| `val isNone: field: Field<'T,'Value option> -> Filter<'T>` | Matches an option field with no value (such as a running pane's deadStatus). |
 | `val isNull: field: Field<'T,string> -> Filter<'T>` | Matches a captured null string without treating an uncaptured field as absent. |
+| `val isSome: field: Field<'T,'Value option> -> Filter<'T>` | Matches an option field that carries a value (such as a dead pane's deadStatus). |
 | `val le: value: int -> field: Field<'T,int> -> Filter<'T>` | Matches a count at most a constant. |
 | `val lt: value: int -> field: Field<'T,int> -> Filter<'T>` | Matches a count below a constant. |
 | `val matches: pattern: string -> field: Field<'T,string> -> Filter<'T>` | Matches a string against a culture-invariant .NET regular expression. |
@@ -126,6 +128,46 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val startsWithIgnoreCase: prefix: string -> field: Field<'T,string> -> Filter<'T>` | Matches a string prefix ignoring case. |
 | `val toDocument: filter: Filter<'T> -> LibTmux.Query.QueryDocument` | Returns the core document validated when the filter was constructed. |
 | `val toPredicate: filter: Filter<'T> -> ('T -> bool)` | Returns a predicate compiled once for native lazy filtering. |
+
+## Key
+
+| Signature | Summary |
+|---|---|
+| `Alt of key: char` | Alt/Meta with a non-control character (M-<char>). |
+| `BackTab` | Shift+Tab (BTab). |
+| `Backspace` | The Backspace key (BSpace). |
+| `Ctrl of key: char` | Ctrl with a non-control character (C-<char>). |
+| `Delete` | Delete key (Delete). |
+| `Down` | Down arrow (Down). |
+| `End` | End key (End). |
+| `Enter` | The Enter key (Enter). |
+| `Escape` | The Escape key (Escape). |
+| `F of number: int` | Function key F1 through F12. |
+| `Home` | Home key (Home). |
+| `Insert` | Insert key (Insert). |
+| `Left` | Left arrow (Left). |
+| `Key` | A tmux key name for Pane.pressKey. |
+| `Named of name: string` | An explicit tmux key name, validated before dispatch as non-blank with no whitespace or control characters. |
+| `PageDown` | Page Down key (PageDown). |
+| `PageUp` | Page Up key (PageUp). |
+| `Right` | Right arrow (Right). |
+| `Space` | The Space key (Space). |
+| `Tab` | The Tab key (Tab). |
+| `Up` | Up arrow (Up). |
+| `override ToString: unit -> string` | Returns the tmux key name (for example "Enter", "BTab", "C-c", or "F5") without formatting through printf. |
+
+## Layout
+
+| Signature | Summary |
+|---|---|
+| `Custom of layout: string` | An explicit tmux layout string, validated as non-blank before dispatch. |
+| `EvenHorizontal` | Side-by-side panes of equal width (even-horizontal). |
+| `EvenVertical` | Stacked panes of equal height (even-vertical). |
+| `Layout` | A tmux window layout preset or custom layout string. |
+| `MainHorizontal` | One main pane above the rest (main-horizontal). |
+| `MainVertical` | One main pane beside the rest (main-vertical). |
+| `Tiled` | An even grid (tiled). |
+| `override ToString: unit -> string` | Returns the tmux layout name (such as "even-horizontal") or custom layout string without formatting through printf. |
 
 ## Mirror
 
@@ -156,15 +198,16 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 |---|---|
 | `module Pane` | Reads captured pane fields and starts explicit pane operations. |
 | `val capture: cancellationToken: CancellationToken -> request: CapturePaneRequest -> pane: LibTmux.Pane -> Task<IReadOnlyList<string>>` | Captures pane contents using the supplied core request. |
+| `val captureVisible: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<IReadOnlyList<string>>` | Captures the rows currently visible on the pane's screen. |
 | `val clearHistory: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task` | Clears the pane's scrollback history; what the screen shows stays. |
 | `val currentCommand: pane: LibTmux.Pane -> string option` | Reads the captured command name, preserving an empty string. |
 | `val currentPath: pane: LibTmux.Pane -> string option` | Reads the captured working directory, preserving an empty string. |
 | `val findOnScreen: cancellationToken: CancellationToken -> search: ScreenSearch -> pane: LibTmux.Pane -> Task<int option>` | Returns the first visible row showing the text, counted from 1, or None. |
 | `val kill: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task` | Kills the pane and the program in it. |
-| `val pressKey: cancellationToken: CancellationToken -> key: string -> pane: LibTmux.Pane -> Task` | Presses one key by its tmux name, such as Enter, C-c or Up. |
+| `val pressKey: cancellationToken: CancellationToken -> key: Key -> pane: LibTmux.Pane -> Task` | Presses one typed tmux key. |
 | `val readSince: cancellationToken: CancellationToken -> position: PaneOutputPosition option -> pane: LibTmux.Pane -> Task<PaneOutputSince>` | Reads what the pane printed since a position, and where this read finished. |
 | `val resize: cancellationToken: CancellationToken -> request: ResizePaneRequest -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Resizes the pane as the request says, and returns a handle carrying the state afterwards. |
-| `val resizeTo: cancellationToken: CancellationToken -> width: TmuxSize option -> height: TmuxSize option -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Resizes the pane to explicit width and/or height using TmuxSize and returns a refreshed handle. |
+| `val resizeTo: cancellationToken: CancellationToken -> width: PaneSize option -> height: PaneSize option -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Resizes the pane to explicit width and/or height using PaneSize and returns a refreshed handle. |
 | `val respawn: cancellationToken: CancellationToken -> request: RespawnRequest -> pane: LibTmux.Pane -> Task` | Starts the pane's program again as the request says. |
 | `val run: cancellationToken: CancellationToken -> timeout: TimeSpan -> command: string -> pane: LibTmux.Pane -> Task<PaneRunResult>` | Runs a shell command in the pane and waits for its exit status and output. |
 | `val select: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Makes the pane its window's active pane, and returns a handle carrying the state afterwards. |
@@ -217,6 +260,15 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `module PaneRun` | Recognises how a command run with Pane.run ended. |
 | `val (|Exited|Ended|NotStarted|TimedOut|) : result: PaneRunResult -> Choice<int,unit,unit,unit>` | Tells how a run ended, one case per kind of ending, so a match that leaves one out draws a warning. |
 
+## PaneSize
+
+| Signature | Summary |
+|---|---|
+| `Cells of cells: int` | A number of cells: columns for width, rows for height; at least 1. |
+| `PaneSize` | A pane size in cells or as a percentage of available space. |
+| `Percent of percent: int` | A share of available space, from 1 to 100. |
+| `override ToString: unit -> string` | Returns text such as "20 cells" or "50%", without formatting through printf. |
+
 ## PaneWait
 
 | Signature | Summary |
@@ -259,6 +311,8 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `module Retry` | Runs an operation again only when tmux never saw it. |
 | `val ifNotSent: cancellationToken: CancellationToken -> retries: int -> operation: (CancellationToken -> Task<'T>) -> Task<'T>` | Runs an operation, and again up to retries times while nothing it sent reached tmux. |
 | `val ifNotSentAfter: cancellationToken: CancellationToken -> delays: TimeSpan list -> operation: (CancellationToken -> Task<'T>) -> Task<'T>` | Runs an operation, and after each delay in turn runs it again while nothing it sent reached tmux. |
+| `val ifNotSentUnit: cancellationToken: CancellationToken -> retries: int -> operation: (CancellationToken -> Task) -> Task` | Runs a unit operation, and again up to retries times while nothing it sent reached tmux. |
+| `val ifNotSentUnitAfter: cancellationToken: CancellationToken -> delays: TimeSpan list -> operation: (CancellationToken -> Task) -> Task` | Runs a unit operation, and after each delay in turn runs it again while nothing it sent reached tmux. |
 
 ## ScreenSearch
 
@@ -289,6 +343,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val clients: server: LibTmux.Server -> Query<Client>` | Queries attached clients. |
 | `val connect: cancellationToken: CancellationToken -> options: ServerConnectionOptions -> Task<LibTmux.Server>` | Attaches to a server already listening on the socket the options name. |
 | `val createOwned: cancellationToken: CancellationToken -> options: ServerConnectionOptions -> Task<OwnedServerScope>` | Starts a server on the socket the options name and owns it; disposing the scope stops it. |
+| `val newOwnedSession: cancellationToken: CancellationToken -> spec: SessionSpec -> server: LibTmux.Server -> Task<OwnedSessionScope>` | Creates an owned session as described and kills it when the scope is disposed. |
 | `val newSession: cancellationToken: CancellationToken -> spec: SessionSpec -> server: LibTmux.Server -> Task<LibTmux.Session>` | Creates a session as described: its windows, and each window's splits. |
 | `val panes: server: LibTmux.Server -> Query<LibTmux.Pane>` | Queries every pane. |
 | `val sessions: server: LibTmux.Server -> Query<LibTmux.Session>` | Queries every session. |
@@ -306,11 +361,11 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 |---|---|
 | `module Session` | Starts queries confined to one session. |
 | `val activePane: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<LibTmux.Pane>` | Reads from tmux the pane the session shows: its current window's active pane. |
-| `val createWindowNamed: cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a detached window in the session with the given name. |
 | `val holdWaitClient: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<IAsyncDisposable>` | Keeps the control client that waits on the session's panes use attached until the handle is disposed. |
 | `val kill: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task` | Kills the session, with its windows and panes. |
 | `val newWindow: cancellationToken: CancellationToken -> request: NewWindowRequest -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window in the session as the request describes, and returns it. |
-| `val newWindowFromSpec: cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window from a WindowSpec, applies its splits in order, and returns the window. |
+| `val newWindowNamed: cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a detached window in the session with the given name. |
+| `val newWindowWith: cancellationToken: CancellationToken -> spec: WindowSpec -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window from a WindowSpec, applies its splits in order, and returns the window. |
 | `val panes: session: LibTmux.Session -> Query<LibTmux.Pane>` | Queries the panes of every window in a session. |
 | `val rename: cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Session>` | Renames the session and returns a handle carrying the new name. |
 | `val windows: session: LibTmux.Session -> Query<LibTmux.Window>` | Queries the window placements in a session. |
@@ -348,15 +403,6 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val relation: relation: CapturedRelation<'T> -> CaptureState<IReadOnlyList<'T>>` | Distinguishes captured children from an unread relation. |
 | `val value: value: CapturedValue<'T> -> CaptureState<'T> when 'T: not struct and 'T: not null` | Distinguishes a captured child from an unread value. |
 
-## SplitSize
-
-| Signature | Summary |
-|---|---|
-| `Cells of cells: int` | A number of cells: columns for a split beside, rows for one above or below; at least 1. |
-| `SplitSize` | How much of the space split a new pane takes. |
-| `Percent of percent: int` | A share of the space split, from 1 to 100. |
-| `override ToString: unit -> string` | Names the size, such as "20 cells" or "50%", without formatting through printf. |
-
 ## SplitSpec
 
 | Signature | Summary |
@@ -366,7 +412,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `Directory: string option` | The pane's working directory. |
 | `Environment: Map<string,string>` | Variables added to the pane's environment. |
 | `SplitSpec` | Describes a pane split off the pane created before it. |
-| `Size: SplitSize option` | The pane's size, such as SplitSize.Cells 20 or SplitSize.Percent 30; tmux splits in half when None. |
+| `Size: PaneSize option` | The pane's size, such as PaneSize.Cells 20 or PaneSize.Percent 30; tmux splits in half when None. |
 | `module SplitSpec` | Starts split descriptions. |
 | `override ToString: unit -> string` | Names the split by its command, without formatting through printf. |
 | `val empty: SplitSpec` | A split below the pane before it, running the default shell. |
@@ -411,7 +457,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val resize: cancellationToken: CancellationToken -> request: ResizeWindowRequest -> window: LibTmux.Window -> Task<LibTmux.Window>` | Resizes the window as the request says, and returns a handle carrying the state afterwards. |
 | `val resizeTo: cancellationToken: CancellationToken -> width: int option -> height: int option -> window: LibTmux.Window -> Task<LibTmux.Window>` | Resizes the window to explicit width and/or height in cells and returns a refreshed handle. |
 | `val select: cancellationToken: CancellationToken -> window: LibTmux.Window -> Task<LibTmux.Window>` | Makes the window its session's current window, and returns a handle carrying the state afterwards. |
-| `val selectLayout: cancellationToken: CancellationToken -> layout: string -> window: LibTmux.Window -> Task<LibTmux.Window>` | Arranges the window's panes in a layout, such as even-horizontal or tiled, and returns a handle carrying the state afterwards. |
+| `val setLayout: cancellationToken: CancellationToken -> layout: Layout -> window: LibTmux.Window -> Task<LibTmux.Window>` | Arranges the window's panes in a typed layout and returns a handle carrying the state afterwards. |
 
 ## WindowFields
 
@@ -454,3 +500,4 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `override ToString: unit -> string` | Names the window, without formatting through printf. |
 | `val empty: WindowSpec` | A window tmux names after its command, running the default shell. |
 | `val named: name: string -> WindowSpec` | A named window running the default shell. |
+| `val running: name: string -> command: string -> WindowSpec` | A named window whose first pane runs a command instead of the default shell. |
