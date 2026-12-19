@@ -196,7 +196,7 @@ public sealed class DashArgumentGuardTests
         await scope.Pane.PipeAsync(cancellationToken: token);
 
         // find-window's pattern is a bare positional too.
-        await scope.Pane.FindWindowAsync(new FindWindowRequest(DashMarker), token);
+        await scope.Pane.OpenWindowFinderAsync(new FindWindowRequest(DashMarker), token);
 
         // display-popup needs a client to actually open, so both the broken
         // and the fixed call fail - but at different layers. Unguarded, tmux

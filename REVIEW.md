@@ -24,6 +24,14 @@ and the organization
 | Outer applications | `src/LibTmux.Workspace`, `src/LibTmux.Workspace.Cli`, `src/LibTmux.Mcp` | Declarative YAML session builder, `tmux-workspace` CLI, and detached-safe `libtmux-mcp` stdio server (`ignore-size` session-refcounted watches) | Raw `tmux` subprocess workarounds for missing `LibTmux` APIs or modal interactive client UIs in `LibTmux.Mcp` |
 | Testing, engineering, and gates | `src/LibTmux.Testing`, `eng/LibTmux.Engineering`, `eng/mcp-swap`, `eng/dotnet/`, `tests/`, `examples/`, `benchmarks/`, `scripts/` | `/tmp/libtmux-dotnet-test` (`tmux -L` / `-S` with `-f /dev/null`) sandbox lifecycle, compiler API inventory, NuGet archive inspection, `PackageConsumer`/`AotSmoke` suites, anchored snippets, and locked Python checks | Touching ambient `TMUX` servers, `pkill tmux`, `/tmp/tmux-$UID`, or socket roots exceeding the 29-byte path budget |
 
+### Co-versioned internal seams
+
+Three sibling packages carry `InternalsVisibleTo` access to `LibTmux`:
+`LibTmux.FSharp` (query AST, interpreter, and placement helpers),
+`LibTmux.Query.Json` (query descriptor and AST codecs), and `LibTmux.Mcp`
+(streaming and runner internals). `LibTmux.Testing` depends only on the public
+API.
+
 ### Changing the map
 
 Do not `BLOCK` against `<base>:REVIEW.md`'s prior owner row when a pull request

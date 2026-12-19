@@ -35,7 +35,7 @@ public sealed class QuerySourceTests
         Assert.NotEmpty(local.FallbackReasons);
         Assert.Throws<NotSupportedException>(() => ((IList<string>)local.FallbackReasons).Clear());
 
-        QueryDocument inactive = QueryExtensions.Translate<Window>(window => !window.IsActive);
+        QueryDocument inactive = QueryExtensions.Translate<Window>(window => !window.Active);
         QueryPlan<Window> floor = inactive.Plan<Window>(TmuxVersion.Parse("3.3a"), QueryPushdown.Require);
         Assert.Null(floor.ResidualPredicate);
         Assert.Equal("#{?#{==:#{window_active},1},0,1}", floor.PredicateFormat);

@@ -21,6 +21,9 @@ the release after.
 
 ### Changed
 
+- `TmuxNameGenerator` validates its prefix locally instead of calling internal
+  `SessionName.Validate`. (#276)
+
 ### Removed
 
 ## [0.1.4] — 2026-12-18

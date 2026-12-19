@@ -210,7 +210,7 @@ Collection predicates use `Any` and `All`. Negate `Any` to require no matches.
 ```csharp run
 QueryDocument linkedEditors = QueryExtensions.Translate<Session>(
     session => session.Windows.Any(window =>
-        window.IsActive && window.Name == "editor"
+        window.Active && window.Name == "editor"
         && window.LinkedSessions.Any(linked => linked.Name == "work")));
 Console.WriteLine(linkedEditors.RequiredSnapshotDepth);
 ```
@@ -219,7 +219,7 @@ It prints the snapshot depth the document needs.
 
 - The conditions inside one `Any` must match the same window placement. Separate
   `Any` calls may match different windows.
-- [`Window.IsActive`][api-window-isactive] and
+- [`Window.Active`][api-window-active] and
   [`Window.Index`][api-window-index] describe the placement the handle was
   captured through. Two handles for the same linked window can disagree on both.
 
@@ -307,6 +307,6 @@ without fetching data.
 [api-session-panes]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-panes/
 [api-unsupportedqueryexpressionexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsupportedqueryexpressionexception/
 [api-window-index]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-index/
-[api-window-isactive]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-isactive/
+[api-window-active]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-active/
 [api-window-linkedsessions]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-linkedsessions/
 [api-window-session]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-session/

@@ -33,6 +33,7 @@ Starts server reads and queries with the caller&#39;s cancellation token.
  successful lookup establishes absence, and connection, command and
  cancellation errors propagate unchanged.
  </p><p class='fsdocs-para'><a href="../reference/libtmux-fsharp-server.md#tryFindSession">Server.tryFindSession</a>,
+ <a href="../reference/libtmux-fsharp-server.md#tryFindSessionByName">Server.tryFindSessionByName</a>,
  <a href="../reference/libtmux-fsharp-server.md#tryFindWindow">Server.tryFindWindow</a>,
  <a href="../reference/libtmux-fsharp-server.md#tryFindPane">Server.tryFindPane</a>,
  <a href="../reference/libtmux-fsharp-server.md#tryFindClient">Server.tryFindClient</a></p><p class='fsdocs-para'><b>Listing everything.</b> Describe a listing of sessions, windows, panes, or
@@ -273,7 +274,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The client name is null, empty or whitespace.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L160)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L166)
 
 <a name="tryFindPane"></a>
 
@@ -293,7 +294,7 @@ Connection, command and cancellation errors propagate unchanged.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>Pane&#32;option</span>&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L154)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L160)
 
 <a name="tryFindSession"></a>
 
@@ -315,6 +316,28 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L142)
 
+<a name="tryFindSessionByName"></a>
+
+#### <code><span>Server.tryFindSessionByName&#32;<span>cancellationToken&#32;name&#32;server</span></span></code>
+
+Returns the session with an exact name or None after a successful lookup establishes absence.
+
+Matches with ordinal equality rather than tmux&#39;s prefix matching.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**name**: <code>string</code>
+
+**server**: <code>Server</code>
+
+Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>Session&#32;option</span>&gt;</span></code>
+
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The name is blank or contains a control character, <code>:</code>, or <code>.</code>.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L148)
+
 <a name="tryFindWindow"></a>
 
 #### <code><span>Server.tryFindWindow&#32;<span>cancellationToken&#32;id&#32;server</span></span></code>
@@ -333,7 +356,7 @@ Connection, command and cancellation errors propagate unchanged.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>Window&#32;option</span>&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L148)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L154)
 
 <a name="windows"></a>
 

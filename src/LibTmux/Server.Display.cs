@@ -53,7 +53,11 @@ public sealed partial class Server
     /// <summary>Shows a message on a client.</summary>
     /// <param name="request">What to show, and how.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
-    /// <returns>The rendered text when it was asked for, and null otherwise.</returns>
+    /// <returns>
+    /// The rendered lines when <see cref="DisplayMessageRequest.ReturnText" />
+    /// is set (empty when nothing was printed), or <see langword="null" /> when
+    /// the request did not ask to return text.
+    /// </returns>
     /// <remarks>
     /// tmux reports a bad format on its error stream rather than by failing, so
     /// a message it would not render is logged and answered with nothing.

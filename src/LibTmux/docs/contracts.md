@@ -175,7 +175,7 @@ or starts an absent daemon.
 
 Source evaluation currently supports canonical ID equality,
 [`Session.Attached`][api-session-attached] and
-[`Window.IsActive`][api-window-isactive] on stable tmux 3.3a through 3.8. Text,
+[`Window.Active`][api-window-active] on stable tmux 3.3a through 3.8. Text,
 numbers and graph predicates use the local interpreter. Ordered conjunctions
 preserve earlier local errors; partial disjunctions and negations stay local.
 
@@ -292,6 +292,6 @@ them.
 [api-window-activepane]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-activepane/
 [api-window-findpaneasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-findpaneasync/
 [api-window-getpaneasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-getpaneasync/
-[api-window-isactive]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-isactive/
+[api-window-active]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-active/
 [api-window-moveasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-moveasync/
 [api-window-renameasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-renameasync/

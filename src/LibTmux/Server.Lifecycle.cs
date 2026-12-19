@@ -180,6 +180,21 @@ public sealed partial class Server
         CancellationToken cancellationToken = default) =>
         (await CreateSessionWithReceiptAsync(request, cancellationToken).ConfigureAwait(false)).Session;
 
+    /// <summary>Creates a detached session with the given name.</summary>
+    /// <param name="name">The session name.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The created session.</returns>
+    /// <exception cref="ArgumentException">The name is blank or contains a control character, <c>:</c>, or <c>.</c>.</exception>
+    /// <exception cref="TmuxSessionExistsException">The name is already taken.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public Task<Session> CreateSessionAsync(
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        SessionName.Validate(name);
+        return CreateSessionAsync(new NewSessionRequest { Name = name }, cancellationToken);
+    }
+
     /// <summary>Creates a session and returns its initial window and pane identities.</summary>
     /// <param name="request">The session to create.</param>
     /// <param name="cancellationToken">Cancels creation and readback.</param>

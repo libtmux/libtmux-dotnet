@@ -15,6 +15,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Server.tryFindSessionByName`, `Session.createWindowNamed`, `Pane.sendEnter`,
+  and `Options.tryGetRaw`, `Options.setRaw`, `Options.unset`. (#276)
+
 ### Fixed
 
 ### Changed

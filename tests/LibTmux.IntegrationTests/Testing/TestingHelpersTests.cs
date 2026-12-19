@@ -137,7 +137,7 @@ public sealed class TestingHelpersTests
             scope.Session.Server.ConnectionOptions.SocketName);
 
         await scope.Pane.SendTextAsync("echo hierarchy", cancellationToken: token);
-        await scope.Pane.EnterAsync(token);
+        await scope.Pane.SendEnterAsync(token);
         string text = await TmuxWait.UntilAsync(
             async cancellation => string.Join(
                 '\n',

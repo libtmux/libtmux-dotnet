@@ -472,6 +472,36 @@ public sealed class ServerSessionLifecycleTests
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),
         SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    public async Task Session_lookup_by_name_is_exact_and_string_overloads_work()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+            IsolatedOptions(),
+            token);
+        Server server = owned.Value;
+
+        Session workspace = await server.CreateSessionAsync("workspace", token);
+        Assert.Null(await server.FindSessionAsync("work", token));
+        await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => server.GetSessionAsync("work", token));
+
+        Session work = await server.CreateSessionAsync("work", token);
+        Assert.Equal(work.Id, (await server.FindSessionAsync("work", token))?.Id);
+        Assert.Equal(workspace.Id, (await server.GetSessionAsync("workspace", token)).Id);
+        Session dash = await server.CreateSessionAsync("-dash", token);
+        Assert.Equal(dash.Id, (await server.FindSessionAsync("-dash", token))?.Id);
+        await Assert.ThrowsAsync<ArgumentException>(() => server.FindSessionAsync("bad:name", token));
+
+        Window createdFromSession = await work.CreateWindowAsync("editor", token);
+        Window createdBeside = await createdFromSession.CreateWindowAsync("logs", token);
+        Assert.Equal("editor", createdFromSession.Name);
+        Assert.Equal("logs", createdBeside.Name);
+        Assert.Equal(createdFromSession.Index + 1, createdBeside.Index);
+    }
+
+    [Fact(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
     public async Task New_session_flags_emit_exact_argv()
     {
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(

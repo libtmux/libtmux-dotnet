@@ -28,6 +28,11 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+- Updated `README.md`, package docs, and `REVIEW.md` for `Window.Active`,
+  `Pane.OpenWindowFinderAsync`, `Pane.SendEnterAsync`, exact session lookup by
+  name, string overloads, and the three co-versioned `InternalsVisibleTo` seams.
+  (#276)
+
 ### Removed
 
 ## [0.1.4] — 2026-12-18

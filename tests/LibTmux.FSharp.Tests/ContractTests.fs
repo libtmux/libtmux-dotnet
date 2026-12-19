@@ -1038,3 +1038,136 @@ module FailureTests =
 
             Assert.Equal((3, 1, 42), (notSentAttempts, attempts, recovered))
         }
+
+    [<Fact>]
+    let ``fsharp ergonomics helpers dispatch exact argv and map optional results`` () =
+        task {
+            let commands = ResizeArray<string array>()
+
+            let emptyOk (arguments: string array) =
+                Task.FromResult(
+                    TmuxCommandResult(arguments, 0, ReadOnlyMemory<byte>.Empty, ReadOnlyMemory<byte>.Empty, [||], [||])
+                )
+
+            let generation = ServerGeneration(17, 29)
+
+            let connection =
+                TmuxConnection(
+                    ServerConnectionOptions(SocketName = "fsharp-ergonomics"),
+                    Func<TmuxCommandRequest, CancellationToken, Task<TmuxCommandResult>>(fun request _ ->
+                        let arguments = request.LogicalArguments |> Seq.toArray
+                        let inner = request.Commands.[request.Commands.Count - 1] |> Seq.toArray
+                        commands.Add(inner)
+
+                        let reply (raw: string) (lines: string array) =
+                            let bytes = Encoding.UTF8.GetBytes(raw)
+
+                            Task.FromResult(
+                                TmuxCommandResult(
+                                    arguments,
+                                    0,
+                                    ReadOnlyMemory<byte>(bytes),
+                                    ReadOnlyMemory<byte>.Empty,
+                                    lines,
+                                    [||]
+                                )
+                            )
+
+                        match inner.[0] with
+                        | "-V" -> reply "tmux 3.3a\n" [| "tmux 3.3a" |]
+                        | "display-message" when inner |> Array.contains "%4" ->
+                            let projection = FormatProjection.Create("list-panes", TmuxVersion.Parse "3.3a")
+
+                            let value (name: string) =
+                                match name with
+                                | "pid" -> "17"
+                                | "start_time" -> "29"
+                                | "session_id" -> "$1"
+                                | "window_id" -> "@9"
+                                | "pane_id" -> "%4"
+                                | _ -> ""
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
+                        | "display-message" -> reply (AbsentEntity.reply arguments) [||]
+                        | "new-window" -> reply "17:29\n@9\n" [| "17:29"; "@9" |]
+                        | "list-windows" ->
+                            let projection = FormatProjection.Create("list-windows", TmuxVersion.Parse "3.3a")
+
+                            let value (name: string) =
+                                match name with
+                                | "pid" -> "17"
+                                | "start_time" -> "29"
+                                | "session_id" -> "$1"
+                                | "window_id" -> "@9"
+                                | "window_name" -> "editor"
+                                | "window_index" -> "1"
+                                | "window_active" -> "0"
+                                | _ -> ""
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
+                        | "list-panes" ->
+                            let projection = FormatProjection.Create("list-panes", TmuxVersion.Parse "3.3a")
+
+                            let value (name: string) =
+                                match name with
+                                | "pid" -> "17"
+                                | "start_time" -> "29"
+                                | "session_id" -> "$1"
+                                | "window_id" -> "@9"
+                                | "pane_id" -> "%4"
+                                | _ -> ""
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
+                        | "show-options" -> reply "17:29\n" [| "17:29" |]
+                        | "set-option" -> reply "17:29\n" [| "17:29" |]
+                        | "send-keys" -> reply "17:29\n" [| "17:29" |]
+                        | _ -> emptyOk arguments)
+                )
+
+            let server = LibTmux.Server(connection, generation, "tmux 3.3a")
+            let! missing = Server.tryFindSessionByName CancellationToken.None "work" server
+
+            let session =
+                LibTmux.Session(server, connection, generation, SessionId 1, Dictionary())
+
+            let! created = Session.createWindowNamed CancellationToken.None "editor" session
+            let pane = LibTmux.Pane(server, connection, generation, PaneId 4, Dictionary())
+            let! entered = Pane.sendEnter CancellationToken.None pane
+            let! unsetBefore = Options.tryGetRaw CancellationToken.None "@fsharp" session.Options
+            let! _ = Options.setRaw CancellationToken.None "@fsharp" "ok" session.Options
+            do! Options.unset CancellationToken.None "@fsharp" session.Options
+
+            Assert.True(Option.isNone missing)
+            Assert.Contains(commands, fun argv -> argv.[0] = "display-message" && argv |> Array.contains "=work:")
+            Assert.Equal("editor", created.Name)
+            Assert.Equal(PaneId 4, entered.Id)
+            Assert.Contains(commands, fun argv -> argv = [| "send-keys"; "-t"; "%4"; "Enter" |])
+            Assert.True(Option.isNone unsetBefore)
+
+            Assert.Contains(commands, fun argv -> argv = [| "show-options"; "-q"; "-t"; "$1"; "--"; "@fsharp" |])
+
+            Assert.Contains(commands, fun argv -> argv = [| "set-option"; "-t"; "$1"; "--"; "@fsharp"; "ok" |])
+
+            Assert.Contains(commands, fun argv -> argv = [| "set-option"; "-u"; "-t"; "$1"; "--"; "@fsharp" |])
+        }

@@ -41,12 +41,12 @@ public sealed class WorkspacePlanTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        Session borrowed = await scope.Server.CreateSessionAsync(new()
+        Session borrowed = await scope.Server.CreateSessionAsync(new NewSessionRequest()
         {
             Name = policy == WorkspaceExistingSession.Error ? "borrowed" : "staged",
             Command = "exec /bin/cat",
         }, token);
-        await borrowed.Options.SetAsync(new("@workspace-global", "original") { Scope = OptionScope.Session, Global = true }, token);
+        await borrowed.Options.SetAsync(new SetOptionRequest("@workspace-global", "original") { Scope = OptionScope.Session, Global = true }, token);
         WorkspaceFile workspace = WorkspaceFile.Parse("""
             session_name: staged
             global_options:
@@ -66,7 +66,7 @@ public sealed class WorkspacePlanTests
         }, token);
 
         Assert.Equal("original", Assert.Single(await borrowed.Options.GetAsync(
-            new("@workspace-global") { Scope = OptionScope.Session, Global = true }, token)).Value.Raw);
+            new GetOptionRequest("@workspace-global") { Scope = OptionScope.Session, Global = true }, token)).Value.Raw);
         Assert.DoesNotContain(plan.CompensationActions, action => action.Kind == WorkspaceActionKind.SetOption);
         if (policy == WorkspaceExistingSession.Reuse)
         {
@@ -377,7 +377,7 @@ public sealed class WorkspacePlanTests
         Assert.Equal("reviewed", paneOption.Request.Value);
         Assert.Null(await scope.Server.InspectAsync(token));
 
-        _ = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        _ = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         WorkspacePlan reused = await builder.PlanAsync(declaration, new() { ExistingSession = WorkspaceExistingSession.Reuse }, token);
         Assert.Equal(WorkspaceActionKind.ReuseSession, Assert.Single(reused.Actions).Kind);
         WorkspacePlan appended = await builder.PlanAsync(resolved,
@@ -400,7 +400,7 @@ public sealed class WorkspacePlanTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        _ = await scope.Server.CreateSessionAsync(new() { Name = "planned", Command = "exec /bin/cat" }, token);
+        _ = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "planned", Command = "exec /bin/cat" }, token);
         WorkspaceFile workspace = new("planned", windows: [new WorkspaceWindow(), new WorkspaceWindow()]);
         WorkspacePlan plan = await new WorkspaceBuilder(scope.Server).PlanAsync(workspace, new()
         {
@@ -420,7 +420,7 @@ public sealed class WorkspacePlanTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using TemporaryServerScope scope = await new TmuxTestFactory().CreateServerAsync(Options(), token);
-        _ = await scope.Server.CreateSessionAsync(new() { Name = "sentinel", Command = "exec /bin/cat" }, token);
+        _ = await scope.Server.CreateSessionAsync(new NewSessionRequest() { Name = "sentinel", Command = "exec /bin/cat" }, token);
         Server observed = Assert.IsType<Server>(await scope.Server.InspectAsync(token));
         WorkspaceFile workspace = new("planned", windows:
             [new WorkspaceWindow(layout: "main-h", panes: [new WorkspacePane(), new WorkspacePane()])]);

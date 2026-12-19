@@ -17,11 +17,30 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `Server.FindSessionAsync(string, CancellationToken)` and
+  `Server.GetSessionAsync(string, CancellationToken)` for exact ordinal session
+  lookup via `display-message -p -t =<name>:`. (#276)
+- String overloads on `Server.CreateSessionAsync`, `Session.CreateWindowAsync`,
+  `Window.CreateWindowAsync` (inserting after the target window with
+  `WindowDirection.After`), `TmuxOptions` (`GetAsync`, `SetAsync`, `UnsetAsync`),
+  and `TmuxHooks` (`GetAsync`, `SetAsync`, `RunAsync`, `UnsetAsync`). (#276)
+
 ### Fixed
 
 ### Changed
 
+- **Breaking:** `Window.Active` now uses strict snapshot validation (throwing
+  `IncompleteSnapshotException` when missing and `TmuxProtocolException` on
+  values other than `0` or `1`); removed duplicate `Window.IsActive`. (#276)
+- **Breaking:** Renamed `Pane.FindWindowAsync` to `Pane.OpenWindowFinderAsync`
+  and `Pane.EnterAsync` to `Pane.SendEnterAsync`. (#276)
+- Clarified nullable-list XML documentation on `Server.ConfigureAccessAsync`,
+  `Server.RunShellAsync`, and `DisplayMessageAsync` on `Server`, `Window`, and
+  `Pane`. (#276)
+
 ### Removed
+
+- Removed `InternalsVisibleTo` for `LibTmux.Testing`. (#276)
 
 ## [0.1.4] — 2026-12-18
 

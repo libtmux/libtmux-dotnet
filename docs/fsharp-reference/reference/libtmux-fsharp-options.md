@@ -32,7 +32,7 @@ Type parameters: 'T
 
 `TmuxOptionException`tmux rejected the name, reported no value, or reported one the key cannot read.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L315)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L326)
 
 <a name="set"></a>
 
@@ -56,4 +56,72 @@ Type parameters: 'T
 
 `TmuxOptionException`tmux rejected the name or the value.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L318)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L329)
+
+<a name="setRaw"></a>
+
+#### <code><span>Options.setRaw&#32;<span>cancellationToken&#32;name&#32;value&#32;options</span></span></code>
+
+Sets one option in this scope by name and raw string value.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**name**: <code>string</code>
+
+**value**: <code>string</code>
+
+**options**: <code>TmuxOptions</code>
+
+Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;TmuxOptionValue&gt;</span></code>
+
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The option name is blank.
+
+`TmuxOptionException`tmux rejected the option or its value.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L338)
+
+<a name="tryGetRaw"></a>
+
+#### <code><span>Options.tryGetRaw&#32;<span>cancellationToken&#32;name&#32;options</span></span></code>
+
+Reads one option from this scope by name, returning None when unset here.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**name**: <code>string</code>
+
+**options**: <code>TmuxOptions</code>
+
+Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>TmuxOption&#32;option</span>&gt;</span></code>
+
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The option name is blank.
+
+`TmuxOptionException`tmux rejected the option name.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L332)
+
+<a name="unset"></a>
+
+#### <code><span>Options.unset&#32;<span>cancellationToken&#32;name&#32;options</span></span></code>
+
+Unsets one option in this scope by name.
+
+**Parameters:**
+
+**cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
+
+**name**: <code>string</code>
+
+**options**: <code>TmuxOptions</code>
+
+Returns: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></code>
+
+[ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The option name is blank.
+
+`TmuxOptionException`tmux rejected the option name.
+
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L341)

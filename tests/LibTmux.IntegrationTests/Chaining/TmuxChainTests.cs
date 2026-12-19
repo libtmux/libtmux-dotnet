@@ -552,7 +552,7 @@ public sealed class TmuxChainTests
             await new PipePaneRequest { Command = $"cat >> {sink}", OutputOnly = true }
                 .ExecuteAsync(pane, token);
             await pane.SendTextAsync("echo piped-through", cancellationToken: token);
-            await pane.EnterAsync(token);
+            await pane.SendEnterAsync(token);
 
             string written = await TmuxWait.UntilAsync(
                 inner => Task.FromResult(File.Exists(sink) ? File.ReadAllText(sink) : string.Empty),
@@ -579,7 +579,7 @@ public sealed class TmuxChainTests
         Pane pane = (await server.GetPanesAsync(token))[0];
 
         await pane.SendTextAsync("echo captured-by-chain", cancellationToken: token);
-        await pane.EnterAsync(token);
+        await pane.SendEnterAsync(token);
         await TmuxWait.UntilAsync(
             async inner => string.Join('\n', await pane.CaptureAsync(cancellationToken: inner)),
             text => text.Contains("captured-by-chain", StringComparison.Ordinal),

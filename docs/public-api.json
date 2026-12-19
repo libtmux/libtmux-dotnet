@@ -218,7 +218,7 @@
       "processBacked": true
     },
     {
-      "id": "M:LibTmux.Pane.EnterAsync(System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Pane.SendEnterAsync(System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -243,7 +243,7 @@
       "processBacked": true
     },
     {
-      "id": "M:LibTmux.Pane.FindWindowAsync(LibTmux.FindWindowRequest,System.Threading.CancellationToken)",
+      "id": "M:LibTmux.Pane.OpenWindowFinderAsync(LibTmux.FindWindowRequest,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -452,6 +452,11 @@
       "processBacked": true
     },
     {
+      "id": "M:LibTmux.Server.CreateSessionAsync(System.String,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
       "id": "M:LibTmux.TmuxBuffers.DeleteAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
@@ -533,6 +538,11 @@
     },
     {
       "id": "M:LibTmux.Server.GetSessionAsync(LibTmux.SessionId,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Server.GetSessionAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -678,6 +688,11 @@
     },
     {
       "id": "M:LibTmux.Session.CreateWindowAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Session.CreateWindowAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -882,7 +897,17 @@
       "processBacked": true
     },
     {
+      "id": "M:LibTmux.TmuxHooks.GetAsync(System.String,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
       "id": "M:LibTmux.TmuxHooks.RunAsync(LibTmux.HookRequest,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.TmuxHooks.RunAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -897,7 +922,17 @@
       "processBacked": true
     },
     {
+      "id": "M:LibTmux.TmuxHooks.SetAsync(System.String,System.String,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
       "id": "M:LibTmux.TmuxHooks.UnsetAsync(LibTmux.HookRequest,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.TmuxHooks.UnsetAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -912,12 +947,27 @@
       "processBacked": true
     },
     {
+      "id": "M:LibTmux.TmuxOptions.GetAsync(System.String,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
       "id": "M:LibTmux.TmuxOptions.SetAsync(LibTmux.SetOptionRequest,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
     {
+      "id": "M:LibTmux.TmuxOptions.SetAsync(System.String,System.String,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
       "id": "M:LibTmux.TmuxOptions.UnsetAsync(LibTmux.UnsetOptionRequest,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.TmuxOptions.UnsetAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -978,6 +1028,11 @@
     },
     {
       "id": "M:LibTmux.Window.CreateWindowAsync(LibTmux.NewWindowRequest,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Window.CreateWindowAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },
@@ -1175,6 +1230,11 @@
     },
     {
       "id": "M:LibTmux.Server.FindSessionAsync(LibTmux.SessionId,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Server.FindSessionAsync(System.String,System.Threading.CancellationToken)",
       "performsIO": true,
       "processBacked": true
     },

@@ -150,7 +150,7 @@ namespace LibTmux;
 /// <see cref="Window.SwapAsync" /></description>
 /// </item>
 /// <item>
-/// <description>Beside this one: <see cref="Window.CreateWindowAsync" /></description>
+/// <description>Beside this one: <see cref="Window.CreateWindowAsync(NewWindowRequest?, CancellationToken)" /></description>
 /// </item>
 /// </list>
 /// <para>
