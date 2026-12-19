@@ -23,7 +23,9 @@ changes under each shipped in the release after.
 - String overloads on `Server.CreateSessionAsync`, `Session.CreateWindowAsync`,
   `Window.CreateWindowAsync` (inserting after the target window with
   `WindowDirection.After`), `TmuxOptions` (`GetAsync`, `SetAsync`, `UnsetAsync`),
-  and `TmuxHooks` (`GetAsync`, `SetAsync`, `RunAsync`, `UnsetAsync`). (#276)
+  and `TmuxHooks` (`GetAsync`, `SetAsync`, `RunAsync`, `UnsetAsync`). Adding these
+  overloads makes untyped target-typed `new()` calls ambiguous in C# (`CS0121`);
+  name the request type explicitly or pass strings. (#276)
 
 ### Fixed
 

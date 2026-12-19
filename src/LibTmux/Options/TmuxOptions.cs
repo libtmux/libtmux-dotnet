@@ -167,13 +167,15 @@ public sealed class TmuxOptions
     /// scope, or null when the option is unset here.
     /// </returns>
     /// <exception cref="ArgumentException">The option name is blank.</exception>
-    /// <exception cref="TmuxOptionException">tmux rejected the option name.</exception>
     /// <remarks>
     /// Sends <c>show-options -q</c> without <c>-A</c>, so inherited values are
-    /// not returned. Use <see cref="GetAsync(GetOptionRequest, CancellationToken)" />
-    /// with <see cref="GetOptionRequest.IncludeInherited" /> or
+    /// not returned, and unknown, ambiguous, or out-of-scope option names return
+    /// <see langword="null" /> rather than throwing <see cref="TmuxOptionException" />.
+    /// For array options, returns the scalar entry or the first entry returned by
+    /// tmux. Use <see cref="GetAsync(GetOptionRequest, CancellationToken)" /> with
+    /// <see cref="GetOptionRequest.IncludeInherited" /> or
     /// <see cref="GetAsync{T}(TmuxOptionKey{T}, CancellationToken)" /> to read
-    /// inherited values or all array entries.
+    /// inherited values, validate names, or inspect all array entries.
     /// </remarks>
     public async Task<TmuxOption?> GetAsync(
         string name,

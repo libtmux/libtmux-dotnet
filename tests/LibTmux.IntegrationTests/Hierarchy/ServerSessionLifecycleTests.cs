@@ -489,13 +489,18 @@ public sealed class ServerSessionLifecycleTests
         Assert.Equal(workspace.Id, (await server.GetSessionAsync("workspace", token)).Id);
         Session dash = await server.CreateSessionAsync("-dash", token);
         Assert.Equal(dash.Id, (await server.FindSessionAsync("-dash", token))?.Id);
+        // tmux resolves '=$0:' as session id $0 before checking names.
+        Session dollar = await server.CreateSessionAsync("$0", token);
+        Assert.Equal(dollar.Id, (await server.FindSessionAsync("$0", token))?.Id);
         await Assert.ThrowsAsync<ArgumentException>(() => server.FindSessionAsync("bad:name", token));
 
-        Window createdFromSession = await work.CreateWindowAsync("editor", token);
-        Window createdBeside = await createdFromSession.CreateWindowAsync("logs", token);
-        Assert.Equal("editor", createdFromSession.Name);
-        Assert.Equal("logs", createdBeside.Name);
-        Assert.Equal(createdFromSession.Index + 1, createdBeside.Index);
+        Window initial = Assert.Single(await work.GetWindowsAsync(token));
+        Window trailing = await work.CreateWindowAsync("editor", token);
+        // Insert after the non-last window to prove WindowDirection.After bites.
+        Window inserted = await initial.CreateWindowAsync("logs", token);
+        Assert.Equal("editor", trailing.Name);
+        Assert.Equal("logs", inserted.Name);
+        Assert.Equal(initial.Index + 1, inserted.Index);
     }
 
     [Fact(

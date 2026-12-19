@@ -1095,6 +1095,26 @@ module FailureTests =
                                 + "\n"
 
                             reply row [||]
+                        | "display-message" when inner |> Array.contains "=found:" ->
+                            let projection = FormatProjection.Create("list-sessions", TmuxVersion.Parse "3.3a")
+
+                            let value (name: string) =
+                                match name with
+                                | "pid" -> "17"
+                                | "start_time" -> "29"
+                                | "session_id" -> "$2"
+                                | "session_name" -> "found"
+                                | "session_attached" -> "0"
+                                | _ -> ""
+
+                            let row =
+                                "17:29\n"
+                                + (projection.Fields
+                                   |> Seq.map (fun field -> value field.WireName + FormatProjection.RowSeparator)
+                                   |> String.concat "")
+                                + "\n"
+
+                            reply row [||]
                         | "display-message" -> reply (AbsentEntity.reply arguments) [||]
                         | "new-window" -> reply "17:29\n@9\n" [| "17:29"; "@9" |]
                         | "list-windows" ->
@@ -1139,6 +1159,8 @@ module FailureTests =
                                 + "\n"
 
                             reply row [||]
+                        | "show-options" when inner |> Array.contains "@present" ->
+                            reply "17:29\n@present \"ok\"\n" [| "17:29"; "@present \"ok\"" |]
                         | "show-options" -> reply "17:29\n" [| "17:29" |]
                         | "set-option" -> reply "17:29\n" [| "17:29" |]
                         | "send-keys" -> reply "17:29\n" [| "17:29" |]
@@ -1147,6 +1169,7 @@ module FailureTests =
 
             let server = LibTmux.Server(connection, generation, "tmux 3.3a")
             let! missing = Server.tryFindSessionByName CancellationToken.None "work" server
+            let! found = Server.tryFindSessionByName CancellationToken.None "found" server
 
             let session =
                 LibTmux.Session(server, connection, generation, SessionId 1, Dictionary())
@@ -1155,15 +1178,18 @@ module FailureTests =
             let pane = LibTmux.Pane(server, connection, generation, PaneId 4, Dictionary())
             let! entered = Pane.sendEnter CancellationToken.None pane
             let! unsetBefore = Options.tryGetRaw CancellationToken.None "@fsharp" session.Options
+            let! present = Options.tryGetRaw CancellationToken.None "@present" session.Options
             let! _ = Options.setRaw CancellationToken.None "@fsharp" "ok" session.Options
             do! Options.unset CancellationToken.None "@fsharp" session.Options
 
             Assert.True(Option.isNone missing)
+            Assert.Equal(Some(SessionId 2), found |> Option.map (fun s -> s.Id))
             Assert.Contains(commands, fun argv -> argv.[0] = "display-message" && argv |> Array.contains "=work:")
             Assert.Equal("editor", created.Name)
             Assert.Equal(PaneId 4, entered.Id)
             Assert.Contains(commands, fun argv -> argv = [| "send-keys"; "-t"; "%4"; "Enter" |])
             Assert.True(Option.isNone unsetBefore)
+            Assert.Equal(Some "ok", present |> Option.bind (fun option -> Option.ofObj option.Value.Raw))
 
             Assert.Contains(commands, fun argv -> argv = [| "show-options"; "-q"; "-t"; "$1"; "--"; "@fsharp" |])
 

@@ -88,6 +88,10 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Reads one option from this scope by name, returning None when unset here.
 
+Sends <code>show-options -q</code> without <code>-A</code>, so inherited values are
+ not returned and unknown, ambiguous, or out-of-scope names return
+ <code>None</code> rather than raising.
+
 **Parameters:**
 
 **cancellationToken**: <code><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></code>
@@ -99,8 +103,6 @@ Reads one option from this scope by name, returning None when unset here.
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<span>TmuxOption&#32;option</span>&gt;</span></code>
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) The option name is blank.
-
-`TmuxOptionException`tmux rejected the option name.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L332)
 

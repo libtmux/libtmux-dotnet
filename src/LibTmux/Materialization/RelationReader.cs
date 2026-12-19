@@ -54,16 +54,14 @@ internal static class RelationReader
     }
 
     [UnsupportedOSPlatform("windows")]
-    internal static Task<IReadOnlyDictionary<string, string?>?> FindByExactNameAsync(
+    internal static Task<IReadOnlyDictionary<string, string?>?> FindSessionByExactNameAsync(
         Server owner,
-        string listCommand,
-        string nameWireName,
         string exactName,
         CancellationToken cancellationToken)
     {
         var context = new MaterializationContext(owner, ParseVersion(owner));
         return new MaterializationQuery(context)
-            .FetchOneExactAsync(listCommand, nameWireName, exactName, cancellationToken);
+            .FetchSessionByExactNameAsync(exactName, cancellationToken);
     }
 
     [UnsupportedOSPlatform("windows")]

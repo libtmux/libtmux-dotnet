@@ -184,6 +184,10 @@ public sealed partial class Server
     /// <param name="name">The session name.</param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <returns>The created session.</returns>
+    /// <remarks>
+    /// tmux expands the name as a format, so a <c>#</c> in it does not survive
+    /// verbatim.
+    /// </remarks>
     /// <exception cref="ArgumentException">The name is blank or contains a control character, <c>:</c>, or <c>.</c>.</exception>
     /// <exception cref="TmuxSessionExistsException">The name is already taken.</exception>
     [UnsupportedOSPlatform("windows")]

@@ -269,13 +269,27 @@ public sealed partial class Server : IEquatable<Server>
     {
         SessionName.Validate(name);
         Server owner = await ListingOwnerAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<string, string?>? row = await RelationReader.FindByExactNameAsync(
-                owner,
-                "list-sessions",
-                "session_name",
-                name,
-                cancellationToken)
-            .ConfigureAwait(false);
+        IReadOnlyDictionary<string, string?>? row;
+        if (name.StartsWith('$'))
+        {
+            // tmux resolves '=$0:' as session id $0 before checking names, so
+            // list sessions and match session_name with ordinal equality.
+            IReadOnlyList<IReadOnlyDictionary<string, string?>> rows =
+                await RelationReader.ListAsync(owner, "list-sessions", [], cancellationToken)
+                    .ConfigureAwait(false);
+            row = rows.FirstOrDefault(candidate =>
+                candidate.TryGetValue("session_name", out string? candidateName)
+                && string.Equals(candidateName, name, StringComparison.Ordinal));
+        }
+        else
+        {
+            row = await RelationReader.FindSessionByExactNameAsync(
+                    owner,
+                    name,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return row is null ? null : RelationReader.ToSession(owner, row);
     }
 

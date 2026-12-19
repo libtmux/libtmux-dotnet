@@ -770,8 +770,12 @@ module Options =
     val set: cancellationToken: CancellationToken -> key: TmuxOptionKey<'T> -> value: 'T -> options: TmuxOptions -> Task
 
     /// <summary>Reads one option from this scope by name, returning None when unset here.</summary>
+    /// <remarks>
+    /// Sends <c>show-options -q</c> without <c>-A</c>, so inherited values are
+    /// not returned and unknown, ambiguous, or out-of-scope names return
+    /// <c>None</c> rather than raising.
+    /// </remarks>
     /// <exception cref="T:System.ArgumentException">The option name is blank.</exception>
-    /// <exception cref="T:LibTmux.TmuxOptionException">tmux rejected the option name.</exception>
     val tryGetRaw:
         cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task<TmuxOption option>
 

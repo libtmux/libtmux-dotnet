@@ -91,7 +91,10 @@ public sealed class TmuxHooks
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <returns>The hook, or null when nothing is set for that name.</returns>
     /// <exception cref="ArgumentException">The hook name is blank.</exception>
-    /// <exception cref="TmuxOptionException">tmux rejected the hook name.</exception>
+    /// <remarks>
+    /// Reads <c>show-hooks</c> for this scope and matches the name client-side,
+    /// so an unset or unknown hook name returns <see langword="null" />.
+    /// </remarks>
     public Task<TmuxHook?> GetAsync(
         string name,
         CancellationToken cancellationToken = default) =>
