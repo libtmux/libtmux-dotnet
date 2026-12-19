@@ -99,7 +99,7 @@ module Control =
     let events (session: IControlModeSession) = session.Events
 
     let tryParseNotification (notification: TmuxNotificationEvent) =
-        if isNull (box notification) then
+        if obj.ReferenceEquals(notification, null) then
             None
         else
             match notification.TryParse() with
@@ -126,15 +126,8 @@ module Control =
     let iter (cancellationToken: CancellationToken) (handler: 'T -> Task) (source: IAsyncEnumerable<'T>) =
         consume cancellationToken source (fun reader ->
             backgroundTask {
-                let mutable reading = true
-
-                while reading do
-                    let! next = reader.MoveNextAsync()
-
-                    if next then
-                        do! handler reader.Current
-                    else
-                        reading <- false
+                while! reader.MoveNextAsync() do
+                    do! handler reader.Current
             })
 
     let foldWhile

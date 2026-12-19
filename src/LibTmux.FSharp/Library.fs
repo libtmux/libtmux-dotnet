@@ -48,8 +48,7 @@ type WindowPlacementKey =
         this.ServerProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + ":"
         + this.ServerStartTime.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        + ":"
-        + '$'.ToString()
+        + ":$"
         + this.SessionId.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + ":"
         + this.WindowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -117,6 +116,7 @@ module Selection =
 module TmuxFailure =
     // Async.AwaitTask and Task.Wait hand over a failed task's exception
     // inside an AggregateException; one holding a single failure is that failure.
+    [<TailCall>]
     let rec private unwrap (error: exn) =
         match error with
         | :? AggregateException as wrapped when wrapped.InnerExceptions.Count = 1 -> unwrap wrapped.InnerExceptions[0]

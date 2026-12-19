@@ -39,8 +39,7 @@ let inspectOwnedSessionAsync (cancellationToken: CancellationToken) =
         let! found = server |> Server.tryFindPane cancellationToken second.Id
         let! captured = server |> Server.capture cancellationToken SnapshotDepth.Panes
 
-        return
-            captured.Panes |> Seq.map (fun pane -> pane.Id) |> Seq.toList, found |> Option.map (fun pane -> pane.Id)
+        return captured.Panes |> Seq.map _.Id |> Seq.toList, found |> Option.map _.Id
     }
 ```
 <!-- endfsharp-snippet -->

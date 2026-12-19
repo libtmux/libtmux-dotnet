@@ -44,7 +44,7 @@ module private SpecMapping =
 
     let validateSessionSpec (paramName: string) (spec: SessionSpec) =
         let first = List.tryHead spec.Windows
-        let firstDirectory = first |> Option.bind (fun window -> window.Directory)
+        let firstDirectory = first |> Option.bind _.Directory
 
         match spec.Directory, firstDirectory with
         | Some session, Some window when session <> window ->
@@ -73,8 +73,8 @@ module private SpecMapping =
 
         NewSessionRequest(
             Name = spec.Name,
-            WindowName = (first |> Option.bind (fun window -> window.Name) |> Option.toObj),
-            Command = (first |> Option.bind (fun window -> window.Command) |> Option.toObj),
+            WindowName = (first |> Option.bind _.Name |> Option.toObj),
+            Command = (first |> Option.bind _.Command |> Option.toObj),
             StartDirectory = (firstDirectory |> Option.orElse spec.Directory |> Option.toObj),
             Environment = environment spec.Environment
         )

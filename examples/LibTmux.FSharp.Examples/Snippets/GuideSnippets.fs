@@ -191,11 +191,7 @@ module internal GuideSnippets =
             let! captured =
                 server |> Server.capture cancellationToken document.RequiredSnapshotDepth
 
-            return
-                captured.Sessions
-                |> Query.matching hasCommand
-                |> Seq.map (fun session -> session.Name)
-                |> Seq.toList
+            return captured.Sessions |> Query.matching hasCommand |> Seq.map _.Name |> Seq.toList
         }
 
     let readEditorSessionNamesAsync cancellationToken server =
@@ -244,8 +240,7 @@ module internal GuideSnippets =
             let! found = server |> Server.tryFindPane cancellationToken second.Id
             let! captured = server |> Server.capture cancellationToken SnapshotDepth.Panes
 
-            return
-                captured.Panes |> Seq.map (fun pane -> pane.Id) |> Seq.toList, found |> Option.map (fun pane -> pane.Id)
+            return captured.Panes |> Seq.map _.Id |> Seq.toList, found |> Option.map _.Id
         }
     // endfsharp-snippet
 
@@ -592,9 +587,9 @@ module internal GuideSnippets =
                     Alias =
                         aliases
                         |> Seq.tryFind (fun alias -> alias.Index = Nullable 40)
-                        |> Option.map (fun alias -> alias.Value.Raw)
+                        |> Option.map _.Value.Raw
                     HookIndexes = [ for value in hook.Values -> value.Index ]
-                    Variable = variable |> Option.ofObj |> Option.map (fun entry -> entry.Value)
+                    Variable = variable |> Option.ofObj |> Option.map _.Value
                     Rendered = rendered |> Option.ofObj |> Option.map List.ofSeq
                 |}
         }

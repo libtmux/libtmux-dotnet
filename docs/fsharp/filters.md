@@ -115,10 +115,7 @@ let runAsync () =
         let demoSession =
             captured.Sessions |> Seq.find (fun session -> session.Id = demo.Value.Id)
 
-        let demoPane =
-            demoSession.Windows
-            |> Seq.collect (fun window -> window.Panes)
-            |> Seq.exactlyOne
+        let demoPane = demoSession.Windows |> Seq.collect _.Panes |> Seq.exactlyOne
 
         let paneFilter = Filter.eq demoPane.Id PaneFields.id
         let matchingPanes = captured.Panes |> Query.matching paneFilter

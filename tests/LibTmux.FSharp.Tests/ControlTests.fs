@@ -769,12 +769,185 @@ module ContextTests =
 
         Assert.NotEmpty sources
 
-        // Interpolated strings and the printf family reach FSharp.Core's
-        // reflection-based formatter, which NativeAOT rejects.
-        let printf =
-            Text.RegularExpressions.Regex(
-                @"\$@?""|@\$""|\b(e?printfn?|fprintfn?|sprintf|bprintf|k[sfb]?printf|failwithf)\b"
+        // Scan F# tokens rather than raw characters so plain string literals
+        // such as ":$" are allowed while interpolated strings ($"...", @$"...",
+        // $@"...") and printf-family identifiers remain forbidden.
+        let printfIdent =
+            HashSet<string>(
+                [
+                    "printf"
+                    "printfn"
+                    "eprintf"
+                    "eprintfn"
+                    "fprintf"
+                    "fprintfn"
+                    "sprintf"
+                    "bprintf"
+                    "kprintf"
+                    "ksprintf"
+                    "kfprintf"
+                    "kbprintf"
+                    "failwithf"
+                ],
+                StringComparer.Ordinal
             )
 
+        let skipStringLiteral (text: string) (start: int) =
+            let len = text.Length
+            let c = text[start]
+
+            if c = '"' && start + 2 < len && text[start + 1] = '"' && text[start + 2] = '"' then
+                // Triple-quoted string: backslash is literal; closes at three consecutive quotes.
+                let mutable i = start + 3
+                let mutable openString = true
+
+                while i < len && openString do
+                    if text[i] = '"' && i + 2 < len && text[i + 1] = '"' && text[i + 2] = '"' then
+                        // 4+ trailing quotes leave the leading extra quotes inside the string.
+                        while i + 3 < len && text[i + 3] = '"' do
+                            i <- i + 1
+
+                        i <- i + 3
+                        openString <- false
+                    else
+                        i <- i + 1
+
+                Some i
+            elif c = '@' && start + 1 < len && text[start + 1] = '"' then
+                let mutable i = start + 2
+                let mutable inVerbatim = true
+
+                while i < len && inVerbatim do
+                    if text[i] = '"' then
+                        if i + 1 < len && text[i + 1] = '"' then
+                            i <- i + 2
+                        else
+                            i <- i + 1
+                            inVerbatim <- false
+                    else
+                        i <- i + 1
+
+                Some i
+            elif c = '"' then
+                let mutable i = start + 1
+
+                while i < len && text[i] <> '"' do
+                    if text[i] = '\\' && i + 1 < len then
+                        i <- i + 2
+                    else
+                        i <- i + 1
+
+                Some(if i < len then i + 1 else i)
+            else
+                None
+
+        let findViolation (text: string) =
+            let len = text.Length
+            let mutable i = 0
+            let mutable found: string option = None
+
+            while i < len && found.IsNone do
+                let c = text[i]
+
+                if c = '/' && i + 1 < len && text[i + 1] = '/' then
+                    i <- i + 2
+
+                    while i < len && text[i] <> '\n' do
+                        i <- i + 1
+                elif c = '(' && i + 1 < len && text[i + 1] = '*' then
+                    i <- i + 2
+                    let mutable depth = 1
+
+                    while i < len && depth > 0 do
+                        match skipStringLiteral text i with
+                        | Some next -> i <- next
+                        | None ->
+                            if text[i] = '(' && i + 1 < len && text[i + 1] = '*' then
+                                depth <- depth + 1
+                                i <- i + 2
+                            elif text[i] = '*' && i + 1 < len && text[i + 1] = ')' then
+                                depth <- depth - 1
+                                i <- i + 2
+                            else
+                                i <- i + 1
+                elif c = '$' && i + 1 < len && text[i + 1] = '"' then
+                    found <- Some "interpolated string $\""
+                elif c = '$' && i + 2 < len && text[i + 1] = '@' && text[i + 2] = '"' then
+                    found <- Some "interpolated string $@\""
+                elif c = '@' && i + 2 < len && text[i + 1] = '$' && text[i + 2] = '"' then
+                    found <- Some "interpolated string @$\""
+                elif c = '$' && i + 1 < len && text[i + 1] = '$' then
+                    let mutable j = i
+
+                    while j < len && text[j] = '$' do
+                        j <- j + 1
+
+                    if
+                        j < len
+                        && (text[j] = '"' || (text[j] = '@' && j + 1 < len && text[j + 1] = '"'))
+                    then
+                        found <- Some "interpolated string $$\""
+                    else
+                        i <- j
+                else
+                    match skipStringLiteral text i with
+                    | Some next -> i <- next
+                    | None ->
+                        if c = '\'' then
+                            if i + 2 < len && text[i + 1] <> '\\' && text[i + 2] = '\'' then
+                                i <- i + 3
+                            elif i + 3 < len && text[i + 1] = '\\' && text[i + 3] = '\'' then
+                                i <- i + 4
+                            else
+                                i <- i + 1
+                        elif Char.IsLetter c || c = '_' then
+                            let start = i
+                            i <- i + 1
+
+                            while i < len && (Char.IsLetterOrDigit text[i] || text[i] = '_' || text[i] = '\'') do
+                                i <- i + 1
+
+                            let ident = text.Substring(start, i - start)
+
+                            if printfIdent.Contains ident then
+                                found <- Some ident
+                        else
+                            i <- i + 1
+
+            found
+
+        // Self-check strings, comments, char literals, type variables, and interpolated forms.
+        for allowed in
+            [
+                "let x = \":$\""
+                "// printfn \"no\""
+                "(* printfn \"no\" *)"
+                "let x = \"printfn\""
+                "let x = \"\"\"foo \"printfn\" bar\"\"\""
+                "let x = @\"a\"\"printfn\"\"b\""
+                "let x = \"a\\\"printfn\\\"b\""
+            ] do
+            Assert.True(Option.isNone (findViolation allowed), $"Unexpected violation for: {allowed}")
+
+        for forbidden in
+            [
+                "let x = $\"hi {y}\""
+                "let x = @$\"hi {y}\""
+                "let x = $@\"hi {y}\""
+                "printfn \"hi\""
+                "let x = @\"a\"\"b\"; printfn \"x\""
+                "let x = \"a\\\"b\"; printfn \"x\""
+                "let x = \"\"\"foo \" \"\"\"\nprintfn \"x\""
+                "let x = \"\"\"\\\"\"\"\nprintfn \"x\""
+                "(* \" *)\" *) let x = \"hi\"; printfn \"boom\""
+                "(* \" (* \" *) printfn \"boom\""
+                "let q = '\"'; printfn \"x\""
+                "let s = '\\''; printfn \"x\""
+                "let f (x: 'T) = printfn \"x\""
+            ] do
+            Assert.True(Option.isSome (findViolation forbidden), $"Missed violation for: {forbidden}")
+
         for source in sources do
-            Assert.DoesNotMatch(printf, IO.File.ReadAllText(source))
+            match findViolation (IO.File.ReadAllText(source)) with
+            | Some hit -> Assert.Fail($"Forbidden printf/interpolation '{hit}' in {source}")
+            | None -> ()

@@ -73,28 +73,66 @@ let main _ =
                             ]
                     )
 
-                // FSharp.Core's Result prints itself with printf, which NativeAOT
-                // rejects, so trimmed code reads cardinality as an option.
+                // Direct pattern matching on Result<_, CardinalityError> avoids
+                // FSharp.Core's reflection-based printf formatter and works under NativeAOT.
                 let! sole =
                     scope.Server |> Server.sessions |> Query.tryExactlyOne CancellationToken.None
 
                 let! atMost =
                     scope.Server |> Server.sessions |> Query.atMostOne CancellationToken.None
 
-                let agree =
+                let! oneLive =
+                    scope.Server |> Server.sessions |> Query.exactlyOne CancellationToken.None
+
+                let! emptyLive =
+                    scope.Server
+                    |> Server.sessions
+                    |> Query.where (SessionFields.name |> Filter.eq "__no_such_session__")
+                    |> Query.exactlyOne CancellationToken.None
+
+                let! _extra =
+                    scope.Server
+                    |> Server.newSession CancellationToken.None (SessionSpec.named "aot-extra")
+
+                let! multiLive =
+                    scope.Server |> Server.sessions |> Query.exactlyOne CancellationToken.None
+
+                let! bothSessions =
+                    scope.Server |> Server.sessions |> Query.list CancellationToken.None
+
+                let resultAgree =
                     match
+                        oneLive,
+                        emptyLive,
+                        multiLive,
+                        Selection.exactlyOne withPane,
+                        Selection.exactlyOne (Seq.empty<LibTmux.Session>),
+                        Selection.exactlyOne bothSessions
+                    with
+                    | Ok liveOne,
+                      Error NoMatches,
+                      Error MultipleMatches,
+                      Ok localOne,
+                      Error NoMatches,
+                      Error MultipleMatches ->
+                        liveOne.Id.Equals(scope.Session.Id) && localOne.Id.Equals(scope.Session.Id)
+                    | _ -> false
+
+                let agree =
+                    resultAgree
+                    && match
                         sole,
                         atMost,
                         Selection.tryExactlyOne withPane,
                         Selection.atMostOne captured.Sessions,
                         captured.Sessions |> Seq.tryExactlyOne
-                    with
-                    | Some live, Some bounded, Some filtered, Some localAtMost, Some local ->
-                        live.Id.Equals(local.Id)
-                        && bounded.Id.Equals(local.Id)
-                        && filtered.Id.Equals(local.Id)
-                        && localAtMost.Id.Equals(local.Id)
-                    | _ -> false
+                       with
+                       | Some live, Some bounded, Some filtered, Some localAtMost, Some local ->
+                           live.Id.Equals(local.Id)
+                           && bounded.Id.Equals(local.Id)
+                           && filtered.Id.Equals(local.Id)
+                           && localAtMost.Id.Equals(local.Id)
+                       | _ -> false
 
                 let shapes =
                     match ScreenSearch.Text "aot" with

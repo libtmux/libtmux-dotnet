@@ -228,7 +228,7 @@ let runAsync () =
             }
 
         printfn "logged: %b" logged.Found
-        printfn "named: %A" (named |> Result.map (fun session -> session.Name))
+        printfn "named: %A" (named |> Result.map _.Name)
         printfn "tailing: %A" [ for session in tailing -> session.Name ]
         printfn "make panes: %A" makePanes
         printfn "error row: %A" errorRow
@@ -418,8 +418,8 @@ let runAsync () =
         let! missingPane = server |> Server.tryFindPane token (PaneId Int32.MaxValue)
         let! missingClient = server |> Server.tryFindClient token (client.Name + "-missing")
 
-        printfn "session: %A" (foundSession |> Option.map (fun found -> found.Name))
-        printfn "window: %A" (foundWindow |> Option.map (fun found -> found.Name))
+        printfn "session: %A" (foundSession |> Option.map _.Name)
+        printfn "window: %A" (foundWindow |> Option.map _.Name)
         printfn "pane: %A" (foundPane |> Option.map (fun found -> found.Id = pane.Id))
         printfn "client: %A" (foundClient |> Option.map (fun found -> found.Name = client.Name))
 

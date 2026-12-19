@@ -25,6 +25,12 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- Adopted `while!` in `Control.iter`, `[<TailCall>]` on
+  `TmuxFailure.unwrap`, and `_.Member` shorthand across source and
+  examples; `WindowPlacementKey.ToString` writes `":$"` directly. (#302)
+- Extended `LibTmux.FSharp.AotSmoke` to verify direct pattern matching
+  on `Result<_, CardinalityError>` for both `Query.exactlyOne` and
+  `Selection.exactlyOne` under NativeAOT and trimming. (#302)
 - **Breaking (pre-1.0):** Replaced `SplitSize` with `PaneSize` across
   `SplitSpec.Size` and `Pane.resizeTo`. (#301)
 - **Breaking (pre-1.0):** Replaced string parameters in place with typed

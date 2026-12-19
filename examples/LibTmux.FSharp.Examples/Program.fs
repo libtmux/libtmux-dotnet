@@ -20,7 +20,7 @@ let private verifyPackedAssembly () =
         let expected =
             Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
             |> Seq.find (fun attribute -> attribute.Key = "ExpectedPackageVersion")
-            |> fun attribute -> attribute.Value
+            |> _.Value
             |> Option.ofObj
             |> Option.defaultWith (fun () -> failwith "The example has no expected package version.")
 
@@ -28,7 +28,7 @@ let private verifyPackedAssembly () =
             assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             |> Option.ofObj
             |> Option.defaultWith (fun () -> failwith "The F# package has no informational version.")
-            |> fun attribute -> attribute.InformationalVersion
+            |> _.InformationalVersion
 
         let cache =
             Environment.GetEnvironmentVariable("NUGET_PACKAGES")
