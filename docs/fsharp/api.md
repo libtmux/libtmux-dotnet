@@ -143,6 +143,9 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `module Options` | Reads and writes options through keys that know their value's type. |
 | `val get: cancellationToken: CancellationToken -> key: TmuxOptionKey<'T> -> options: TmuxOptions -> Task<'T> when 'T: not null` | Reads the value an option has in a scope, set there or inherited, as its key's type. |
 | `val set: cancellationToken: CancellationToken -> key: TmuxOptionKey<'T> -> value: 'T -> options: TmuxOptions -> Task when 'T: not null` | Sets an option in a scope from a value of its key's type. |
+| `val setRaw: cancellationToken: CancellationToken -> name: string -> value: string -> options: TmuxOptions -> Task<TmuxOptionValue>` | Sets one option in this scope by name and raw string value. |
+| `val tryGetRaw: cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task<TmuxOption option>` | Reads one option from this scope by name, returning None when unset here. |
+| `val unset: cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task` | Unsets one option in this scope by name. |
 
 ## Pane
 
@@ -163,6 +166,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val select: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Makes the pane its window's active pane, and returns a handle carrying the state afterwards. |
 | `val sendAndWait: cancellationToken: CancellationToken -> timeout: TimeSpan -> line: string -> text: string -> pane: LibTmux.Pane -> Task<PaneWaitResult>` | Types a line, presses Enter, and waits for a later line to contain the text. |
 | `val sendAndWaitFor: cancellationToken: CancellationToken -> keys: SendKeysRequest -> request: PaneWaitRequest -> pane: LibTmux.Pane -> Task<PaneWaitResult>` | Sends keys as the request describes, then waits as the wait request describes. |
+| `val sendEnter: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task<LibTmux.Pane>` | Presses Enter in the pane and returns a refreshed handle. |
 | `val sendKeys: cancellationToken: CancellationToken -> request: SendKeysRequest -> pane: LibTmux.Pane -> Task` | Sends text or key names according to the request's literal and Enter settings. |
 | `val sendLine: cancellationToken: CancellationToken -> line: string -> pane: LibTmux.Pane -> Task` | Types a line into the pane as literal text, then presses Enter. |
 | `val sendText: cancellationToken: CancellationToken -> text: string -> pane: LibTmux.Pane -> Task` | Types text into the pane literally, without pressing Enter. |
@@ -283,6 +287,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val tryFindClient: cancellationToken: CancellationToken -> name: string -> server: LibTmux.Server -> Task<Client option>` | Returns the client with an exact name or None after a successful listing finds no match. |
 | `val tryFindPane: cancellationToken: CancellationToken -> id: PaneId -> server: LibTmux.Server -> Task<LibTmux.Pane option>` | Returns a pane or None after a successful lookup establishes absence. |
 | `val tryFindSession: cancellationToken: CancellationToken -> id: SessionId -> server: LibTmux.Server -> Task<LibTmux.Session option>` | Returns a session or None after a successful lookup establishes absence. |
+| `val tryFindSessionByName: cancellationToken: CancellationToken -> name: string -> server: LibTmux.Server -> Task<LibTmux.Session option>` | Returns the session with an exact name or None after a successful lookup establishes absence. |
 | `val tryFindWindow: cancellationToken: CancellationToken -> id: WindowId -> server: LibTmux.Server -> Task<LibTmux.Window option>` | Returns a window or None after a successful lookup establishes absence. |
 | `val windows: server: LibTmux.Server -> Query<LibTmux.Window>` | Queries window placements across all sessions. |
 | `val within: timeout: TimeSpan -> server: LibTmux.Server -> LibTmux.Server` | Returns the server with every command bounded by a timeout, for it and every handle taken from it. |
@@ -293,6 +298,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 |---|---|
 | `module Session` | Starts queries confined to one session. |
 | `val activePane: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<LibTmux.Pane>` | Reads from tmux the pane the session shows: its current window's active pane. |
+| `val createWindowNamed: cancellationToken: CancellationToken -> name: string -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a detached window in the session with the given name. |
 | `val holdWaitClient: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<IAsyncDisposable>` | Keeps the control client that waits on the session's panes use attached until the handle is disposed. |
 | `val kill: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task` | Kills the session, with its windows and panes. |
 | `val newWindow: cancellationToken: CancellationToken -> request: NewWindowRequest -> session: LibTmux.Session -> Task<LibTmux.Window>` | Creates a window in the session as the request describes, and returns it. |
