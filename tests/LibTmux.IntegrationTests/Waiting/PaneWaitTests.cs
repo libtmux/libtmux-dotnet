@@ -310,6 +310,33 @@ public sealed class PaneWaitTests
     }
 
     [UnixFact]
+    public async Task HoldWaitClientAsync_rejects_stale_session_without_polling_fallback()
+    {
+        TmuxFeatureSupport.RequireControl();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server original = await Server.ConnectAsync(
+            new ServerConnectionOptions
+            {
+                TmuxBinaryPath = raw.TmuxBinaryPath,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+            },
+            token);
+        Session staleSession = await original.GetSessionAsync(new SessionId(0), token);
+        Pane stalePane = await staleSession.GetActivePaneAsync(token);
+        using System.Diagnostics.Process daemon = System.Diagnostics.Process.GetProcessById(staleSession.Generation.ProcessId);
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-server"], token)).ExitCode);
+        await daemon.WaitForExitAsync(token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["new-session", "-d", "-s", "replacement"], token)).ExitCode);
+
+        await Assert.ThrowsAsync<StaleServerGenerationException>(() => staleSession.HoldWaitClientAsync(token));
+        await using var hub = new PaneActivityHub();
+        await Assert.ThrowsAsync<StaleServerGenerationException>(
+            () => hub.WatchAsync(stalePane, allowPollingFallback: true, token));
+    }
+
+    [UnixFact]
     public async Task Text_already_showing_answers_at_once_and_absent_text_times_out()
     {
         CancellationToken token = TestContext.Current.CancellationToken;

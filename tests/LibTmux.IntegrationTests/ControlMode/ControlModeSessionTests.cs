@@ -663,6 +663,46 @@ public sealed class ControlModeSessionTests
     }
 
     [UnixFact]
+    public async Task EnterControlModeAsync_rejects_restarted_daemon_before_initializer()
+    {
+        TmuxFeatureSupport.RequireControl();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        int initializerCalls = 0;
+        ServerConnectionOptions options = new()
+        {
+            TmuxBinaryPath = raw.TmuxBinaryPath,
+            SocketPath = raw.SocketPath,
+            ConfigurationFile = "/dev/null",
+            InitializeAsync = (_, _) =>
+            {
+                Interlocked.Increment(ref initializerCalls);
+                return ValueTask.CompletedTask;
+            },
+        };
+        Server original = await Server.ConnectAsync(options, token);
+        Assert.Equal(1, Volatile.Read(ref initializerCalls));
+        ServerGeneration originalGeneration = original.Generation
+            ?? throw new InvalidOperationException("Original server was not materialized.");
+
+        using Process daemon = Process.GetProcessById(originalGeneration.ProcessId);
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-server"], token)).ExitCode);
+        await daemon.WaitForExitAsync(token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["new-session", "-d", "-s", "replacement"], token)).ExitCode);
+
+        StaleServerGenerationException error = await Assert.ThrowsAsync<StaleServerGenerationException>(
+            () => original.EnterControlModeAsync("$0", token));
+        Assert.Equal(originalGeneration, error.Expected);
+        Assert.NotEqual(originalGeneration, error.Actual);
+        Assert.Equal(1, Volatile.Read(ref initializerCalls));
+
+        Server fresh = await Server.Open(options).ConnectAsync(token);
+        Assert.Equal(2, Volatile.Read(ref initializerCalls));
+        await using IControlModeSession control = await fresh.EnterControlModeAsync("$0", token);
+        Assert.True(control.IsRunning);
+    }
+
+    [UnixFact]
     public async Task Startup_rejects_a_server_restart_between_discovery_and_attach()
     {
         TmuxFeatureSupport.RequireControl();
