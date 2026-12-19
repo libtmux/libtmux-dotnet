@@ -108,6 +108,8 @@ Returns: <code>TmuxChain</code>
 
 [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception) A custom layout string is blank, or <code>Chain.run</code> rejects an unrecognised custom layout string.
 
+`TmuxUnsupportedOnReleaseException` A custom layout form requires a newer tmux release when <code>Chain.run</code> validates the chain.
+
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L441)
 
 <a name="splitLeftRight"></a>

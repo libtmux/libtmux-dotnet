@@ -364,7 +364,7 @@ captured-object properties. They have no portable descriptor.
 - Core property: `Pane.DeadStatus`
 - Wire name: `pane_dead_status`
 - Value type: `int option`
-- Operators: `eq`, `ne`, `oneOf`, `notOneOf`
+- Operators: `eq`, `ne`, `isNone`, `isSome`, `oneOf`, `notOneOf`
 - Required depth: `Panes`
 - Schema version: `2`
 

@@ -269,8 +269,9 @@ including the reads a wait makes through one, pass through none of these.
 
 ## Control clients
 
-A wait attaches one control client to its pane's session and shares it with
-the other waits on that session; it detaches when the last of them ends. A
+From tmux 3.7, a wait attaches one control client to its pane's session and
+shares it with the other waits on that session; it detaches when the last of
+them ends (earlier releases poll). A
 service that waits in a loop holds it with `Session.holdWaitClient`, which
 saves the attach on each wait. A mirror from `Mirror.start` and a client from
 `Control.withSession` attach their own. tmux lists each among the session's

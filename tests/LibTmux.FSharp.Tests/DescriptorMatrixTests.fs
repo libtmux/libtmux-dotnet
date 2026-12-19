@@ -382,7 +382,7 @@ module DescriptorMatrixTests =
                 CoreProperty = "Pane.DeadStatus"
                 WireName = "pane_dead_status"
                 ValueType = "int option"
-                Operators = "eq, ne, oneOf, notOneOf"
+                Operators = "eq, ne, isNone, isSome, oneOf, notOneOf"
                 Depth = SnapshotDepth.Panes
                 Document = Filter.ne (Some 0) PaneFields.deadStatus |> Filter.toDocument
             }

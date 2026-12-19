@@ -19,6 +19,20 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- Synced `isNone, isSome` operators for `PaneFields.deadStatus` in
+  `docs/fsharp/supported-query-fields.md` and `DescriptorMatrixTests`.
+  (#311)
+- Documented `TmuxVersionTooLowException` and
+  `StaleServerGenerationException` on `Control.enter`,
+  `Control.enterSession`, `Control.withSession`, `Mirror.start`, and
+  `Mirror.startRefreshing`, and `TmuxUnsupportedOnReleaseException` on
+  `Chain.setLayout`. (#311)
+- Updated `docs/fsharp/interop.md` (`Server.newOwnedSession`, `Pane.run`,
+  `Control.enter*`/`Mirror.start*`), qualified tmux 3.7+ wait
+  control-client sharing in `service.md` and `concurrency.md`, tightened
+  `TmuxFailure.(|Ran|_|)` wording, and used string interpolation in
+  `Queries.fs`. (#311)
+
 ### Removed
 
 ## [0.4.2] — 2026-12-19
