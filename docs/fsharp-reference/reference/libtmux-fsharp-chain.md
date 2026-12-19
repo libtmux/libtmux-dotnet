@@ -34,7 +34,7 @@ Appends any command, such as a typed request&#39;s <code>ToCommand</code>.
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L416)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L417)
 
 <a name="arrange"></a>
 
@@ -50,7 +50,7 @@ Arranges the current window with a tmux layout; the chain checks the name before
 
 Returns: <code>TmuxChain</code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L413)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L414)
 
 <a name="newWindow"></a>
 
@@ -88,7 +88,7 @@ Cancellation after dispatch does not undo commands tmux already ran.
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;TmuxCommandResult&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L418)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L419)
 
 <a name="sendLine"></a>
 
@@ -103,6 +103,8 @@ Types a line into the current pane and presses Enter.
 **chain**: <code>TmuxChain</code>
 
 Returns: <code>TmuxChain</code>
+
+[ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)<span class="fsdocs-param-name">line</span> is null.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L410)
 

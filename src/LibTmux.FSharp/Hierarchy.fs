@@ -408,6 +408,7 @@ module Chain =
     let splitTopBottom (chain: TmuxChain) = chain.Then("split-window", "-v")
 
     let sendLine (line: string) (chain: TmuxChain) =
+        ArgumentNullException.ThrowIfNull line
         chain.Then("send-keys", "-l", "--", line + "\r")
 
     let arrange (layout: string) (chain: TmuxChain) =

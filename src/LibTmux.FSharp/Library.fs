@@ -73,6 +73,7 @@ module Snapshot =
 [<RequireQualifiedAccess>]
 module Selection =
     let exactlyOne (source: seq<'T>) =
+        ArgumentNullException.ThrowIfNull source
         use iterator = source.GetEnumerator()
 
         if not (iterator.MoveNext()) then
@@ -143,8 +144,8 @@ module PaneRun =
         match Option.ofNullable result.ExitStatus with
         | Some status -> Exited status
         | None when result.PaneExited -> Ended
-        | None when not result.Started -> NotStarted
         | None when result.TimedOut -> TimedOut
+        | None when not result.Started -> NotStarted
         | None ->
             raise (
                 ArgumentOutOfRangeException(

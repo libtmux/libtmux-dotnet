@@ -855,6 +855,7 @@ module Chain =
     val splitTopBottom: chain: TmuxChain -> TmuxChain
 
     /// <summary>Types a line into the current pane and presses Enter.</summary>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="line" /> is null.</exception>
     val sendLine: line: string -> chain: TmuxChain -> TmuxChain
 
     /// <summary>Arranges the current window with a tmux layout; the chain checks the name before tmux sees it.</summary>

@@ -55,6 +55,11 @@ module ContractTests =
         )
 
     [<Fact>]
+    let ``exactlyOne rejects null sequence`` () =
+        Assert.Throws<ArgumentNullException>(fun () -> Selection.exactlyOne (Unchecked.defaultof<seq<int>>) |> ignore)
+        |> ignore
+
+    [<Fact>]
     let ``exactlyOne distinguishes cardinality and stops after two matches`` () =
         Assert.Equal<Result<int, CardinalityError>>(Error NoMatches, Selection.exactlyOne Seq.empty)
         Assert.Equal<Result<int, CardinalityError>>(Ok 42, Selection.exactlyOne [ 42 ])
@@ -580,8 +585,18 @@ module PaneRunTests =
 
         Assert.Equal("timed out", describe (run (Nullable()) true true))
         Assert.Equal("not started", describe (run (Nullable()) false false))
-        // A run typed into something other than a shell also waits out its time.
-        Assert.Equal("not started", describe (run (Nullable()) true false))
+        // A timed-out run whose start marker scrolled off may have executed; report TimedOut.
+        Assert.Equal("timed out", describe (run (Nullable()) true false))
+        // Contradictory flags follow strict precedence: Exited > Ended > TimedOut > NotStarted.
+        Assert.Equal(
+            "exited 7",
+            describe (PaneRunResult(Nullable 7, true, [], TimeSpan.Zero, false, false, PaneExited = true))
+        )
+
+        Assert.Equal(
+            "ended",
+            describe (PaneRunResult(Nullable(), true, [], TimeSpan.Zero, false, false, PaneExited = true))
+        )
 
         Assert.Throws<ArgumentOutOfRangeException>(fun () -> describe (run (Nullable()) false true) |> ignore)
         |> ignore
@@ -848,6 +863,13 @@ module FailureTests =
             |> Chain.run CancellationToken.None
             :> Task)
         |> fun refused -> refused.GetAwaiter().GetResult() |> ignore
+
+        Assert.Throws<ArgumentNullException>(fun () ->
+            server |> Chain.start |> Chain.sendLine (Unchecked.defaultof<string>) |> ignore)
+        |> ignore
+
+        let emptyLine = server |> Chain.start |> Chain.sendLine ""
+        Assert.Equal<string list>([ "send-keys"; "-l"; "--"; "\r" ], List.ofSeq (emptyLine.Commands[0].ToArguments()))
 
     [<Fact>]
     let ``a session description is checked before tmux and names itself without printf`` () =

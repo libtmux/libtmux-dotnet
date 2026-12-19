@@ -17,6 +17,13 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Fixed
 
+- `PaneRun` checks `TimedOut` ahead of missing `Started`, so a timed-out
+  command whose begin marker scrolled off no longer classifies as
+  `NotStarted`. (#295)
+- `Chain.sendLine` throws `ArgumentNullException` for a `null` line
+  instead of appending a bare Enter, and `Selection.exactlyOne` throws
+  `ArgumentNullException` for a `null` sequence. (#296)
+
 ### Changed
 
 ### Removed

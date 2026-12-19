@@ -28,7 +28,7 @@ Matches a failure, or a cancellation, after which tmux may already have acted.
 
 Returns: <code><span>exn&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L134)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L135)
 
 <a name="(%7cNotSent%7c_%7c)"></a>
 
@@ -42,7 +42,7 @@ Matches a failure whose command never reached tmux; running it again repeats not
 
 Returns: <code><span>LibTmuxException&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L124)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L125)
 
 <a name="(%7cRan%7c_%7c)"></a>
 
@@ -58,4 +58,4 @@ Running the command again repeats whatever it did; a read can simply be read aga
 
 Returns: <code><span>LibTmuxException&#32;option</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L129)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L130)

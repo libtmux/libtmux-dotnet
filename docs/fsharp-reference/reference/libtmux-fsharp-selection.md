@@ -26,7 +26,7 @@ Type parameters: 'T
 
 [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) The sequence contained more than one element.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L99)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L100)
 
 <a name="exactlyOne"></a>
 
@@ -43,6 +43,8 @@ Disposes the enumerator on success, multiple matches or failure.
 Returns: <code><span><a href="https://fsharp.github.io/fsharp-core-docs/reference/fsharp-core-fsharpresult-2">Result</a>&lt;<span>'T,&#32;<a href="../reference/libtmux-fsharp-cardinalityerror.md">CardinalityError</a></span>&gt;</span></code>
 
 Type parameters: 'T
+
+[ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)<span class="fsdocs-param-name">source</span> is null.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L75)
 
@@ -62,4 +64,4 @@ Returns: <code><span>'T&#32;option</span></code>
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L88)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Library.fs#L89)

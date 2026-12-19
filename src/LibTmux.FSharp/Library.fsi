@@ -55,6 +55,7 @@ module Snapshot =
 module Selection =
     /// <summary>Returns the sole match, examining at most two elements.</summary>
     /// <remarks>Disposes the enumerator on success, multiple matches or failure.</remarks>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="source" /> is null.</exception>
     val exactlyOne: source: seq<'T> -> Result<'T, CardinalityError>
 
     /// <summary>Returns the sole match, or <c>None</c> when there are none or several.</summary>
@@ -95,8 +96,8 @@ module PaneRun =
     /// <remarks>
     /// <c>Exited</c>: the command exited, carried as its exit status.
     /// <c>Ended</c>: the pane's program exited before the command reported its status, and the run ended then.
-    /// <c>NotStarted</c>: the pane's shell never ran it, such as when the pane was not at a prompt.
-    /// <c>TimedOut</c>: the time allowed ran out first; the command may still be running.
+    /// <c>NotStarted</c>: no start marker was observed and no exit or timeout occurred; this does not prove nonexecution.
+    /// <c>TimedOut</c>: the time allowed ran out first; execution may have started or may still be running.
     /// </remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">The result has none of these endings.</exception>
     val (|Exited|Ended|NotStarted|TimedOut|): result: PaneRunResult -> Choice<int, unit, unit, unit>
