@@ -2,7 +2,6 @@ namespace LibTmux.FSharp
 
 open System
 open System.Collections.Generic
-open System.Globalization
 open System.Threading
 open LibTmux
 open LibTmux.Query
@@ -45,12 +44,9 @@ module Server =
                             StartDirectory = Option.toObj split.Directory,
                             Size =
                                 (match split.Size with
-                                 | Some(SplitSize.Cells cells) -> cells.ToString(CultureInfo.InvariantCulture)
-                                 | _ -> null),
-                            Percentage =
-                                (match split.Size with
-                                 | Some(SplitSize.Percent percent) -> Nullable percent
-                                 | _ -> Nullable()),
+                                 | Some(SplitSize.Cells cells) -> Nullable(TmuxSize.Cells cells)
+                                 | Some(SplitSize.Percent percent) -> Nullable(TmuxSize.Percent percent)
+                                 | None -> Nullable()),
                             Environment = environment split.Environment
                         ),
                         cancellationToken

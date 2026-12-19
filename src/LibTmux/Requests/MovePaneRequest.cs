@@ -4,6 +4,7 @@ namespace LibTmux;
 public sealed record MovePaneRequest : ITmuxRequest<Pane>
 {
     private readonly PaneDirection _direction = PaneDirection.Below;
+    private readonly TmuxSize? _size;
 
     /// <summary>Initializes a pane-move request.</summary>
     /// <param name="target">The pane or window to move against.</param>
@@ -43,7 +44,17 @@ public sealed record MovePaneRequest : ITmuxRequest<Pane>
     /// Sent as one sizing flag on every supported tmux, because the percentage
     /// flag is broken from 3.4 through 3.6.
     /// </remarks>
-    public string? Size { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Size
+    {
+        get => _size;
+        init
+        {
+            TmuxSize.Validate(value, nameof(Size));
+
+            _size = value;
+        }
+    }
 
     /// <summary>Gets whether the moved pane is left unselected.</summary>
     public bool Detach { get; init; } = true;

@@ -71,6 +71,14 @@ module Control =
 
     let events (session: IControlModeSession) = session.Events
 
+    let tryParseNotification (notification: TmuxNotificationEvent) =
+        if isNull (box notification) then
+            None
+        else
+            match notification.TryParse() with
+            | true, parsed -> Some parsed
+            | false, _ -> None
+
     let watchPane (pane: LibTmux.Pane) (session: IControlModeSession) =
         PaneObservation.WatchAsync(session, pane)
 

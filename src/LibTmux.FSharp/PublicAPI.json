@@ -515,6 +515,36 @@
       "returnType": "System.Threading.Tasks.Task<Microsoft.FSharp.Core.unit>"
     },
     {
+      "id": "M:LibTmux.FSharp.Control.tryParseNotification(LibTmux.TmuxNotificationEvent)",
+      "package": "LibTmux.FSharp",
+      "name": "tryParseNotification",
+      "declaringType": "T:LibTmux.FSharp.Control",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val tryParseNotification: notification: LibTmux.TmuxNotificationEvent -> LibTmux.TmuxNotification Microsoft.FSharp.Core.option",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "LibTmux.TmuxNotificationEvent -> LibTmux.TmuxNotification Microsoft.FSharp.Core.option"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "notification",
+          "optional": false,
+          "type": "LibTmux.TmuxNotificationEvent"
+        }
+      ],
+      "argumentGroups": [
+        1
+      ],
+      "compiledName": "tryParseNotification",
+      "genericParameters": [],
+      "returnType": "LibTmux.TmuxNotification Microsoft.FSharp.Core.option"
+    },
+    {
       "id": "M:LibTmux.FSharp.Control.useSession``1(Microsoft.FSharp.Core.FSharpFunc{LibTmux.IControlModeSession,System.Threading.Tasks.Task{``0}},LibTmux.IControlModeSession)",
       "package": "LibTmux.FSharp",
       "name": "useSession",

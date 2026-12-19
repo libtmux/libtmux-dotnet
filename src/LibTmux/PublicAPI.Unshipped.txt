@@ -269,7 +269,7 @@ LibTmux.DisplayPopupRequest.DisplayPopupRequest() -> void
 LibTmux.DisplayPopupRequest.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
 LibTmux.DisplayPopupRequest.Environment.init -> void
 LibTmux.DisplayPopupRequest.Equals(LibTmux.DisplayPopupRequest? other) -> bool
-LibTmux.DisplayPopupRequest.Height.get -> string?
+LibTmux.DisplayPopupRequest.Height.get -> LibTmux.TmuxSize?
 LibTmux.DisplayPopupRequest.Height.init -> void
 LibTmux.DisplayPopupRequest.NoBorder.get -> bool
 LibTmux.DisplayPopupRequest.NoBorder.init -> void
@@ -284,7 +284,7 @@ LibTmux.DisplayPopupRequest.TargetClient.init -> void
 LibTmux.DisplayPopupRequest.Title.get -> string?
 LibTmux.DisplayPopupRequest.Title.init -> void
 LibTmux.DisplayPopupRequest.ToCommand(LibTmux.Pane! pane) -> LibTmux.TmuxCommand!
-LibTmux.DisplayPopupRequest.Width.get -> string?
+LibTmux.DisplayPopupRequest.Width.get -> LibTmux.TmuxSize?
 LibTmux.DisplayPopupRequest.Width.init -> void
 LibTmux.DisplayPopupRequest.X.get -> string?
 LibTmux.DisplayPopupRequest.X.init -> void
@@ -422,7 +422,7 @@ LibTmux.MovePaneRequest.Equals(LibTmux.MovePaneRequest? other) -> bool
 LibTmux.MovePaneRequest.FullWindow.get -> bool
 LibTmux.MovePaneRequest.FullWindow.init -> void
 LibTmux.MovePaneRequest.MovePaneRequest(string! target) -> void
-LibTmux.MovePaneRequest.Size.get -> string?
+LibTmux.MovePaneRequest.Size.get -> LibTmux.TmuxSize?
 LibTmux.MovePaneRequest.Size.init -> void
 LibTmux.MovePaneRequest.Target.get -> string!
 LibTmux.MovePaneRequest.ToCommand(LibTmux.Pane! pane) -> LibTmux.TmuxCommand!
@@ -572,13 +572,11 @@ LibTmux.Pane.DeadStatus.get -> int?
 LibTmux.Pane.DisplayMessageAsync(LibTmux.DisplayMessageRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
 LibTmux.Pane.DisplayPaneNumbersAsync(System.TimeSpan? duration = null, bool noSelect = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.DisplayPopupAsync(LibTmux.DisplayPopupRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-LibTmux.Pane.SendEnterAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Pane!>!
 LibTmux.Pane.EnterClockModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.EnterCopyModeAsync(LibTmux.CopyModeRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.EnterCustomizeModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.Equals(LibTmux.Pane? other) -> bool
 LibTmux.Pane.ExecuteCommandAsync(System.Collections.Generic.IReadOnlyList<string!>! arguments, string? targetOverride = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.TmuxCommandResult!>!
-LibTmux.Pane.OpenWindowFinderAsync(LibTmux.FindWindowRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.Generation.get -> LibTmux.ServerGeneration
 LibTmux.Pane.Height.get -> int
 LibTmux.Pane.HistorySize.get -> int
@@ -590,6 +588,7 @@ LibTmux.Pane.JoinAsync(LibTmux.MovePaneRequest! request, System.Threading.Cancel
 LibTmux.Pane.KillAsync(bool allExcept = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.Left.get -> int
 LibTmux.Pane.MoveAsync(LibTmux.MovePaneRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.Pane.OpenWindowFinderAsync(LibTmux.FindWindowRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.Options.get -> LibTmux.TmuxOptions!
 LibTmux.Pane.PasteBufferAsync(LibTmux.PasteBufferRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.PipeAsync(LibTmux.PipePaneRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -603,6 +602,7 @@ LibTmux.Pane.RespawnAsync(LibTmux.RespawnRequest? request = null, System.Threadi
 LibTmux.Pane.RunAsync(LibTmux.PaneRunRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PaneRunResult!>!
 LibTmux.Pane.RunAsync(string! command, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PaneRunResult!>!
 LibTmux.Pane.SelectAsync(LibTmux.SelectPaneRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Pane!>!
+LibTmux.Pane.SendEnterAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.Pane!>!
 LibTmux.Pane.SendKeysAndWaitAsync(LibTmux.SendKeysRequest! keys, LibTmux.PaneWaitRequest! wait, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.PaneWaitResult!>!
 LibTmux.Pane.SendKeysAsync(LibTmux.SendKeysRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Pane.SendPrefixAsync(bool secondary = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -901,7 +901,7 @@ LibTmux.ResizePaneRequest.Adjustment.init -> void
 LibTmux.ResizePaneRequest.Direction.get -> LibTmux.ResizeDirection?
 LibTmux.ResizePaneRequest.Direction.init -> void
 LibTmux.ResizePaneRequest.Equals(LibTmux.ResizePaneRequest? other) -> bool
-LibTmux.ResizePaneRequest.Height.get -> string?
+LibTmux.ResizePaneRequest.Height.get -> LibTmux.TmuxSize?
 LibTmux.ResizePaneRequest.Height.init -> void
 LibTmux.ResizePaneRequest.Mouse.get -> bool
 LibTmux.ResizePaneRequest.Mouse.init -> void
@@ -909,7 +909,7 @@ LibTmux.ResizePaneRequest.ResizePaneRequest() -> void
 LibTmux.ResizePaneRequest.ToCommand(LibTmux.Pane! pane) -> LibTmux.TmuxCommand!
 LibTmux.ResizePaneRequest.TrimBelow.get -> bool
 LibTmux.ResizePaneRequest.TrimBelow.init -> void
-LibTmux.ResizePaneRequest.Width.get -> string?
+LibTmux.ResizePaneRequest.Width.get -> LibTmux.TmuxSize?
 LibTmux.ResizePaneRequest.Width.init -> void
 LibTmux.ResizePaneRequest.Zoom.get -> bool
 LibTmux.ResizePaneRequest.Zoom.init -> void
@@ -1320,9 +1320,7 @@ LibTmux.SplitPaneRequest.KeepOpen.get -> bool
 LibTmux.SplitPaneRequest.KeepOpen.init -> void
 LibTmux.SplitPaneRequest.Message.get -> string?
 LibTmux.SplitPaneRequest.Message.init -> void
-LibTmux.SplitPaneRequest.Percentage.get -> int?
-LibTmux.SplitPaneRequest.Percentage.init -> void
-LibTmux.SplitPaneRequest.Size.get -> string?
+LibTmux.SplitPaneRequest.Size.get -> LibTmux.TmuxSize?
 LibTmux.SplitPaneRequest.Size.init -> void
 LibTmux.SplitPaneRequest.SplitPaneRequest() -> void
 LibTmux.SplitPaneRequest.StartDirectory.get -> string?
@@ -1379,6 +1377,22 @@ LibTmux.TmuxCleanupException.CleanupFailure.get -> System.Exception!
 LibTmux.TmuxCleanupException.ClientProcessId.get -> int
 LibTmux.TmuxCleanupException.OriginalCancellation.get -> System.OperationCanceledException!
 LibTmux.TmuxCleanupException.TmuxCleanupException(string! message, System.OperationCanceledException! originalCancellation, int clientProcessId, System.Exception! cleanupFailure) -> void
+LibTmux.TmuxClientDetachedNotification
+LibTmux.TmuxClientDetachedNotification.ClientName.get -> string!
+LibTmux.TmuxClientDetachedNotification.ClientName.init -> void
+LibTmux.TmuxClientDetachedNotification.Deconstruct(out string! ClientName) -> void
+LibTmux.TmuxClientDetachedNotification.Equals(LibTmux.TmuxClientDetachedNotification? other) -> bool
+LibTmux.TmuxClientDetachedNotification.TmuxClientDetachedNotification(string! ClientName) -> void
+LibTmux.TmuxClientSessionChangedNotification
+LibTmux.TmuxClientSessionChangedNotification.ClientName.get -> string!
+LibTmux.TmuxClientSessionChangedNotification.ClientName.init -> void
+LibTmux.TmuxClientSessionChangedNotification.Deconstruct(out string! ClientName, out LibTmux.SessionId SessionId, out string! SessionName) -> void
+LibTmux.TmuxClientSessionChangedNotification.Equals(LibTmux.TmuxClientSessionChangedNotification? other) -> bool
+LibTmux.TmuxClientSessionChangedNotification.SessionId.get -> LibTmux.SessionId
+LibTmux.TmuxClientSessionChangedNotification.SessionId.init -> void
+LibTmux.TmuxClientSessionChangedNotification.SessionName.get -> string!
+LibTmux.TmuxClientSessionChangedNotification.SessionName.init -> void
+LibTmux.TmuxClientSessionChangedNotification.TmuxClientSessionChangedNotification(string! ClientName, LibTmux.SessionId SessionId, string! SessionName) -> void
 LibTmux.TmuxColorMode
 LibTmux.TmuxColorMode.Colors256 = 2 -> LibTmux.TmuxColorMode
 LibTmux.TmuxColorMode.Default = 0 -> LibTmux.TmuxColorMode
@@ -1480,6 +1494,18 @@ LibTmux.TmuxKeys
 LibTmux.TmuxKeys.BindAsync(LibTmux.BindKeyRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.TmuxKeys.GetAllAsync(string? keyTable = null, string? format = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 LibTmux.TmuxKeys.UnbindAsync(LibTmux.UnbindKeyRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.TmuxLayoutChangedNotification
+LibTmux.TmuxLayoutChangedNotification.Deconstruct(out LibTmux.WindowId WindowId, out string! Layout, out string! VisibleLayout, out string! Flags) -> void
+LibTmux.TmuxLayoutChangedNotification.Equals(LibTmux.TmuxLayoutChangedNotification? other) -> bool
+LibTmux.TmuxLayoutChangedNotification.Flags.get -> string!
+LibTmux.TmuxLayoutChangedNotification.Flags.init -> void
+LibTmux.TmuxLayoutChangedNotification.Layout.get -> string!
+LibTmux.TmuxLayoutChangedNotification.Layout.init -> void
+LibTmux.TmuxLayoutChangedNotification.TmuxLayoutChangedNotification(LibTmux.WindowId WindowId, string! Layout, string! VisibleLayout, string! Flags) -> void
+LibTmux.TmuxLayoutChangedNotification.VisibleLayout.get -> string!
+LibTmux.TmuxLayoutChangedNotification.VisibleLayout.init -> void
+LibTmux.TmuxLayoutChangedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxLayoutChangedNotification.WindowId.init -> void
 LibTmux.TmuxMenuItem
 LibTmux.TmuxMenuItem.<Clone>$() -> LibTmux.TmuxMenuItem!
 LibTmux.TmuxMenuItem.Command.get -> string!
@@ -1487,6 +1513,9 @@ LibTmux.TmuxMenuItem.Equals(LibTmux.TmuxMenuItem? other) -> bool
 LibTmux.TmuxMenuItem.Key.get -> string!
 LibTmux.TmuxMenuItem.Name.get -> string!
 LibTmux.TmuxMenuItem.TmuxMenuItem(string! name, string! key, string! command) -> void
+LibTmux.TmuxNotification
+LibTmux.TmuxNotification.TmuxNotification() -> void
+LibTmux.TmuxNotification.TmuxNotification(LibTmux.TmuxNotification! original) -> void
 LibTmux.TmuxNotificationEvent
 LibTmux.TmuxNotificationEvent.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
 LibTmux.TmuxNotificationEvent.Arguments.init -> void
@@ -1495,6 +1524,7 @@ LibTmux.TmuxNotificationEvent.Equals(LibTmux.TmuxNotificationEvent? other) -> bo
 LibTmux.TmuxNotificationEvent.Name.get -> string!
 LibTmux.TmuxNotificationEvent.Name.init -> void
 LibTmux.TmuxNotificationEvent.TmuxNotificationEvent(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Arguments) -> void
+LibTmux.TmuxNotificationEvent.TryParse(out LibTmux.TmuxNotification? notification) -> bool
 LibTmux.TmuxObjectNotFoundException
 LibTmux.TmuxObjectNotFoundException.Target.get -> string!
 LibTmux.TmuxObjectNotFoundException.TmuxObjectNotFoundException(string! message, string! target, System.Exception? innerException = null) -> void
@@ -1563,19 +1593,85 @@ LibTmux.TmuxPaneGoneEvent.Equals(LibTmux.TmuxPaneGoneEvent? other) -> bool
 LibTmux.TmuxPaneGoneEvent.PaneId.get -> LibTmux.PaneId
 LibTmux.TmuxPaneGoneEvent.PaneId.init -> void
 LibTmux.TmuxPaneGoneEvent.TmuxPaneGoneEvent(LibTmux.PaneId PaneId) -> void
+LibTmux.TmuxPaneModeChangedNotification
+LibTmux.TmuxPaneModeChangedNotification.Deconstruct(out LibTmux.PaneId PaneId) -> void
+LibTmux.TmuxPaneModeChangedNotification.Equals(LibTmux.TmuxPaneModeChangedNotification? other) -> bool
+LibTmux.TmuxPaneModeChangedNotification.PaneId.get -> LibTmux.PaneId
+LibTmux.TmuxPaneModeChangedNotification.PaneId.init -> void
+LibTmux.TmuxPaneModeChangedNotification.TmuxPaneModeChangedNotification(LibTmux.PaneId PaneId) -> void
 LibTmux.TmuxPanePausedEvent
 LibTmux.TmuxPanePausedEvent.Deconstruct(out LibTmux.PaneId PaneId) -> void
 LibTmux.TmuxPanePausedEvent.Equals(LibTmux.TmuxPanePausedEvent? other) -> bool
 LibTmux.TmuxPanePausedEvent.PaneId.get -> LibTmux.PaneId
 LibTmux.TmuxPanePausedEvent.PaneId.init -> void
 LibTmux.TmuxPanePausedEvent.TmuxPanePausedEvent(LibTmux.PaneId PaneId) -> void
+LibTmux.TmuxPasteBufferChangedNotification
+LibTmux.TmuxPasteBufferChangedNotification.Deconstruct(out string! Name) -> void
+LibTmux.TmuxPasteBufferChangedNotification.Equals(LibTmux.TmuxPasteBufferChangedNotification? other) -> bool
+LibTmux.TmuxPasteBufferChangedNotification.Name.get -> string!
+LibTmux.TmuxPasteBufferChangedNotification.Name.init -> void
+LibTmux.TmuxPasteBufferChangedNotification.TmuxPasteBufferChangedNotification(string! Name) -> void
+LibTmux.TmuxPasteBufferDeletedNotification
+LibTmux.TmuxPasteBufferDeletedNotification.Deconstruct(out string! Name) -> void
+LibTmux.TmuxPasteBufferDeletedNotification.Equals(LibTmux.TmuxPasteBufferDeletedNotification? other) -> bool
+LibTmux.TmuxPasteBufferDeletedNotification.Name.get -> string!
+LibTmux.TmuxPasteBufferDeletedNotification.Name.init -> void
+LibTmux.TmuxPasteBufferDeletedNotification.TmuxPasteBufferDeletedNotification(string! Name) -> void
 LibTmux.TmuxProtocolException
 LibTmux.TmuxProtocolException.Payload.get -> string!
 LibTmux.TmuxProtocolException.TmuxProtocolException(string! message, LibTmux.TmuxDispatchState dispatch, System.Exception? innerException = null) -> void
 LibTmux.TmuxProtocolException.TmuxProtocolException(string! message, string! payload, LibTmux.TmuxDispatchState dispatch, System.Exception? innerException = null) -> void
+LibTmux.TmuxSessionChangedNotification
+LibTmux.TmuxSessionChangedNotification.Deconstruct(out LibTmux.SessionId SessionId, out string! Name) -> void
+LibTmux.TmuxSessionChangedNotification.Equals(LibTmux.TmuxSessionChangedNotification? other) -> bool
+LibTmux.TmuxSessionChangedNotification.Name.get -> string!
+LibTmux.TmuxSessionChangedNotification.Name.init -> void
+LibTmux.TmuxSessionChangedNotification.SessionId.get -> LibTmux.SessionId
+LibTmux.TmuxSessionChangedNotification.SessionId.init -> void
+LibTmux.TmuxSessionChangedNotification.TmuxSessionChangedNotification(LibTmux.SessionId SessionId, string! Name) -> void
 LibTmux.TmuxSessionExistsException
 LibTmux.TmuxSessionExistsException.SessionName.get -> string!
 LibTmux.TmuxSessionExistsException.TmuxSessionExistsException(string! message, string! sessionName, System.Exception? innerException = null) -> void
+LibTmux.TmuxSessionRenamedNotification
+LibTmux.TmuxSessionRenamedNotification.Deconstruct(out LibTmux.SessionId SessionId, out string! Name) -> void
+LibTmux.TmuxSessionRenamedNotification.Equals(LibTmux.TmuxSessionRenamedNotification? other) -> bool
+LibTmux.TmuxSessionRenamedNotification.Name.get -> string!
+LibTmux.TmuxSessionRenamedNotification.Name.init -> void
+LibTmux.TmuxSessionRenamedNotification.SessionId.get -> LibTmux.SessionId
+LibTmux.TmuxSessionRenamedNotification.SessionId.init -> void
+LibTmux.TmuxSessionRenamedNotification.TmuxSessionRenamedNotification(LibTmux.SessionId SessionId, string! Name) -> void
+LibTmux.TmuxSessionWindowChangedNotification
+LibTmux.TmuxSessionWindowChangedNotification.Deconstruct(out LibTmux.SessionId SessionId, out LibTmux.WindowId WindowId) -> void
+LibTmux.TmuxSessionWindowChangedNotification.Equals(LibTmux.TmuxSessionWindowChangedNotification? other) -> bool
+LibTmux.TmuxSessionWindowChangedNotification.SessionId.get -> LibTmux.SessionId
+LibTmux.TmuxSessionWindowChangedNotification.SessionId.init -> void
+LibTmux.TmuxSessionWindowChangedNotification.TmuxSessionWindowChangedNotification(LibTmux.SessionId SessionId, LibTmux.WindowId WindowId) -> void
+LibTmux.TmuxSessionWindowChangedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxSessionWindowChangedNotification.WindowId.init -> void
+LibTmux.TmuxSessionsChangedNotification
+LibTmux.TmuxSessionsChangedNotification.Equals(LibTmux.TmuxSessionsChangedNotification? other) -> bool
+LibTmux.TmuxSessionsChangedNotification.TmuxSessionsChangedNotification() -> void
+LibTmux.TmuxSize
+LibTmux.TmuxSize.Equals(LibTmux.TmuxSize other) -> bool
+LibTmux.TmuxSize.IsPercent.get -> bool
+LibTmux.TmuxSize.TmuxSize() -> void
+LibTmux.TmuxSize.Value.get -> int
+LibTmux.TmuxSubscriptionChangedNotification
+LibTmux.TmuxSubscriptionChangedNotification.Deconstruct(out string! Name, out LibTmux.SessionId SessionId, out LibTmux.WindowId? WindowId, out int? WindowIndex, out LibTmux.PaneId? PaneId, out string! Value) -> void
+LibTmux.TmuxSubscriptionChangedNotification.Equals(LibTmux.TmuxSubscriptionChangedNotification? other) -> bool
+LibTmux.TmuxSubscriptionChangedNotification.Name.get -> string!
+LibTmux.TmuxSubscriptionChangedNotification.Name.init -> void
+LibTmux.TmuxSubscriptionChangedNotification.PaneId.get -> LibTmux.PaneId?
+LibTmux.TmuxSubscriptionChangedNotification.PaneId.init -> void
+LibTmux.TmuxSubscriptionChangedNotification.SessionId.get -> LibTmux.SessionId
+LibTmux.TmuxSubscriptionChangedNotification.SessionId.init -> void
+LibTmux.TmuxSubscriptionChangedNotification.TmuxSubscriptionChangedNotification(string! Name, LibTmux.SessionId SessionId, LibTmux.WindowId? WindowId, int? WindowIndex, LibTmux.PaneId? PaneId, string! Value) -> void
+LibTmux.TmuxSubscriptionChangedNotification.Value.get -> string!
+LibTmux.TmuxSubscriptionChangedNotification.Value.init -> void
+LibTmux.TmuxSubscriptionChangedNotification.WindowId.get -> LibTmux.WindowId?
+LibTmux.TmuxSubscriptionChangedNotification.WindowId.init -> void
+LibTmux.TmuxSubscriptionChangedNotification.WindowIndex.get -> int?
+LibTmux.TmuxSubscriptionChangedNotification.WindowIndex.init -> void
 LibTmux.TmuxTransportException
 LibTmux.TmuxTransportException.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
 LibTmux.TmuxTransportException.TmuxTransportException(string! message, System.Collections.Generic.IReadOnlyList<string!>! arguments, LibTmux.TmuxDispatchState dispatch, System.Exception? innerException = null) -> void
@@ -1583,6 +1679,12 @@ LibTmux.TmuxTransportException.TmuxTransportException(string! message, System.Co
 LibTmux.TmuxTransportMode
 LibTmux.TmuxTransportMode.Automatic = 0 -> LibTmux.TmuxTransportMode
 LibTmux.TmuxTransportMode.Process = 1 -> LibTmux.TmuxTransportMode
+LibTmux.TmuxUnsupportedOnReleaseException
+LibTmux.TmuxUnsupportedOnReleaseException.ActualVersion.get -> LibTmux.TmuxVersion
+LibTmux.TmuxUnsupportedOnReleaseException.CapabilityId.get -> string?
+LibTmux.TmuxUnsupportedOnReleaseException.Command.get -> string?
+LibTmux.TmuxUnsupportedOnReleaseException.SafeReleases.get -> string!
+LibTmux.TmuxUnsupportedOnReleaseException.TmuxUnsupportedOnReleaseException(string! message, LibTmux.TmuxVersion actualVersion, string! safeReleases, string? capabilityId = null, string? command = null, System.Exception? innerException = null) -> void
 LibTmux.TmuxVersion
 LibTmux.TmuxVersion.CompareTo(LibTmux.TmuxVersion other) -> int
 LibTmux.TmuxVersion.EnsureAtLeast(LibTmux.TmuxVersion minimum) -> void
@@ -1595,12 +1697,6 @@ LibTmux.TmuxVersion.Raw.get -> string!
 LibTmux.TmuxVersion.Suffix.get -> string?
 LibTmux.TmuxVersion.TmuxVersion() -> void
 LibTmux.TmuxVersion.TmuxVersion(string! raw) -> void
-LibTmux.TmuxUnsupportedOnReleaseException
-LibTmux.TmuxUnsupportedOnReleaseException.ActualVersion.get -> LibTmux.TmuxVersion
-LibTmux.TmuxUnsupportedOnReleaseException.CapabilityId.get -> string?
-LibTmux.TmuxUnsupportedOnReleaseException.Command.get -> string?
-LibTmux.TmuxUnsupportedOnReleaseException.SafeReleases.get -> string!
-LibTmux.TmuxUnsupportedOnReleaseException.TmuxUnsupportedOnReleaseException(string! message, LibTmux.TmuxVersion actualVersion, string! safeReleases, string? capabilityId = null, string? command = null, System.Exception? innerException = null) -> void
 LibTmux.TmuxVersionTooLowException
 LibTmux.TmuxVersionTooLowException.RequiredVersion.get -> LibTmux.TmuxVersion
 LibTmux.TmuxVersionTooLowException.TmuxVersionTooLowException(string! message, LibTmux.TmuxVersion requiredVersion, LibTmux.TmuxVersion actualVersion, System.Exception? innerException = null) -> void
@@ -1619,10 +1715,44 @@ LibTmux.TmuxWaitMode.Wait = 0 -> LibTmux.TmuxWaitMode
 LibTmux.TmuxWaitTimeoutException
 LibTmux.TmuxWaitTimeoutException.Timeout.get -> System.TimeSpan
 LibTmux.TmuxWaitTimeoutException.TmuxWaitTimeoutException(string! message, System.TimeSpan timeout, System.Exception? innerException = null) -> void
+LibTmux.TmuxWindowAddedNotification
+LibTmux.TmuxWindowAddedNotification.Deconstruct(out LibTmux.WindowId WindowId, out bool Linked) -> void
+LibTmux.TmuxWindowAddedNotification.Equals(LibTmux.TmuxWindowAddedNotification? other) -> bool
+LibTmux.TmuxWindowAddedNotification.Linked.get -> bool
+LibTmux.TmuxWindowAddedNotification.Linked.init -> void
+LibTmux.TmuxWindowAddedNotification.TmuxWindowAddedNotification(LibTmux.WindowId WindowId, bool Linked) -> void
+LibTmux.TmuxWindowAddedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxWindowAddedNotification.WindowId.init -> void
+LibTmux.TmuxWindowClosedNotification
+LibTmux.TmuxWindowClosedNotification.Deconstruct(out LibTmux.WindowId WindowId, out bool Linked) -> void
+LibTmux.TmuxWindowClosedNotification.Equals(LibTmux.TmuxWindowClosedNotification? other) -> bool
+LibTmux.TmuxWindowClosedNotification.Linked.get -> bool
+LibTmux.TmuxWindowClosedNotification.Linked.init -> void
+LibTmux.TmuxWindowClosedNotification.TmuxWindowClosedNotification(LibTmux.WindowId WindowId, bool Linked) -> void
+LibTmux.TmuxWindowClosedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxWindowClosedNotification.WindowId.init -> void
 LibTmux.TmuxWindowException
 LibTmux.TmuxWindowException.TmuxWindowException(string! message, LibTmux.WindowId windowId, LibTmux.TmuxDispatchState dispatch, System.Exception? innerException = null) -> void
 LibTmux.TmuxWindowException.TmuxWindowException(string! message, LibTmux.WindowId windowId, System.Exception? innerException = null) -> void
 LibTmux.TmuxWindowException.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxWindowPaneChangedNotification
+LibTmux.TmuxWindowPaneChangedNotification.Deconstruct(out LibTmux.WindowId WindowId, out LibTmux.PaneId PaneId) -> void
+LibTmux.TmuxWindowPaneChangedNotification.Equals(LibTmux.TmuxWindowPaneChangedNotification? other) -> bool
+LibTmux.TmuxWindowPaneChangedNotification.PaneId.get -> LibTmux.PaneId
+LibTmux.TmuxWindowPaneChangedNotification.PaneId.init -> void
+LibTmux.TmuxWindowPaneChangedNotification.TmuxWindowPaneChangedNotification(LibTmux.WindowId WindowId, LibTmux.PaneId PaneId) -> void
+LibTmux.TmuxWindowPaneChangedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxWindowPaneChangedNotification.WindowId.init -> void
+LibTmux.TmuxWindowRenamedNotification
+LibTmux.TmuxWindowRenamedNotification.Deconstruct(out LibTmux.WindowId WindowId, out string! Name, out bool Linked) -> void
+LibTmux.TmuxWindowRenamedNotification.Equals(LibTmux.TmuxWindowRenamedNotification? other) -> bool
+LibTmux.TmuxWindowRenamedNotification.Linked.get -> bool
+LibTmux.TmuxWindowRenamedNotification.Linked.init -> void
+LibTmux.TmuxWindowRenamedNotification.Name.get -> string!
+LibTmux.TmuxWindowRenamedNotification.Name.init -> void
+LibTmux.TmuxWindowRenamedNotification.TmuxWindowRenamedNotification(LibTmux.WindowId WindowId, string! Name, bool Linked) -> void
+LibTmux.TmuxWindowRenamedNotification.WindowId.get -> LibTmux.WindowId
+LibTmux.TmuxWindowRenamedNotification.WindowId.init -> void
 LibTmux.UnbindKeyRequest
 LibTmux.UnbindKeyRequest.<Clone>$() -> LibTmux.UnbindKeyRequest!
 LibTmux.UnbindKeyRequest.All.get -> bool
@@ -1752,6 +1882,7 @@ LibTmux.WindowRotationDirection
 LibTmux.WindowRotationDirection.Down = 1 -> LibTmux.WindowRotationDirection
 LibTmux.WindowRotationDirection.Up = 0 -> LibTmux.WindowRotationDirection
 abstract LibTmux.TmuxEvent.<Clone>$() -> LibTmux.TmuxEvent!
+abstract LibTmux.TmuxNotification.<Clone>$() -> LibTmux.TmuxNotification!
 const LibTmux.PsmuxServer.SupportedBinarySha256 = "54e5c54db259218348f966b5d0d0b5153fdef6350074855ea9ce627d20537b0d" -> string!
 const LibTmux.PsmuxServer.SupportedCommit = "66cf61354c473b35d4f0c06c57384fc46d61ffdb" -> string!
 const LibTmux.PsmuxServer.SupportedImplementationBanner = "psmux 3.3.8 (66cf613 2026-08-18)" -> string!
@@ -1922,6 +2053,14 @@ override LibTmux.SwapPaneRequest.ToString() -> string!
 override LibTmux.TmuxBuffer.Equals(object? obj) -> bool
 override LibTmux.TmuxBuffer.GetHashCode() -> int
 override LibTmux.TmuxBuffer.ToString() -> string!
+override LibTmux.TmuxClientDetachedNotification.<Clone>$() -> LibTmux.TmuxClientDetachedNotification!
+override LibTmux.TmuxClientDetachedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxClientDetachedNotification.GetHashCode() -> int
+override LibTmux.TmuxClientDetachedNotification.ToString() -> string!
+override LibTmux.TmuxClientSessionChangedNotification.<Clone>$() -> LibTmux.TmuxClientSessionChangedNotification!
+override LibTmux.TmuxClientSessionChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxClientSessionChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxClientSessionChangedNotification.ToString() -> string!
 override LibTmux.TmuxCommand.Equals(object? obj) -> bool
 override LibTmux.TmuxCommand.GetHashCode() -> int
 override LibTmux.TmuxCommand.ToString() -> string!
@@ -1948,9 +2087,16 @@ override LibTmux.TmuxHook.ToString() -> string!
 override LibTmux.TmuxHookEntry.Equals(object? obj) -> bool
 override LibTmux.TmuxHookEntry.GetHashCode() -> int
 override LibTmux.TmuxHookEntry.ToString() -> string!
+override LibTmux.TmuxLayoutChangedNotification.<Clone>$() -> LibTmux.TmuxLayoutChangedNotification!
+override LibTmux.TmuxLayoutChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxLayoutChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxLayoutChangedNotification.ToString() -> string!
 override LibTmux.TmuxMenuItem.Equals(object? obj) -> bool
 override LibTmux.TmuxMenuItem.GetHashCode() -> int
 override LibTmux.TmuxMenuItem.ToString() -> string!
+override LibTmux.TmuxNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxNotification.GetHashCode() -> int
+override LibTmux.TmuxNotification.ToString() -> string!
 override LibTmux.TmuxNotificationEvent.<Clone>$() -> LibTmux.TmuxNotificationEvent!
 override LibTmux.TmuxNotificationEvent.Equals(object? obj) -> bool
 override LibTmux.TmuxNotificationEvent.GetHashCode() -> int
@@ -1974,12 +2120,62 @@ override LibTmux.TmuxPaneGoneEvent.<Clone>$() -> LibTmux.TmuxPaneGoneEvent!
 override LibTmux.TmuxPaneGoneEvent.Equals(object? obj) -> bool
 override LibTmux.TmuxPaneGoneEvent.GetHashCode() -> int
 override LibTmux.TmuxPaneGoneEvent.ToString() -> string!
+override LibTmux.TmuxPaneModeChangedNotification.<Clone>$() -> LibTmux.TmuxPaneModeChangedNotification!
+override LibTmux.TmuxPaneModeChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxPaneModeChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxPaneModeChangedNotification.ToString() -> string!
 override LibTmux.TmuxPanePausedEvent.<Clone>$() -> LibTmux.TmuxPanePausedEvent!
 override LibTmux.TmuxPanePausedEvent.Equals(object? obj) -> bool
 override LibTmux.TmuxPanePausedEvent.GetHashCode() -> int
 override LibTmux.TmuxPanePausedEvent.ToString() -> string!
+override LibTmux.TmuxPasteBufferChangedNotification.<Clone>$() -> LibTmux.TmuxPasteBufferChangedNotification!
+override LibTmux.TmuxPasteBufferChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxPasteBufferChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxPasteBufferChangedNotification.ToString() -> string!
+override LibTmux.TmuxPasteBufferDeletedNotification.<Clone>$() -> LibTmux.TmuxPasteBufferDeletedNotification!
+override LibTmux.TmuxPasteBufferDeletedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxPasteBufferDeletedNotification.GetHashCode() -> int
+override LibTmux.TmuxPasteBufferDeletedNotification.ToString() -> string!
+override LibTmux.TmuxSessionChangedNotification.<Clone>$() -> LibTmux.TmuxSessionChangedNotification!
+override LibTmux.TmuxSessionChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxSessionChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxSessionChangedNotification.ToString() -> string!
+override LibTmux.TmuxSessionRenamedNotification.<Clone>$() -> LibTmux.TmuxSessionRenamedNotification!
+override LibTmux.TmuxSessionRenamedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxSessionRenamedNotification.GetHashCode() -> int
+override LibTmux.TmuxSessionRenamedNotification.ToString() -> string!
+override LibTmux.TmuxSessionWindowChangedNotification.<Clone>$() -> LibTmux.TmuxSessionWindowChangedNotification!
+override LibTmux.TmuxSessionWindowChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxSessionWindowChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxSessionWindowChangedNotification.ToString() -> string!
+override LibTmux.TmuxSessionsChangedNotification.<Clone>$() -> LibTmux.TmuxSessionsChangedNotification!
+override LibTmux.TmuxSessionsChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxSessionsChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxSessionsChangedNotification.ToString() -> string!
+override LibTmux.TmuxSize.GetHashCode() -> int
+override LibTmux.TmuxSize.ToString() -> string!
+override LibTmux.TmuxSubscriptionChangedNotification.<Clone>$() -> LibTmux.TmuxSubscriptionChangedNotification!
+override LibTmux.TmuxSubscriptionChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxSubscriptionChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxSubscriptionChangedNotification.ToString() -> string!
 override LibTmux.TmuxVersion.GetHashCode() -> int
 override LibTmux.TmuxVersion.ToString() -> string!
+override LibTmux.TmuxWindowAddedNotification.<Clone>$() -> LibTmux.TmuxWindowAddedNotification!
+override LibTmux.TmuxWindowAddedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxWindowAddedNotification.GetHashCode() -> int
+override LibTmux.TmuxWindowAddedNotification.ToString() -> string!
+override LibTmux.TmuxWindowClosedNotification.<Clone>$() -> LibTmux.TmuxWindowClosedNotification!
+override LibTmux.TmuxWindowClosedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxWindowClosedNotification.GetHashCode() -> int
+override LibTmux.TmuxWindowClosedNotification.ToString() -> string!
+override LibTmux.TmuxWindowPaneChangedNotification.<Clone>$() -> LibTmux.TmuxWindowPaneChangedNotification!
+override LibTmux.TmuxWindowPaneChangedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxWindowPaneChangedNotification.GetHashCode() -> int
+override LibTmux.TmuxWindowPaneChangedNotification.ToString() -> string!
+override LibTmux.TmuxWindowRenamedNotification.<Clone>$() -> LibTmux.TmuxWindowRenamedNotification!
+override LibTmux.TmuxWindowRenamedNotification.Equals(object? obj) -> bool
+override LibTmux.TmuxWindowRenamedNotification.GetHashCode() -> int
+override LibTmux.TmuxWindowRenamedNotification.ToString() -> string!
 override LibTmux.UnbindKeyRequest.Equals(object? obj) -> bool
 override LibTmux.UnbindKeyRequest.GetHashCode() -> int
 override LibTmux.UnbindKeyRequest.ToString() -> string!
@@ -1998,13 +2194,28 @@ override LibTmux.WindowEntityKey.GetHashCode() -> int
 override LibTmux.WindowEntityKey.ToString() -> string!
 override LibTmux.WindowId.GetHashCode() -> int
 override LibTmux.WindowId.ToString() -> string!
+override sealed LibTmux.TmuxClientDetachedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxClientSessionChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
 override sealed LibTmux.TmuxEventsDroppedEvent.Equals(LibTmux.TmuxEvent? other) -> bool
 override sealed LibTmux.TmuxExitEvent.Equals(LibTmux.TmuxEvent? other) -> bool
+override sealed LibTmux.TmuxLayoutChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
 override sealed LibTmux.TmuxNotificationEvent.Equals(LibTmux.TmuxEvent? other) -> bool
 override sealed LibTmux.TmuxOutputEvent.Equals(LibTmux.TmuxEvent? other) -> bool
 override sealed LibTmux.TmuxPaneContinuedEvent.Equals(LibTmux.TmuxEvent? other) -> bool
 override sealed LibTmux.TmuxPaneGoneEvent.Equals(LibTmux.TmuxEvent? other) -> bool
+override sealed LibTmux.TmuxPaneModeChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
 override sealed LibTmux.TmuxPanePausedEvent.Equals(LibTmux.TmuxEvent? other) -> bool
+override sealed LibTmux.TmuxPasteBufferChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxPasteBufferDeletedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxSessionChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxSessionRenamedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxSessionWindowChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxSessionsChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxSubscriptionChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxWindowAddedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxWindowClosedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxWindowPaneChangedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+override sealed LibTmux.TmuxWindowRenamedNotification.Equals(LibTmux.TmuxNotification? other) -> bool
 static LibTmux.AttachSessionRequest.operator !=(LibTmux.AttachSessionRequest? left, LibTmux.AttachSessionRequest? right) -> bool
 static LibTmux.AttachSessionRequest.operator ==(LibTmux.AttachSessionRequest? left, LibTmux.AttachSessionRequest? right) -> bool
 static LibTmux.BindKeyRequest.operator !=(LibTmux.BindKeyRequest? left, LibTmux.BindKeyRequest? right) -> bool
@@ -2178,6 +2389,10 @@ static LibTmux.TmuxChaining.ExecuteAsync(this LibTmux.SetHooksRequest! request, 
 static LibTmux.TmuxChaining.ToCommands(this LibTmux.SetHooksRequest! request, LibTmux.TmuxHooks! hooks) -> System.Collections.Generic.IReadOnlyList<LibTmux.TmuxCommand!>!
 static LibTmux.TmuxChaining.ToRunCommand(this LibTmux.HookRequest! request, LibTmux.TmuxHooks! hooks) -> LibTmux.TmuxCommand!
 static LibTmux.TmuxChaining.ToUnsetCommand(this LibTmux.HookRequest! request, LibTmux.TmuxHooks! hooks) -> LibTmux.TmuxCommand!
+static LibTmux.TmuxClientDetachedNotification.operator !=(LibTmux.TmuxClientDetachedNotification? left, LibTmux.TmuxClientDetachedNotification? right) -> bool
+static LibTmux.TmuxClientDetachedNotification.operator ==(LibTmux.TmuxClientDetachedNotification? left, LibTmux.TmuxClientDetachedNotification? right) -> bool
+static LibTmux.TmuxClientSessionChangedNotification.operator !=(LibTmux.TmuxClientSessionChangedNotification? left, LibTmux.TmuxClientSessionChangedNotification? right) -> bool
+static LibTmux.TmuxClientSessionChangedNotification.operator ==(LibTmux.TmuxClientSessionChangedNotification? left, LibTmux.TmuxClientSessionChangedNotification? right) -> bool
 static LibTmux.TmuxCommand.Create(string! name, params string![]! arguments) -> LibTmux.TmuxCommand!
 static LibTmux.TmuxCommand.operator !=(LibTmux.TmuxCommand? left, LibTmux.TmuxCommand? right) -> bool
 static LibTmux.TmuxCommand.operator ==(LibTmux.TmuxCommand? left, LibTmux.TmuxCommand? right) -> bool
@@ -2195,8 +2410,12 @@ static LibTmux.TmuxHook.operator !=(LibTmux.TmuxHook? left, LibTmux.TmuxHook? ri
 static LibTmux.TmuxHook.operator ==(LibTmux.TmuxHook? left, LibTmux.TmuxHook? right) -> bool
 static LibTmux.TmuxHookEntry.operator !=(LibTmux.TmuxHookEntry? left, LibTmux.TmuxHookEntry? right) -> bool
 static LibTmux.TmuxHookEntry.operator ==(LibTmux.TmuxHookEntry? left, LibTmux.TmuxHookEntry? right) -> bool
+static LibTmux.TmuxLayoutChangedNotification.operator !=(LibTmux.TmuxLayoutChangedNotification? left, LibTmux.TmuxLayoutChangedNotification? right) -> bool
+static LibTmux.TmuxLayoutChangedNotification.operator ==(LibTmux.TmuxLayoutChangedNotification? left, LibTmux.TmuxLayoutChangedNotification? right) -> bool
 static LibTmux.TmuxMenuItem.operator !=(LibTmux.TmuxMenuItem? left, LibTmux.TmuxMenuItem? right) -> bool
 static LibTmux.TmuxMenuItem.operator ==(LibTmux.TmuxMenuItem? left, LibTmux.TmuxMenuItem? right) -> bool
+static LibTmux.TmuxNotification.operator !=(LibTmux.TmuxNotification? left, LibTmux.TmuxNotification? right) -> bool
+static LibTmux.TmuxNotification.operator ==(LibTmux.TmuxNotification? left, LibTmux.TmuxNotification? right) -> bool
 static LibTmux.TmuxNotificationEvent.operator !=(LibTmux.TmuxNotificationEvent? left, LibTmux.TmuxNotificationEvent? right) -> bool
 static LibTmux.TmuxNotificationEvent.operator ==(LibTmux.TmuxNotificationEvent? left, LibTmux.TmuxNotificationEvent? right) -> bool
 static LibTmux.TmuxOption.operator !=(LibTmux.TmuxOption? left, LibTmux.TmuxOption? right) -> bool
@@ -2218,8 +2437,32 @@ static LibTmux.TmuxPaneContinuedEvent.operator !=(LibTmux.TmuxPaneContinuedEvent
 static LibTmux.TmuxPaneContinuedEvent.operator ==(LibTmux.TmuxPaneContinuedEvent? left, LibTmux.TmuxPaneContinuedEvent? right) -> bool
 static LibTmux.TmuxPaneGoneEvent.operator !=(LibTmux.TmuxPaneGoneEvent? left, LibTmux.TmuxPaneGoneEvent? right) -> bool
 static LibTmux.TmuxPaneGoneEvent.operator ==(LibTmux.TmuxPaneGoneEvent? left, LibTmux.TmuxPaneGoneEvent? right) -> bool
+static LibTmux.TmuxPaneModeChangedNotification.operator !=(LibTmux.TmuxPaneModeChangedNotification? left, LibTmux.TmuxPaneModeChangedNotification? right) -> bool
+static LibTmux.TmuxPaneModeChangedNotification.operator ==(LibTmux.TmuxPaneModeChangedNotification? left, LibTmux.TmuxPaneModeChangedNotification? right) -> bool
 static LibTmux.TmuxPanePausedEvent.operator !=(LibTmux.TmuxPanePausedEvent? left, LibTmux.TmuxPanePausedEvent? right) -> bool
 static LibTmux.TmuxPanePausedEvent.operator ==(LibTmux.TmuxPanePausedEvent? left, LibTmux.TmuxPanePausedEvent? right) -> bool
+static LibTmux.TmuxPasteBufferChangedNotification.operator !=(LibTmux.TmuxPasteBufferChangedNotification? left, LibTmux.TmuxPasteBufferChangedNotification? right) -> bool
+static LibTmux.TmuxPasteBufferChangedNotification.operator ==(LibTmux.TmuxPasteBufferChangedNotification? left, LibTmux.TmuxPasteBufferChangedNotification? right) -> bool
+static LibTmux.TmuxPasteBufferDeletedNotification.operator !=(LibTmux.TmuxPasteBufferDeletedNotification? left, LibTmux.TmuxPasteBufferDeletedNotification? right) -> bool
+static LibTmux.TmuxPasteBufferDeletedNotification.operator ==(LibTmux.TmuxPasteBufferDeletedNotification? left, LibTmux.TmuxPasteBufferDeletedNotification? right) -> bool
+static LibTmux.TmuxSessionChangedNotification.operator !=(LibTmux.TmuxSessionChangedNotification? left, LibTmux.TmuxSessionChangedNotification? right) -> bool
+static LibTmux.TmuxSessionChangedNotification.operator ==(LibTmux.TmuxSessionChangedNotification? left, LibTmux.TmuxSessionChangedNotification? right) -> bool
+static LibTmux.TmuxSessionRenamedNotification.operator !=(LibTmux.TmuxSessionRenamedNotification? left, LibTmux.TmuxSessionRenamedNotification? right) -> bool
+static LibTmux.TmuxSessionRenamedNotification.operator ==(LibTmux.TmuxSessionRenamedNotification? left, LibTmux.TmuxSessionRenamedNotification? right) -> bool
+static LibTmux.TmuxSessionWindowChangedNotification.operator !=(LibTmux.TmuxSessionWindowChangedNotification? left, LibTmux.TmuxSessionWindowChangedNotification? right) -> bool
+static LibTmux.TmuxSessionWindowChangedNotification.operator ==(LibTmux.TmuxSessionWindowChangedNotification? left, LibTmux.TmuxSessionWindowChangedNotification? right) -> bool
+static LibTmux.TmuxSessionsChangedNotification.operator !=(LibTmux.TmuxSessionsChangedNotification? left, LibTmux.TmuxSessionsChangedNotification? right) -> bool
+static LibTmux.TmuxSessionsChangedNotification.operator ==(LibTmux.TmuxSessionsChangedNotification? left, LibTmux.TmuxSessionsChangedNotification? right) -> bool
+static LibTmux.TmuxSize.Cells(int value) -> LibTmux.TmuxSize
+static LibTmux.TmuxSize.Parse(System.ReadOnlySpan<char> text) -> LibTmux.TmuxSize
+static LibTmux.TmuxSize.Parse(string! text) -> LibTmux.TmuxSize
+static LibTmux.TmuxSize.Percent(int value) -> LibTmux.TmuxSize
+static LibTmux.TmuxSize.TryParse(System.ReadOnlySpan<char> text, out LibTmux.TmuxSize result) -> bool
+static LibTmux.TmuxSize.TryParse(string? text, out LibTmux.TmuxSize result) -> bool
+static LibTmux.TmuxSize.operator !=(LibTmux.TmuxSize left, LibTmux.TmuxSize right) -> bool
+static LibTmux.TmuxSize.operator ==(LibTmux.TmuxSize left, LibTmux.TmuxSize right) -> bool
+static LibTmux.TmuxSubscriptionChangedNotification.operator !=(LibTmux.TmuxSubscriptionChangedNotification? left, LibTmux.TmuxSubscriptionChangedNotification? right) -> bool
+static LibTmux.TmuxSubscriptionChangedNotification.operator ==(LibTmux.TmuxSubscriptionChangedNotification? left, LibTmux.TmuxSubscriptionChangedNotification? right) -> bool
 static LibTmux.TmuxVersion.CheckMinimumSupportedVersionAsync(bool throwIfUnsupported = true, string! tmuxBinaryPath = "tmux", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static LibTmux.TmuxVersion.DetectAsync(string! tmuxBinaryPath = "tmux", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.TmuxVersion>!
 static LibTmux.TmuxVersion.DetectStringAsync(string! tmuxBinaryPath = "tmux", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
@@ -2240,6 +2483,14 @@ static LibTmux.TmuxVersion.operator >(LibTmux.TmuxVersion left, LibTmux.TmuxVers
 static LibTmux.TmuxVersion.operator >=(LibTmux.TmuxVersion left, LibTmux.TmuxVersion right) -> bool
 static LibTmux.TmuxWait.UntilAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! probe, System.TimeSpan timeout, System.TimeSpan interval, bool throwOnTimeout = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static LibTmux.TmuxWait.UntilAsync<T>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! probe, System.Func<T, bool>! predicate, System.TimeSpan timeout, System.TimeSpan interval, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static LibTmux.TmuxWindowAddedNotification.operator !=(LibTmux.TmuxWindowAddedNotification? left, LibTmux.TmuxWindowAddedNotification? right) -> bool
+static LibTmux.TmuxWindowAddedNotification.operator ==(LibTmux.TmuxWindowAddedNotification? left, LibTmux.TmuxWindowAddedNotification? right) -> bool
+static LibTmux.TmuxWindowClosedNotification.operator !=(LibTmux.TmuxWindowClosedNotification? left, LibTmux.TmuxWindowClosedNotification? right) -> bool
+static LibTmux.TmuxWindowClosedNotification.operator ==(LibTmux.TmuxWindowClosedNotification? left, LibTmux.TmuxWindowClosedNotification? right) -> bool
+static LibTmux.TmuxWindowPaneChangedNotification.operator !=(LibTmux.TmuxWindowPaneChangedNotification? left, LibTmux.TmuxWindowPaneChangedNotification? right) -> bool
+static LibTmux.TmuxWindowPaneChangedNotification.operator ==(LibTmux.TmuxWindowPaneChangedNotification? left, LibTmux.TmuxWindowPaneChangedNotification? right) -> bool
+static LibTmux.TmuxWindowRenamedNotification.operator !=(LibTmux.TmuxWindowRenamedNotification? left, LibTmux.TmuxWindowRenamedNotification? right) -> bool
+static LibTmux.TmuxWindowRenamedNotification.operator ==(LibTmux.TmuxWindowRenamedNotification? left, LibTmux.TmuxWindowRenamedNotification? right) -> bool
 static LibTmux.UnbindKeyRequest.operator !=(LibTmux.UnbindKeyRequest? left, LibTmux.UnbindKeyRequest? right) -> bool
 static LibTmux.UnbindKeyRequest.operator ==(LibTmux.UnbindKeyRequest? left, LibTmux.UnbindKeyRequest? right) -> bool
 static LibTmux.UnsafeTmuxFilter.operator !=(LibTmux.UnsafeTmuxFilter? left, LibTmux.UnsafeTmuxFilter? right) -> bool
@@ -2267,12 +2518,16 @@ virtual LibTmux.TmuxEvent.EqualityContract.get -> System.Type!
 virtual LibTmux.TmuxEvent.Equals(LibTmux.TmuxEvent? other) -> bool
 virtual LibTmux.TmuxEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual LibTmux.TmuxInterceptor.Invoke(LibTmux.TmuxInvocation! invocation, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<LibTmux.TmuxCommandResult!>!>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<LibTmux.TmuxCommandResult!>!
+virtual LibTmux.TmuxNotification.EqualityContract.get -> System.Type!
+virtual LibTmux.TmuxNotification.Equals(LibTmux.TmuxNotification? other) -> bool
+virtual LibTmux.TmuxNotification.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override LibTmux.CapturePanePosition.Equals(object obj) -> bool
 ~override LibTmux.CapturePanePosition.ToString() -> string
 ~override LibTmux.PaneId.Equals(object obj) -> bool
 ~override LibTmux.ServerGeneration.Equals(object obj) -> bool
 ~override LibTmux.ServerGeneration.ToString() -> string
 ~override LibTmux.SessionId.Equals(object obj) -> bool
+~override LibTmux.TmuxSize.Equals(object obj) -> bool
 ~override LibTmux.TmuxVersion.Equals(object obj) -> bool
 ~override LibTmux.WindowEntityKey.Equals(object obj) -> bool
 ~override LibTmux.WindowId.Equals(object obj) -> bool

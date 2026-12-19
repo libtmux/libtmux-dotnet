@@ -15,12 +15,15 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+- `Control.tryParseNotification` returning `TmuxNotification option`. (#277)
 - `Server.tryFindSessionByName`, `Session.createWindowNamed`, `Pane.sendEnter`,
   and `Options.tryGetRaw`, `Options.setRaw`, `Options.unset`. (#276)
 
 ### Fixed
 
 ### Changed
+
+- `Server.newSession` maps `SplitSize` directly to `TmuxSize`. (#277)
 
 ### Removed
 

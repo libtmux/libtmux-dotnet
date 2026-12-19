@@ -360,7 +360,7 @@ public sealed partial class Pane
     [UnsupportedOSPlatform("windows")]
     public Task<Pane> SetWidthAsync(int width, CancellationToken cancellationToken = default) =>
         ResizeAsync(
-            new ResizePaneRequest { Width = width.ToString(CultureInfo.InvariantCulture) },
+            new ResizePaneRequest { Width = TmuxSize.Cells(width) },
             cancellationToken);
 
     /// <summary>Sets this pane's height.</summary>
@@ -370,7 +370,7 @@ public sealed partial class Pane
     [UnsupportedOSPlatform("windows")]
     public Task<Pane> SetHeightAsync(int height, CancellationToken cancellationToken = default) =>
         ResizeAsync(
-            new ResizePaneRequest { Height = height.ToString(CultureInfo.InvariantCulture) },
+            new ResizePaneRequest { Height = TmuxSize.Cells(height) },
             cancellationToken);
 
     /// <summary>Sets this pane's title.</summary>
@@ -443,8 +443,8 @@ public sealed partial class Pane
             arguments.Add(CommandFlagCatalog.GetResizeDirectionFlag(direction));
         }
 
-        AddValue(arguments, "-x", request.Width);
-        AddValue(arguments, "-y", request.Height);
+        AddValue(arguments, "-x", request.Width?.ToTmuxArgument());
+        AddValue(arguments, "-y", request.Height?.ToTmuxArgument());
         if (request.Zoom)
         {
             arguments.Add("-Z");
@@ -564,7 +564,7 @@ public sealed partial class Pane
 
         // A percentage flag exists but is broken from 3.4 through 3.6, so a
         // size of any shape rides the one flag that works everywhere.
-        AddValue(arguments, "-l", request.Size);
+        AddValue(arguments, "-l", request.Size?.ToTmuxArgument());
         if (request.Before || request.Direction is PaneDirection.Above or PaneDirection.Left)
         {
             arguments.Add("-b");

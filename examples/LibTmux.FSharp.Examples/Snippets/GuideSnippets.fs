@@ -637,7 +637,8 @@ module internal GuideSnippets =
             let! laidOut =
                 window.SelectLayoutAsync(SelectLayoutRequest(Layout = "even-horizontal"), cancellationToken)
 
-            let! resized = split.ResizeAsync(ResizePaneRequest(Height = "10"), cancellationToken)
+            let! resized =
+                split.ResizeAsync(ResizePaneRequest(Height = TmuxSize.Cells 10), cancellationToken)
 
             do! server.Buffers.SetAsync("fsharp-ready", "fsharp-guide", cancellationToken = cancellationToken)
             let! contents = server.Buffers.GetAsync("fsharp-guide", cancellationToken)

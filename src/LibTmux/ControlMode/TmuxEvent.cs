@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace LibTmux;
 
 /// <summary>One thing a tmux control client reported without being asked.</summary>
@@ -19,12 +21,24 @@ public abstract record TmuxEvent;
 /// </param>
 public sealed record TmuxOutputEvent(PaneId PaneId, string Data) : TmuxEvent;
 
-/// <summary>A notification this library does not parse further.</summary>
+/// <summary>A notification emitted by tmux outside pane output, pause, continue, and exit.</summary>
 /// <param name="Name">The notification name without its leading percent, such as <c>window-add</c>.</param>
-/// <param name="Arguments">The words tmux printed after the name, unparsed.</param>
+/// <param name="Arguments">The words tmux printed after the name.</param>
+/// <remarks>
+/// Call <see cref="TryParse(out TmuxNotification?)" /> to decode recognized tmux
+/// notifications into typed <see cref="TmuxNotification" /> records. Unknown
+/// or malformed notifications remain accessible here without faulting the stream.
+/// </remarks>
 public sealed record TmuxNotificationEvent(
     string Name,
-    IReadOnlyList<string> Arguments) : TmuxEvent;
+    IReadOnlyList<string> Arguments) : TmuxEvent
+{
+    /// <summary>Attempts to parse this notification into a typed <see cref="TmuxNotification" /> record.</summary>
+    /// <param name="notification">The parsed notification when recognized and well-formed.</param>
+    /// <returns><see langword="true" /> when parsed; otherwise <see langword="false" />.</returns>
+    public bool TryParse([NotNullWhen(true)] out TmuxNotification? notification) =>
+        TmuxNotificationParser.TryParse(Name, Arguments, out notification);
+}
 
 /// <summary>Reports notifications discarded because the bounded event buffer was full.</summary>
 /// <param name="Count">The discarded events represented by this report.</param>

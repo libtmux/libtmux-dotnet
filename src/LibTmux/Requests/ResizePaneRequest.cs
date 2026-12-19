@@ -9,8 +9,8 @@ public sealed record ResizePaneRequest : ITmuxRequest<Pane>
 {
     private readonly ResizeDirection? _direction;
     private readonly int? _adjustment;
-    private readonly string? _width;
-    private readonly string? _height;
+    private readonly TmuxSize? _width;
+    private readonly TmuxSize? _height;
 
     /// <summary>Gets the edge to move.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not a defined direction.</exception>
@@ -48,26 +48,26 @@ public sealed record ResizePaneRequest : ITmuxRequest<Pane>
     }
 
     /// <summary>Gets the explicit width in cells or as a percentage.</summary>
-    /// <exception cref="ArgumentException">The value is not a positive number of cells or a percentage.</exception>
-    public string? Width
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Width
     {
         get => _width;
         init
         {
-            ValidateExtent(value, nameof(Width));
+            TmuxSize.Validate(value, nameof(Width));
 
             _width = value;
         }
     }
 
     /// <summary>Gets the explicit height in cells or as a percentage.</summary>
-    /// <exception cref="ArgumentException">The value is not a positive number of cells or a percentage.</exception>
-    public string? Height
+    /// <exception cref="ArgumentOutOfRangeException">The value is <see langword="default" /> (<see cref="TmuxSize.Value" /> is zero).</exception>
+    public TmuxSize? Height
     {
         get => _height;
         init
         {
-            ValidateExtent(value, nameof(Height));
+            TmuxSize.Validate(value, nameof(Height));
 
             _height = value;
         }
@@ -123,27 +123,6 @@ public sealed record ResizePaneRequest : ITmuxRequest<Pane>
         }
 
         return Adjustment;
-    }
-
-    private static void ValidateExtent(string? value, string parameterName)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        string digits = value.EndsWith('%') ? value[..^1] : value;
-
-        // Zero is rejected with the negatives it already refused: tmux coerces
-        // it to one rather than honouring it, so accepting it would agree to a
-        // size the caller did not ask for.
-        if (digits.Length == 0 || !digits.All(char.IsAsciiDigit)
-            || digits.TrimStart('0').Length == 0)
-        {
-            throw new ArgumentException(
-                "An extent is a positive number of cells or a percentage.",
-                parameterName);
-        }
     }
 
     /// <summary>Returns a pane-resize request as one tmux command.</summary>

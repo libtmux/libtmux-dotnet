@@ -462,6 +462,73 @@ public sealed class ControlModeSessionTests
     }
 
     [UnixFact]
+    public async Task Live_control_mode_notifications_parse_into_typed_records()
+    {
+        TmuxFeatureSupport.RequireControl();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
+        await using IControlModeSession control = await server.EnterControlModeAsync(
+            cancellationToken: token);
+
+        await control.SubscribeSessionAsync("typed-sub", "session_windows", token);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        await using IAsyncEnumerator<TmuxEvent> events = control.Events.GetAsyncEnumerator(timeout.Token);
+
+        Window added = await session.CreateWindowAsync("initial", token);
+        _ = await added.RenameAsync("two words", token);
+        Pane split = await added.SplitPaneAsync(cancellationToken: token);
+        _ = await split.SelectAsync(cancellationToken: token);
+        _ = await session.RenameAsync("renamed session", token);
+        await server.Buffers.SetAsync("hello", "typed-buf", cancellationToken: token);
+        await server.Buffers.DeleteAsync("typed-buf", cancellationToken: token);
+        await added.KillAsync(cancellationToken: token);
+
+        List<TmuxNotification> parsed = [];
+        List<string> rawNotifications = [];
+        List<string> Missing()
+        {
+            List<string> missing = [];
+            if (!parsed.OfType<TmuxWindowAddedNotification>().Any(n => n.WindowId == added.Id && n.Linked)) missing.Add("window-add");
+            if (!parsed.OfType<TmuxWindowRenamedNotification>().Any(n => n.WindowId == added.Id && n.Name == "two words" && n.Linked)) missing.Add("window-renamed");
+            if (!parsed.OfType<TmuxLayoutChangedNotification>().Any(n => n.WindowId == added.Id && !string.IsNullOrEmpty(n.Layout) && !string.IsNullOrEmpty(n.VisibleLayout))) missing.Add("layout-change");
+            if (!parsed.OfType<TmuxWindowPaneChangedNotification>().Any(n => n.WindowId == added.Id && n.PaneId == split.Id)) missing.Add("window-pane-changed");
+            if (!parsed.OfType<TmuxSessionRenamedNotification>().Any(n => n.SessionId == session.Id && n.Name == "renamed session")) missing.Add("session-renamed");
+            if (!parsed.OfType<TmuxPasteBufferChangedNotification>().Any(n => n.Name == "typed-buf")) missing.Add("paste-buffer-changed");
+            if (!parsed.OfType<TmuxPasteBufferDeletedNotification>().Any(n => n.Name == "typed-buf")) missing.Add("paste-buffer-deleted");
+            if (!parsed.OfType<TmuxWindowClosedNotification>().Any(n => n.WindowId == added.Id && n.Linked)) missing.Add("window-close");
+            if (!parsed.OfType<TmuxSubscriptionChangedNotification>().Any(n => n.Name == "typed-sub" && n.SessionId == session.Id && n.WindowId is null && n.WindowIndex is null && n.PaneId is null && !string.IsNullOrEmpty(n.Value))) missing.Add("subscription-changed");
+            return missing;
+        }
+
+        try
+        {
+            while (Missing().Count > 0 && await events.MoveNextAsync())
+            {
+                if (events.Current is TmuxNotificationEvent wire)
+                {
+                    rawNotifications.Add($"{wire.Name}:[{string.Join("|", wire.Arguments)}]");
+                    if (wire.TryParse(out TmuxNotification? typed))
+                    {
+                        parsed.Add(typed);
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+            // Fall through so Assert.True reports missing and raw notifications.
+        }
+
+        List<string> missing = Missing();
+        Assert.True(
+            missing.Count == 0,
+            $"Missing typed notifications: {string.Join(", ", missing)}; raw: {string.Join("; ", rawNotifications)}");
+    }
+
+    [UnixFact]
     public async Task WatchAsync_ends_cleanly_and_typed_when_the_observed_pane_is_killed()
     {
         TmuxFeatureSupport.RequireControl();
