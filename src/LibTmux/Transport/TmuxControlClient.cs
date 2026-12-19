@@ -20,47 +20,210 @@ internal sealed record OwnControlClient(string Name, string SessionId);
 /// </para>
 /// <para>
 /// It starts when a command first needs it, and only against a server that has
-/// a session to attach to. It ends when its session or the server does; the
-/// next command starts it again, or runs on a process when no session remains.
+/// a session to attach to. It ends when its session or the server does, when
+/// evicted explicitly by teardown, or when idle past <see cref="DefaultIdleTimeout" />.
 /// </para>
 /// </remarks>
 [UnsupportedOSPlatform("windows")]
-#pragma warning disable CA1001 // Lives as long as the process; the client ends with its server.
-internal sealed class TmuxControlClient
-#pragma warning restore CA1001
+internal sealed class TmuxControlClient : IDisposable
 {
-    private static readonly ConcurrentDictionary<string, TmuxControlClient> Registry = new(StringComparer.Ordinal);
+    internal static readonly TimeSpan DefaultIdleTimeout = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
+    internal const int DefaultMaxRegistryEntries = 256;
 
+    private static readonly ConcurrentDictionary<string, TmuxControlClient> Registry = new(StringComparer.Ordinal);
+    private static long _lastSweepTimestamp = TimeProvider.System.GetTimestamp();
+
+    private readonly string _endpoint;
+    private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _idleTimeout;
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    // 0 = idle, > 0 = active users, -1 = evicted and disposed (terminal).
+    private int _state;
+    private volatile bool _evicted;
+    private long _lastActivityTimestamp;
     private ControlModeSession? _session;
     private volatile OwnControlClient? _own;
     private volatile bool _blocked;
-    private string? _configuredPath;
+    private volatile string? _configuredPath;
     private volatile string? _watchedPath;
     private (ulong Device, ulong Inode)? _watchedIdentity;
     private volatile DaemonVerdict? _daemon;
 
     private sealed record DaemonVerdict((ulong Device, ulong Inode)? Socket, bool Safe);
 
-    /// <summary>Gets the shared client for an endpoint, creating it on first use.</summary>
-    /// <param name="endpoint">The endpoint's fingerprint.</param>
-    /// <returns>The client holder.</returns>
-    /// <param name="socketPath">The socket path the connection was given, when it was given one.</param>
-    internal static TmuxControlClient For(string endpoint, string? socketPath = null)
+    /// <summary>Rents a <see cref="TmuxControlClient" /> so eviction cannot dispose its gate mid-use.</summary>
+    internal readonly struct Lease : IDisposable
     {
-        TmuxControlClient client = Registry.GetOrAdd(endpoint, static _ => new TmuxControlClient());
-        client._configuredPath ??= socketPath;
-        return client;
+        private readonly TmuxControlClient _client;
+        private readonly bool _acquired;
+
+        internal Lease(TmuxControlClient client, bool acquired)
+        {
+            _client = client;
+            _acquired = acquired;
+        }
+
+        internal TmuxControlClient Client => _client;
+
+        public void Dispose()
+        {
+            if (_acquired)
+            {
+                _client.ReleaseLease();
+            }
+        }
     }
 
-    /// <summary>Gets the client holder for an endpoint, or null when none was ever created.</summary>
+    private TmuxControlClient(string endpoint, TimeProvider timeProvider, TimeSpan idleTimeout)
+    {
+        _endpoint = endpoint;
+        _timeProvider = timeProvider;
+        _idleTimeout = idleTimeout;
+        _lastActivityTimestamp = timeProvider.GetTimestamp();
+    }
+
+    /// <summary>Gets the current number of entries held in the process-wide registry.</summary>
+    internal static int RegistryCount => Registry.Count;
+
+    /// <summary>Gets the shared client for an endpoint, creating it on first use.</summary>
+    /// <param name="endpoint">The endpoint's fingerprint.</param>
+    /// <param name="socketPath">The socket path the connection was given, when it was given one.</param>
+    /// <param name="timeProvider">Clock for idle-timeout tracking.</param>
+    /// <param name="idleTimeout">Idle eviction threshold.</param>
+    /// <returns>The client holder.</returns>
+    internal static TmuxControlClient For(
+        string endpoint,
+        string? socketPath = null,
+        TimeProvider? timeProvider = null,
+        TimeSpan? idleTimeout = null)
+    {
+        using Lease lease = Acquire(endpoint, socketPath, timeProvider, idleTimeout);
+        return lease.Client;
+    }
+
+    /// <summary>Acquires a leased shared client for an endpoint, sweeping stale entries first.</summary>
+    internal static Lease Acquire(
+        string endpoint,
+        string? socketPath = null,
+        TimeProvider? timeProvider = null,
+        TimeSpan? idleTimeout = null)
+    {
+        TimeProvider clock = timeProvider ?? TimeProvider.System;
+        TimeSpan timeout = idleTimeout ?? DefaultIdleTimeout;
+        MaybeSweepIdle();
+
+        while (true)
+        {
+            TmuxControlClient candidate = Registry.GetOrAdd(
+                endpoint,
+                key => new TmuxControlClient(key, clock, timeout));
+            if (candidate.TryAcquireLease())
+            {
+                if (socketPath is not null)
+                {
+                    candidate._configuredPath ??= socketPath;
+                }
+
+                return new Lease(candidate, acquired: true);
+            }
+
+            _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(endpoint, candidate));
+        }
+    }
+
+    private static void MaybeSweepIdle()
+    {
+        long now = TimeProvider.System.GetTimestamp();
+        long previous = Volatile.Read(ref _lastSweepTimestamp);
+        bool intervalElapsed = TimeProvider.System.GetElapsedTime(previous, now) >= SweepInterval;
+        if (Registry.Count < DefaultMaxRegistryEntries && !intervalElapsed)
+        {
+            return;
+        }
+
+        if (intervalElapsed && Interlocked.CompareExchange(ref _lastSweepTimestamp, now, previous) != previous)
+        {
+            return;
+        }
+
+        _ = SweepIdle(DefaultMaxRegistryEntries);
+    }
+
+    /// <summary>Gets the client holder for an endpoint, or null when none is registered.</summary>
     /// <param name="endpoint">The endpoint's fingerprint.</param>
     /// <returns>The client holder, or null.</returns>
     internal static TmuxControlClient? Find(string endpoint) =>
-        Registry.TryGetValue(endpoint, out TmuxControlClient? client) ? client : null;
+        Registry.TryGetValue(endpoint, out TmuxControlClient? client) && !client._evicted ? client : null;
+
+    /// <summary>Removes and disposes the shared client for an endpoint, if present.</summary>
+    /// <param name="endpoint">The endpoint's fingerprint.</param>
+    internal static async Task EvictAsync(string endpoint)
+    {
+        if (!Registry.TryRemove(endpoint, out TmuxControlClient? client))
+        {
+            return;
+        }
+
+        await client.ShutdownAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Removes idle entries that have exited or exceeded their idle timeout, and enforces an optional cap.</summary>
+    /// <param name="maxEntries">Maximum entries to keep by evicting oldest idle entries first.</param>
+    /// <returns>The number of entries evicted.</returns>
+    internal static int SweepIdle(int maxEntries = DefaultMaxRegistryEntries)
+    {
+        int evicted = 0;
+        List<(KeyValuePair<string, TmuxControlClient> Pair, TimeSpan Elapsed)>? overflowCandidates = null;
+
+        foreach (KeyValuePair<string, TmuxControlClient> pair in Registry)
+        {
+            TmuxControlClient client = pair.Value;
+            if (Volatile.Read(ref client._state) != 0)
+            {
+                continue;
+            }
+
+            bool dead = client._evicted || client._session is { IsRunning: false };
+            TimeSpan elapsed = client._timeProvider.GetElapsedTime(Volatile.Read(ref client._lastActivityTimestamp));
+            if (dead || elapsed >= client._idleTimeout)
+            {
+                if (client.TryEvictIfIdle())
+                {
+                    evicted++;
+                }
+            }
+            else if (Registry.Count > maxEntries)
+            {
+                overflowCandidates ??= [];
+                overflowCandidates.Add((pair, elapsed));
+            }
+        }
+
+        if (overflowCandidates is not null && Registry.Count > maxEntries)
+        {
+            // Evict longest-idle entries first across potentially mixed TimeProviders.
+            overflowCandidates.Sort(static (left, right) => right.Elapsed.CompareTo(left.Elapsed));
+            foreach ((KeyValuePair<string, TmuxControlClient> pair, _) in overflowCandidates)
+            {
+                if (Registry.Count <= maxEntries)
+                {
+                    break;
+                }
+
+                if (pair.Value.TryEvictIfIdle())
+                {
+                    evicted++;
+                }
+            }
+        }
+
+        return evicted;
+    }
 
     /// <summary>Gets the running client's identity, or null when none is attached.</summary>
-    internal OwnControlClient? Own => _session is { IsRunning: true } ? _own : null;
+    internal OwnControlClient? Own => !_evicted && _session is { IsRunning: true } ? _own : null;
 
     /// <summary>Notes that a session may exist, so a failed attach is worth trying again.</summary>
     internal void MayHaveSession() => _blocked = false;
@@ -68,11 +231,35 @@ internal sealed class TmuxControlClient
     /// <summary>Returns the running client, starting one if a session can be attached.</summary>
     /// <param name="start">Starts a client process.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
-    /// <returns>The client, or null when the server has no session to attach to.</returns>
+    /// <returns>The client, or null when the server has no session to attach to or this holder was evicted.</returns>
     internal async Task<ControlModeSession?> GetAsync(
         Func<ControlModeSession> start,
         CancellationToken cancellationToken)
     {
+        if (!TryAcquireLease())
+        {
+            return null;
+        }
+
+        try
+        {
+            return await GetCoreAsync(start, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            ReleaseLease();
+        }
+    }
+
+    private async Task<ControlModeSession?> GetCoreAsync(
+        Func<ControlModeSession> start,
+        CancellationToken cancellationToken)
+    {
+        if (_evicted)
+        {
+            return null;
+        }
+
         if (_session is { IsRunning: true } running)
         {
             if (NamesTheSocketItAttachedTo())
@@ -95,6 +282,11 @@ internal sealed class TmuxControlClient
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_evicted)
+            {
+                return null;
+            }
+
             if (_session is { IsRunning: true } again)
             {
                 return again;
@@ -127,8 +319,14 @@ internal sealed class TmuxControlClient
                 var joined = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _ = Task.Run(() => FollowAsync(started, joined), CancellationToken.None);
                 string sessionId = await joined.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-                if (!started.IsRunning)
+                if (!started.IsRunning || _evicted)
                 {
+                    if (_evicted)
+                    {
+                        _ = started.DisposeAsync().AsTask();
+                        return null;
+                    }
+
                     throw new TmuxProtocolException(
                         "The control client ended as it attached.",
                         TmuxDispatchState.NotDispatched);
@@ -138,6 +336,7 @@ internal sealed class TmuxControlClient
                 _watchedIdentity = _watchedPath is null ? null : UnixFileIdentity.TryRead(_watchedPath);
                 _own = new OwnControlClient(name, sessionId);
                 _session = started;
+                TouchActivity();
                 return started;
             }
             catch (Exception)
@@ -166,17 +365,16 @@ internal sealed class TmuxControlClient
     /// <param name="floor">The oldest version the client may attach to.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>True when the client may attach; false when the server is older or cannot be read.</returns>
-    /// <remarks>
-    /// A running client was attached to a server that passed. The answer is kept
-    /// for as long as the socket path names the same file; a new server makes a
-    /// new socket, so it is asked again. An unreadable version is not kept, since
-    /// it usually means no server is running yet.
-    /// </remarks>
     internal async Task<bool> DaemonIsAtLeastAsync(
         Func<CancellationToken, Task<TmuxVersion?>> read,
         TmuxVersion floor,
         CancellationToken cancellationToken)
     {
+        if (_evicted)
+        {
+            return false;
+        }
+
         if (_session is { IsRunning: true })
         {
             return true;
@@ -224,6 +422,111 @@ internal sealed class TmuxControlClient
             // It ended with what it was attached to; that is the answer.
         }
     }
+
+    /// <summary>Marks the holder evicted and disposes its session and gate once idle.</summary>
+    public void Dispose()
+    {
+        _evicted = true;
+        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
+        ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        _own = null;
+        if (session is not null)
+        {
+            _ = session.DisposeAsync().AsTask();
+        }
+
+        TryFinalizeDisposal();
+    }
+
+    internal async Task ShutdownAsync()
+    {
+        _evicted = true;
+        _ = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
+        ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        _own = null;
+        if (session is not null)
+        {
+            try
+            {
+                await session.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The server or client is shutting down either way.
+            }
+        }
+
+        TryFinalizeDisposal();
+    }
+
+    private bool TryAcquireLease()
+    {
+        while (true)
+        {
+            if (_evicted)
+            {
+                return false;
+            }
+
+            int current = Volatile.Read(ref _state);
+            if (current < 0)
+            {
+                return false;
+            }
+
+            if (Interlocked.CompareExchange(ref _state, current + 1, current) == current)
+            {
+                if (_evicted)
+                {
+                    ReleaseLease();
+                    return false;
+                }
+
+                TouchActivity();
+                return true;
+            }
+        }
+    }
+
+    private void ReleaseLease()
+    {
+        TouchActivity();
+        if (Interlocked.Decrement(ref _state) == 0 && _evicted)
+        {
+            TryFinalizeDisposal();
+        }
+    }
+
+    private bool TryEvictIfIdle()
+    {
+        if (Interlocked.CompareExchange(ref _state, -1, 0) != 0)
+        {
+            return false;
+        }
+
+        _evicted = true;
+        bool removed = Registry.TryRemove(new KeyValuePair<string, TmuxControlClient>(_endpoint, this));
+        ControlModeSession? session = Interlocked.Exchange(ref _session, null);
+        _own = null;
+        if (session is not null)
+        {
+            _ = session.DisposeAsync().AsTask();
+        }
+
+        _gate.Dispose();
+        return removed;
+    }
+
+    private void TryFinalizeDisposal()
+    {
+        if (Interlocked.CompareExchange(ref _state, -1, 0) == 0)
+        {
+            _gate.Dispose();
+        }
+    }
+
+    private void TouchActivity() =>
+        Volatile.Write(ref _lastActivityTimestamp, _timeProvider.GetTimestamp());
 
     // One system call: the path is read again and must name the file it did
     // when the client attached. A client that cannot tell checks nothing.
@@ -286,6 +589,16 @@ internal sealed class TmuxControlClient
             _ = joined.TrySetException(new TmuxProtocolException(
                 "The control client ended before it joined a session.",
                 TmuxDispatchState.NotDispatched));
+            bool wasCurrent = false;
+            if (ReferenceEquals(_session, session))
+            {
+                wasCurrent = Interlocked.CompareExchange(ref _session, null, session) == session;
+                if (wasCurrent)
+                {
+                    _own = null;
+                }
+            }
+
             try
             {
                 await session.DisposeAsync().ConfigureAwait(false);
@@ -293,6 +606,12 @@ internal sealed class TmuxControlClient
             catch (Exception)
             {
                 // Nothing is left to report to.
+            }
+
+            // Sweep dead entry from the registry when this session ended and no replacement exists.
+            if (wasCurrent && _session is null)
+            {
+                _ = TryEvictIfIdle();
             }
         }
     }

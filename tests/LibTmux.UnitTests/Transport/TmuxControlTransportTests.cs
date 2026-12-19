@@ -104,13 +104,14 @@ public sealed class TmuxControlTransportTests
         CancellationToken token = TestContext.Current.CancellationToken;
         var processed = new List<string>();
         int started = 0;
+        string endpoint = $"unit-{Guid.NewGuid():N}";
         var transport = new TmuxControlTransport(
             (request, _) =>
             {
                 processed.Add(request.LogicalArguments[0]);
                 return Task.FromResult(new TmuxCommandResult(request.LogicalArguments, 0, default, default, [], []));
             },
-            TmuxControlClient.For($"unit-{Guid.NewGuid():N}"),
+            () => TmuxControlClient.Acquire(endpoint),
             () =>
             {
                 started++;
@@ -133,7 +134,7 @@ public sealed class TmuxControlTransportTests
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         var started = new List<ScriptedClient>();
-        TmuxControlClient client = TmuxControlClient.For($"unit-{Guid.NewGuid():N}");
+        string endpoint = $"unit-{Guid.NewGuid():N}";
         var transport = new TmuxControlTransport(
             (request, _) =>
             {
@@ -146,7 +147,7 @@ public sealed class TmuxControlTransportTests
 
                 return Task.FromResult(new TmuxCommandResult(request.LogicalArguments, 0, default, default, [], []));
             },
-            client,
+            () => TmuxControlClient.Acquire(endpoint),
             () =>
             {
                 var next = new ScriptedClient(endAfterIdentity: false, endOnCommand: false);
@@ -323,13 +324,14 @@ public sealed class TmuxControlTransportTests
                     : command.Contains("'big'", StringComparison.Ordinal) ? ["one", "two", "three", "four"] : [],
             };
             var processed = new List<string[]>();
+            string endpoint = $"unit-{Guid.NewGuid():N}";
             var transport = new TmuxControlTransport(
                 (request, _) =>
                 {
                     processed.Add([.. request.Commands[0]]);
                     return Task.FromResult(new TmuxCommandResult(request.LogicalArguments, 0, default, default, [], []));
                 },
-                TmuxControlClient.For($"unit-{Guid.NewGuid():N}"),
+                () => TmuxControlClient.Acquire(endpoint),
                 () => new ControlModeSession(client, limits: limits),
                 () => TmuxVersion.Parse(version));
             return new Probe(client, processed, transport);
@@ -353,14 +355,14 @@ public sealed class TmuxControlTransportTests
 
     private static TmuxControlTransport Create(List<string> processed, bool endAfterIdentity, bool endOnCommand)
     {
-        TmuxControlClient client = TmuxControlClient.For($"unit-{Guid.NewGuid():N}");
+        string endpoint = $"unit-{Guid.NewGuid():N}";
         return new TmuxControlTransport(
             (request, _) =>
             {
                 processed.Add(request.LogicalArguments[0]);
                 return Task.FromResult(new TmuxCommandResult(request.LogicalArguments, 0, default, default, [], []));
             },
-            client,
+            () => TmuxControlClient.Acquire(endpoint),
             () => new ControlModeSession(new ScriptedClient(endAfterIdentity, endOnCommand)));
     }
 

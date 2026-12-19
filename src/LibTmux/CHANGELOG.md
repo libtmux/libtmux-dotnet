@@ -17,7 +17,20 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `TmuxTransportMode` (`Automatic`, `Process`) and
+  `ServerConnectionOptions.TransportMode` let callers opt a connection into
+  one process per one-shot command without setting
+  `LIBTMUX_CONTROL_TRANSPORT=0`. (#273)
+
 ### Fixed
+
+- Shared control-client registry entries are evicted on `Server.KillAsync` and
+  `OwnedServerScope.DisposeAsync`, swept when their session ends, bounded by
+  an entry cap, and evicted after idle timeout without leaking `tmux -C`
+  clients across ephemeral sockets. (#272)
+- `FormatProjection` caches the ASCII row-separator bytes once per process so
+  framed listing decoding does not re-encode and allocate the separator on
+  every call. (#274)
 
 ### Changed
 

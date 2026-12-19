@@ -88,6 +88,11 @@ public sealed partial class Server
             deadline.Token.ThrowIfCancellationRequested();
             if (identity is not { } selected)
             {
+                if (Connection is { } absentConnection)
+                {
+                    await TmuxControlClient.EvictAsync(absentConnection.GetEndpointFingerprint()).ConfigureAwait(false);
+                }
+
                 return;
             }
 
@@ -96,6 +101,11 @@ public sealed partial class Server
             if (process is { } daemon)
             {
                 await WaitForDaemonExitAsync(daemon, deadline.Token).ConfigureAwait(false);
+            }
+
+            if (Connection is { } connection)
+            {
+                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException error) when (deadline.Expired && !cancellationToken.IsCancellationRequested)
@@ -648,10 +658,20 @@ public sealed class OwnedServerScope : IAsyncDisposable
                 }
             }
 
+            if (Value.Connection is { } connection)
+            {
+                await TmuxControlClient.EvictAsync(connection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
+
             attempt.SetResult();
         }
         catch (Exception error)
         {
+            if (Value.Connection is { } failedConnection)
+            {
+                await TmuxControlClient.EvictAsync(failedConnection.GetEndpointFingerprint()).ConfigureAwait(false);
+            }
+
             attempt.SetException(error);
         }
     }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
+using LibTmux.Internal;
 
 namespace LibTmux.IntegrationTests.Transport;
 
@@ -388,7 +389,7 @@ public sealed class ControlTransportTests
                     TmuxBinaryPath = raw.TmuxBinaryPath,
                     SocketPath = raw.SocketPath,
                     ConfigurationFile = "/dev/null",
-                    ForceProcessTransport = forceProcessTransport,
+                    TransportMode = forceProcessTransport ? TmuxTransportMode.Process : TmuxTransportMode.Automatic,
                 },
                 token);
             Session session = Assert.Single(await server.GetSessionsAsync(token));
@@ -434,6 +435,115 @@ public sealed class ControlTransportTests
         // unaffected.
         Assert.Equal(0, await ClientsAfterAReadAsync("0"));
         Assert.Equal(1, await ClientsAfterAReadAsync("1"));
+    }
+
+    [UnixFact]
+    public async Task TransportMode_Process_starts_no_control_client_even_when_env_enables_it()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        await RawTmuxTestContext.SkipBelowControlClientAsync(token);
+
+        foreach (string? envSetting in new string?[] { null, "1" })
+        {
+            ServerConnectionOptions options = new()
+            {
+                TmuxBinaryPath = raw.TmuxBinaryPath,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+                TransportMode = TmuxTransportMode.Process,
+                ChildEnvironment = envSetting is null
+                    ? null
+                    : new Dictionary<string, string?> { ["LIBTMUX_CONTROL_TRANSPORT"] = envSetting },
+            };
+            Server server = await Server.ConnectAsync(options, token);
+            _ = await server.GetSessionsAsync(token);
+            Assert.Empty(await ControlClientsAsync(raw, token));
+        }
+    }
+
+    [UnixFact]
+    public async Task KillAsync_and_OwnedServerScope_DisposeAsync_evict_control_client_registry_entries()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await RawTmuxTestContext.SkipBelowControlClientAsync(token);
+
+        // OwnedServerScope.DisposeAsync eviction
+        string ownedFingerprint;
+        await using (OwnedServerScope owned = await Server.CreateOwnedAsync(
+            new ServerConnectionOptions
+            {
+                TmuxBinaryPath = RawTmuxTestContext.ConfiguredBinary,
+                SocketName = $"ltcs-evict-own-{Guid.NewGuid():N}",
+                ConfigurationFile = "/dev/null",
+            },
+            token))
+        {
+            _ = await owned.Value.CreateSessionAsync(new NewSessionRequest { Name = "work" }, token);
+            _ = await owned.Value.GetSessionsAsync(token);
+            ownedFingerprint = owned.Value.Connection!.GetEndpointFingerprint();
+            Assert.NotNull(TmuxControlClient.Find(ownedFingerprint));
+        }
+
+        Assert.Null(TmuxControlClient.Find(ownedFingerprint));
+
+        // Server.KillAsync eviction
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        _ = await server.GetSessionsAsync(token);
+        string killedFingerprint = server.Connection!.GetEndpointFingerprint();
+        Assert.NotNull(TmuxControlClient.Find(killedFingerprint));
+
+        await server.KillAsync(token);
+        Assert.Null(TmuxControlClient.Find(killedFingerprint));
+    }
+
+    [UnixFact]
+    public async Task Ephemeral_owned_servers_leave_no_lingering_control_clients_or_registry_entries()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await RawTmuxTestContext.SkipBelowControlClientAsync(token);
+
+        var fingerprints = new List<string>();
+        var clientPids = new List<int>();
+        for (int index = 0; index < 10; index++)
+        {
+            await using OwnedServerScope owned = await Server.CreateOwnedAsync(
+                new ServerConnectionOptions
+                {
+                    TmuxBinaryPath = RawTmuxTestContext.ConfiguredBinary,
+                    SocketName = $"ltcs-eph-{index}-{Guid.NewGuid():N}",
+                    ConfigurationFile = "/dev/null",
+                },
+                token);
+            _ = await owned.Value.CreateSessionAsync(new NewSessionRequest { Name = "work" }, token);
+            _ = await owned.Value.GetSessionsAsync(token);
+            string fingerprint = owned.Value.Connection!.GetEndpointFingerprint();
+            fingerprints.Add(fingerprint);
+            TmuxControlClient holder = Assert.IsType<TmuxControlClient>(TmuxControlClient.Find(fingerprint));
+            OwnControlClient own = Assert.IsType<OwnControlClient>(holder.Own);
+            clientPids.Add(int.Parse(own.Name["client-".Length..], CultureInfo.InvariantCulture));
+        }
+
+        // Check each owned endpoint and client PID individually because sibling
+        // test classes share the process-wide registry while running in parallel.
+        foreach (string fingerprint in fingerprints)
+        {
+            Assert.Null(TmuxControlClient.Find(fingerprint));
+        }
+
+        foreach (int pid in clientPids)
+        {
+            try
+            {
+                using Process client = Process.GetProcessById(pid);
+                Assert.True(client.HasExited, $"Control client PID {pid} is still running.");
+            }
+            catch (ArgumentException)
+            {
+                // Process already exited and was reaped.
+            }
+        }
     }
 
     [UnixFact]
