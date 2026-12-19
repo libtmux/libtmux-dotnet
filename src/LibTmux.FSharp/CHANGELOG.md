@@ -15,6 +15,16 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
+### Fixed
+
+### Changed
+
+### Removed
+
+## [0.3.1] — 2026-12-19
+
+### Added
+
 - `Session.newWindowFromSpec`, `Pane.splitWith`, `Window.resizeTo`, and
   `Pane.resizeTo` add native F# wrappers over `WindowSpec`, `SplitSpec`, and
   `TmuxSize`. (#266)
@@ -236,7 +246,8 @@ No entries for `LibTmux.FSharp`.
   handles and snapshots. It pins the matching `LibTmux` version;
   `Selection.exactlyOne` is unsupported under NativeAOT. (#35)
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.3.0
 [0.2.1]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.1
 [0.2.0]: https://github.com/libtmux/libtmux-dotnet/releases/tag/v0.2.0
