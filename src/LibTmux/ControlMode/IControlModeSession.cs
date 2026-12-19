@@ -14,6 +14,24 @@ namespace LibTmux;
 /// buffered events when the control stream fails.
 /// </para>
 /// </remarks>
+/// <example>
+/// <code>
+/// await using IControlModeSession control =
+///     await server.EnterControlModeAsync(cancellationToken: ct);
+/// await control.SendAsync(
+///     TmuxCommand.Create("new-window", "-d", "-n", "build"), ct);
+/// await foreach (TmuxEvent ev in control.Events.WithCancellation(ct))
+/// {
+///     if (ev is TmuxNotificationEvent note
+///         &amp;&amp; note.TryParse(out TmuxNotification? parsed)
+///         &amp;&amp; parsed is TmuxWindowAddedNotification added)
+///     {
+///         Console.WriteLine(added.WindowId);
+///         break;
+///     }
+/// }
+/// </code>
+/// </example>
 public interface IControlModeSession : IAsyncDisposable
 {
     /// <summary>Reads what tmux reports for as long as the client runs.</summary>

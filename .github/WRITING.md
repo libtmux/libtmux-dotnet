@@ -144,9 +144,10 @@ Use semantic XML tags (`<see cref="..."/>`, `<paramref name="..."/>`,
 bare `<inheritdoc />` (with no `cref`) only where inheritance carries identical
 semantics (`Equals`, `GetHashCode`, `Dispose`, interface implementations).
 
-`<example>` and `<code>` appear only on `LibTmuxException`, where the exception
-filter pattern warrants an inline snippet; worked examples live in READMEs and
-`docs/`.
+`<example>` and `<code>` appear only on `LibTmuxException` (for the exception
+filter pattern) and on the core entry types (`Server`, `Session`, `Window`,
+`Pane`, `TmuxOptions`, `TmuxChain`, and `IControlModeSession`) as short
+snippets matching real signatures; worked examples live in READMEs and `docs/`.
 
 ## Source comments
 

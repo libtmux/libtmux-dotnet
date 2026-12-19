@@ -21,6 +21,11 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- `Server`, `Session`, `Window`, `Pane`, `TmuxOptions`, `TmuxChain`, and
+  `IControlModeSession` add concise `<example>` XML documentation blocks;
+  `Server`, `Session`, `Window`, and `Pane` tighten type-level `<remarks>`.
+  (#285)
+
 ### Removed
 
 ## [0.2.0] — 2026-12-19

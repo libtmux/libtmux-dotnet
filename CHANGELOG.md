@@ -29,6 +29,16 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Changed
 
+- `README.md` and `src/LibTmux/README.md` switch wait examples to
+  `Pane.SendTextAndWaitAsync`, separate live `-f` `Query*Async` from
+  full-snapshot `QueryPlan<T>`, fix the query field count to 50 descriptors,
+  and update Trimming/NativeAOT notes and mode tables. (#285)
+- `docs/benchmarks/runs/2026-12-19-tmux-3.8.{json,md}` records tmux 3.8
+  `net10.0` `ModeBenchmarks` and refreshes `docs/modes/matrix.md` and
+  `docs/benchmarks/README.md`. (#285)
+- `ReadmePackageListTests` checks the documented query field count,
+  `src/LibTmux/README.md` parity, and single F# logo markers. (#285)
+
 ### Removed
 
 ## [0.2.0] — 2026-12-19

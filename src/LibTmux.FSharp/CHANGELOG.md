@@ -19,6 +19,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- `src/LibTmux.FSharp/README.md` removes duplicate `<!-- libtmux-logo -->`
+  wrapper blocks. (#285)
+
 ### Removed
 
 ## [0.2.0] — 2026-12-19

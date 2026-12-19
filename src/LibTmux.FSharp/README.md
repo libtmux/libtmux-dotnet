@@ -7,10 +7,6 @@
 </div>
 <!-- /libtmux-logo -->
 
-<!-- libtmux-logo -->
-<div align="center">
-<!-- /libtmux-logo -->
-
 # LibTmux.FSharp
 
 [![LibTmux.FSharp](https://img.shields.io/nuget/v/LibTmux.FSharp?label=LibTmux.FSharp)](https://www.nuget.org/packages/LibTmux.FSharp)
@@ -21,10 +17,6 @@ panes and clients with typed filters, [type and wait][api-fs-pane-sendandwait]
 for what a pane prints, and [run a command][api-fs-pane-run] to its exit status.
 Every function works on the [LibTmux](https://www.nuget.org/packages/LibTmux)
 core objects.
-
-<!-- libtmux-logo -->
-</div>
-<!-- /libtmux-logo -->
 
 [![build](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml/badge.svg)](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml)
 [![tmux matrix](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet-tmux.yml/badge.svg)](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet-tmux.yml)

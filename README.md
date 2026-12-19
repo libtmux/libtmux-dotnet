@@ -29,7 +29,7 @@ buffers, for tmux **3.3a and newer** on **net8.0** and **net10.0**.
 [Run a command][api-pane-runasync] and read its exit status,
 [find][api-session-getwindowsasync] and
 [filter][api-query-queryextensions-matching] what a server holds,
-[type into a pane and wait][api-tmuxwait-untilasync] for the answer, and choose
+[type into a pane and wait][api-pane-sendtextandwaitasync] for the answer, and choose
 [how a call reaches tmux][api-server-entercontrolmodeasync].
 
 Add the C# client, or [`LibTmux.FSharp`](src/LibTmux.FSharp/README.md) for F#:
@@ -198,26 +198,19 @@ if (result.ExitStatus != 3 || !result.Output.Contains("hello"))
 
 It prints nothing and throws if the status or the line is wrong.
 
-### [`TmuxWait.UntilAsync`][api-tmuxwait-untilasync]: wait for what a command prints
+### [`Pane.SendTextAndWaitAsync`][api-pane-sendtextandwaitasync]: type and wait for output
 
-For input a shell command cannot carry, type it and wait. tmux accepts a command
-before the shell has finished it, so the example waits for the result:
+Type a line, press Enter once, and wait for output that appears after the send
+without matching an earlier screen or the shell echo:
 
 ```csharp run
-await pane.SendTextAsync("echo hello-from-libtmux", cancellationToken: ct);
-await pane.SendEnterAsync(ct);
-
-// tmux accepts a command before the shell has finished it, so the result is
-// waited for rather than assumed.
-string output = await TmuxWait.UntilAsync(
-    async token => string.Join(
-        '\n', await pane.CaptureAsync(cancellationToken: token)),
-    text => text.Contains("hello-from-libtmux", StringComparison.Ordinal),
-    TimeSpan.FromSeconds(10),
-    TimeSpan.FromMilliseconds(20));
+PaneWaitResult waited = await pane.SendTextAndWaitAsync(
+    "echo $((6 * 7))", "42", TimeSpan.FromSeconds(10), ct);
+Console.WriteLine(waited.Outcome);
 ```
 
-It returns once the pane shows the line.
+It returns once a new line contains `42`. For arbitrary conditions, use
+[`TmuxWait.UntilAsync`][api-tmuxwait-untilasync].
 
 ## Split, resize, and close panes
 
@@ -269,18 +262,33 @@ IEnumerable<Window> building = windows.Where(
     each => each.Name.StartsWith("build", StringComparison.Ordinal));
 ```
 
-### [`QueryExtensions.Matching`][api-query-queryextensions-matching]: declarative filters over what you hold
+### [`QueryExtensions.Matching`][api-query-queryextensions-matching]: portable, AOT-safe filters
 
-It turns an expression into a portable document, or throws; it never quietly
-falls back to filtering in memory:
+For filters you validate or serialize, the concrete `Session`, `Window`, `Pane`,
+and `Client` overloads of `Matching` and `CompileSession`/`CompileWindow`/
+`CompilePane`/`CompileClient` are reflection-free and NativeAOT-safe:
 
 ```csharp run
 using LibTmux;
 using LibTmux.Query;
 
 IReadOnlyList<Session> sessions = await server.GetSessionsAsync(ct);
-IReadOnlyList<Session> building = sessions.Matching<Session>(
-    session => session.Name.StartsWith("build", StringComparison.Ordinal));
+IReadOnlyList<Session> building = sessions.Matching(
+    s => s.Name.StartsWith("build", StringComparison.Ordinal));
+```
+
+### Live `-f` row-narrowing queries
+
+`QuerySessionsAsync`, `QueryWindowsAsync`, `QueryPanesAsync`, and
+`QueryClientsAsync` push supported predicates directly to tmux's `-f` flag
+without capturing a full server snapshot:
+
+```csharp run
+using LibTmux;
+
+IReadOnlyList<Session> live = await server.QuerySessionsAsync(
+    s => s.Name.StartsWith("build", StringComparison.Ordinal), ct);
+Console.WriteLine(live.Count);
 ```
 
 ### [`QueryExtensions.Translate`][api-query-queryextensions-translate]: the same filter as a document
@@ -300,16 +308,16 @@ It prints the document's target, [`Session`][api-session].
 
 - The document uses stable wire names: [`Session.Name`][api-session-name] is
   `session_name` and [`Client.IsControlClient`][api-client-iscontrolclient] is
-  `client_control_mode`. The catalog carries all twelve queryable fields.
+  `client_control_mode`. The catalog carries all 50 queryable fields.
 - A field outside the catalog throws. [`UnsafeTmuxFilter`][api-unsafetmuxfilter]
   is the separate opt-in for native tmux `-f` filters.
 
-### [`QueryPlan<T>`][api-query-queryplan]: what runs in tmux, what runs here
+### [`QueryPlan<T>`][api-query-queryplan]: full-snapshot query planning
 
-[`QueryExtensions.Plan`][api-query-queryextensions-plan] splits a filter against
-the tmux version [`Server.InspectAsync`][api-server-inspectasync] reports: an
-exact leading part runs inside tmux and the rest runs locally. The plan says
-which, and it runs when you ask:
+Unlike live `-f` `Query*Async` calls, `QueryPlan<T>.ExecuteAsync` retains the
+complete snapshot payload. [`QueryExtensions.Plan`][api-query-queryextensions-plan]
+splits a filter against the version [`Server.InspectAsync`][api-server-inspectasync]
+reports so you can inspect what ran in tmux versus locally:
 
 ```csharp run
 Server inspected = await server.InspectAsync(ct)
@@ -346,14 +354,12 @@ a value carries the text it reported alongside the readings that text supports:
 ```csharp run
 using LibTmux;
 
-await window.Options.SetAsync(
-    new SetOptionRequest("automatic-rename", "off"), ct);
-TmuxOption option = (await window.Options.GetAsync(
-    new GetOptionRequest("automatic-rename"), ct))[0];
+await window.Options.SetAsync("automatic-rename", "off", ct);
+TmuxOption? option = await window.Options.GetAsync("automatic-rename", ct);
 
 Console.WriteLine(
-    $"{option.Value.Raw} flag={option.Value.Boolean} "
-    + $"number={option.Value.Integer}");
+    $"{option?.Value.Raw} flag={option?.Value.Boolean} "
+    + $"number={option?.Value.Integer}");
 ```
 
 It prints the raw value, its flag reading, and its number reading.
@@ -406,9 +412,9 @@ chains work on every supported tmux; explicit control mode needs tmux 3.7+.
 
 | Mode | Flip it on | Dispatch | What one more command costs |
 |---|---|---|---|
-| **[One-shot](docs/modes/one-shot.md)** | [`session.CreateWindowAsync(…)`][api-session-createwindowasync] | one command, awaited | another round trip on a shared client; a process for the few commands that cannot use it |
-| **[Control](docs/modes/control-mode.md)** | [`server.EnterControlModeAsync(ct)`][api-server-entercontrolmodeasync] | one client, streamed | another round trip — **~0.2 ms** |
-| **[Chained](docs/modes/chaining.md)** | [`server.Chain()…ExecuteAsync(ct)`][api-server-chain] | N batched, one invocation | more bytes on one command line — **~0.02 ms** |
+| **[One-shot](docs/modes/one-shot.md)** | [`session.CreateWindowAsync(…)`][api-session-createwindowasync] | one command, awaited | another round trip on a shared client — **~0.26 ms** (tmux 3.7+) |
+| **[Control](docs/modes/control-mode.md)** | [`server.EnterControlModeAsync(ct)`][api-server-entercontrolmodeasync] | one client, streamed | another round trip — **~0.20 ms** |
+| **[Chained](docs/modes/chaining.md)** | [`server.Chain()…ExecuteAsync(ct)`][api-server-chain] | N batched, one invocation | more bytes on one command line — **~0.01 ms** |
 
 Each figure is the marginal cost of one more command. Timings move with the
 machine: the [recorded run](docs/benchmarks/README.md) has the distribution and
@@ -420,8 +426,7 @@ the host, and [Choosing a mode](docs/modes/matrix.md) has allocations.
 using LibTmux;
 
 // One-shot: a command, a typed object back.
-Window built = await session.CreateWindowAsync(
-    new NewWindowRequest { Name = "build" }, ct);
+Window built = await session.CreateWindowAsync("build", ct);
 Console.WriteLine(built.Name);
 ```
 
@@ -706,10 +711,10 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
   support for .NET 8 on November 10, 2026. [Microsoft's support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows has
   only the read-only [`LibTmux.Psmux` preview](docs/psmux.md), also best effort.
-- **Trimming and NativeAOT.** The `LibTmux` core is analyzed for both.
-  [`Compile`][api-query-queryextensions-compile] and
-  [`Matching`][api-query-queryextensions-matching] resolve properties by name, so
-  they warn trimmed callers to preserve the filtered types' public properties.
+- **Trimming and NativeAOT.** Concrete `Compile*`, concrete `Matching`, and
+  live `Query*Async` are NativeAOT-safe. Only generic
+  [`Compile<T>`][api-query-queryextensions-compile] and
+  [`Matching<T>`][api-query-queryextensions-matching] warn trimmed callers.
 
 ## Documentation
 
@@ -761,6 +766,7 @@ See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
 [api-pane-refreshasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-refreshasync/
 [api-pane-resizeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-resizeasync/
 [api-pane-runasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-runasync/
+[api-pane-sendtextandwaitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextandwaitasync/
 [api-pane-sendtextasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextasync/
 [api-pane-splitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-splitasync/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
