@@ -889,6 +889,7 @@ module Chain =
 
     /// <summary>Arranges the current window with a typed tmux layout; the chain checks the name before tmux sees it.</summary>
     /// <exception cref="T:System.ArgumentException">A custom layout string is blank, or <c>Chain.run</c> rejects an unrecognised custom layout string.</exception>
+    /// <exception cref="T:LibTmux.TmuxUnsupportedOnReleaseException">A custom layout form requires a newer tmux release when <c>Chain.run</c> validates the chain.</exception>
     val setLayout: layout: Layout -> chain: TmuxChain -> TmuxChain
 
     /// <summary>Appends any command, such as a typed request's <c>ToCommand</c>.</summary>

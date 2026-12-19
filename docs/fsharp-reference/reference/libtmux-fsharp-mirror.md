@@ -45,6 +45,10 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `IncompleteSnapshotException` The session was not read through a server.
 
+`TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
+
+`StaleServerGenerationException` The server daemon restarted after the handle was read.
+
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L170)
 
 <a name="startRefreshing"></a>
@@ -66,6 +70,10 @@ The caller owns and asynchronously disposes the returned mirror.
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;ServerMirror&gt;</span></code>
 
 [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) The interval is negative.
+
+`TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
+
+`StaleServerGenerationException` The server daemon restarted after the handle was read.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L173)
 

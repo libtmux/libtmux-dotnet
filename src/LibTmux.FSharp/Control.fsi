@@ -34,11 +34,15 @@ module Control =
     /// The caller owns and asynchronously disposes the returned client. On a
     /// server with several sessions, <c>enterSession</c> attaches to a chosen one.
     /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
+    /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
     val enter: cancellationToken: CancellationToken -> server: LibTmux.Server -> Task<IControlModeSession>
 
     /// <summary>Opens a control client attached to a session.</summary>
     /// <remarks>The caller owns and asynchronously disposes the returned client.</remarks>
     /// <exception cref="T:LibTmux.IncompleteSnapshotException">The session was not read through a server.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
+    /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
     val enterSession: cancellationToken: CancellationToken -> session: LibTmux.Session -> Task<IControlModeSession>
 
     /// <summary>Runs work with an owned control client and disposes it after the returned task completes.</summary>
@@ -52,6 +56,8 @@ module Control =
     /// used session; for a chosen one, pass <c>enterSession</c>'s client to
     /// <c>useSession</c>.
     /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
+    /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
     val withSession:
         cancellationToken: CancellationToken ->
         work: (IControlModeSession -> Task<'State>) ->
@@ -138,11 +144,15 @@ module Mirror =
     /// <summary>Mirrors the server an anchor session belongs to, capturing on each announcement.</summary>
     /// <remarks>The caller owns and asynchronously disposes the returned mirror.</remarks>
     /// <exception cref="T:LibTmux.IncompleteSnapshotException">The session was not read through a server.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
+    /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
     val start: cancellationToken: CancellationToken -> anchor: LibTmux.Session -> Task<ServerMirror>
 
     /// <summary>Mirrors a server, also capturing whenever it has been quiet for an interval.</summary>
     /// <remarks>The caller owns and asynchronously disposes the returned mirror.</remarks>
     /// <exception cref="T:System.ArgumentOutOfRangeException">The interval is negative.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.</exception>
+    /// <exception cref="T:LibTmux.StaleServerGenerationException">The server daemon restarted after the handle was read.</exception>
     val startRefreshing:
         cancellationToken: CancellationToken -> every: TimeSpan -> anchor: LibTmux.Session -> Task<ServerMirror>
 

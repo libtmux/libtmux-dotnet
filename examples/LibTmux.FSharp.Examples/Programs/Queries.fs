@@ -137,7 +137,7 @@ let runAsync () =
         | Error MultipleMatches -> printfn "named: Error MultipleMatches"
 
         let formatNames (items: seq<string>) =
-            "[" + (items |> Seq.map (sprintf "\"%s\"") |> String.concat "; ") + "]"
+            "[" + (items |> Seq.map (fun s -> $"\"{s}\"") |> String.concat "; ") + "]"
 
         let formatIntOption (value: int option) =
             match value with

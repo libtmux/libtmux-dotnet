@@ -399,8 +399,9 @@ It prints the version tmux reported and whether it is 3.4 or newer.
   `TmuxVersionTooLowException` derives from it. Both carry `ActualVersion`,
   `SafeReleases`, the `CapabilityId` from [`capabilities.json`](capabilities.json)
   and the refused `Command`.
-- Every difference between 3.3a and 3.8 is
-  [recorded with the test that proves it](docs/parity/version-deltas.json).
+- Recorded feature differences across tmux 3.2a–3.7c are
+  [tracked with their proof tests](docs/parity/version-deltas.json); CI tests
+  through 3.8.
 - The library starts the `tmux` on `PATH`;
   [`ServerConnectionOptions.TmuxBinaryPath`][api-serverconnectionoptions] picks
   another binary.

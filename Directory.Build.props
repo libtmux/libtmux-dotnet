@@ -38,7 +38,7 @@
     <VersionPrefix>0.4.2</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- Each package's note links its own changelog, so a reader of one package
-         is not sent to the history of the other seven. The note still says the
+         is not sent to the history of the other eight. The note still says the
          suite shares one version, because that is why this release covers
          every package. Why one version covers the suite, and when that is
          revisited: ADR 0007. -->

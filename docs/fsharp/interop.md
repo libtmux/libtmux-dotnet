@@ -117,11 +117,11 @@ each documented on the function that raises it:
 | `TmuxPaneException` | A pane wait or `Pane.run` reaches a pane whose program had already exited, or a run reaches a pane in a mode or not at a POSIX shell. |
 | `TmuxWaitTimeoutException` | `Mirror.waitUntil` saw no matching view in time. Pane waits return `TimedOut` instead. |
 | `InvalidOperationException` | `Query.atMostOne` or `Selection.atMostOne` found several matches, a mirror ended before a wait's condition held, a second reader started on a control client, or `Server.createOwned` met a server already on the socket tmux picks. |
-| `TmuxSessionExistsException` | `Server.newSession` names a session that already exists. |
+| `TmuxSessionExistsException` | `Server.newSession` or `Server.newOwnedSession` names a session that already exists. |
 | `TmuxObjectNotFoundException` | A mirror's anchor session is gone; `Mirror.views` raises the failure that ended the mirror. |
 | `TmuxOptionException` | tmux rejected an option name or value, or reported one the key cannot read. |
 | `TmuxUnsupportedOnReleaseException` | A command is unsafe or unavailable on the running tmux release; catch this to cover every release refusal. |
-| `TmuxVersionTooLowException` | A raw client filter ran on tmux older than 3.4. It derives from `TmuxUnsupportedOnReleaseException`. |
+| `TmuxVersionTooLowException` | `Pane.run` or a raw client filter ran on tmux older than 3.4, or `Control.enter*`/`Control.withSession`/`Mirror.start*` ran on tmux older than 3.7. It derives from `TmuxUnsupportedOnReleaseException`. |
 | `IncompleteSnapshotException` | A captured relation or field was read that the capture did not include. |
 | `UnsupportedQueryExpressionException` | A `Filter.matches` pattern is invalid or longer than 1024 characters. |
 | `ArgumentException` | An argument is wrong before anything reaches tmux, such as an empty wait text or a negative retry count or delay. |

@@ -50,7 +50,7 @@ Returns: <code><span>LibTmuxException&#32;option</span></code>
 
 Matches a failure after tmux ran the command: tmux reported an error, or its answer could not be used.
 
-Running the command again repeats whatever it did; a read can simply be read again.
+Running the command again repeats whatever it did; a read can be repeated.
 
 **Parameters:**
 

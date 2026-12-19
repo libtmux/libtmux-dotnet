@@ -53,6 +53,10 @@ The caller owns and asynchronously disposes the returned client. On a
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;IControlModeSession&gt;</span></code>
 
+`TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
+
+`StaleServerGenerationException` The server daemon restarted after the handle was read.
+
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L80)
 
 <a name="enterSession"></a>
@@ -72,6 +76,10 @@ The caller owns and asynchronously disposes the returned client.
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;IControlModeSession&gt;</span></code>
 
 `IncompleteSnapshotException` The session was not read through a server.
+
+`TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
+
+`StaleServerGenerationException` The server daemon restarted after the handle was read.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L83)
 
@@ -254,5 +262,9 @@ The cancellation token starts the client; the work function forwards its
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;'State&gt;</span></code>
 
 Type parameters: 'State
+
+`TmuxVersionTooLowException` The server is older than tmux 3.7, which is the minimum safe release for explicit control mode.
+
+`StaleServerGenerationException` The server daemon restarted after the handle was read.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Control.fs#L89)
