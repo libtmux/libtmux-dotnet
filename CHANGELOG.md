@@ -25,7 +25,7 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Added
 
-- Target `net11.0` alongside `net10.0` LTS on SDK `11.0.101`, with `Roslyn 5.12.0`, `MSBuild 18.12.2`, `NuGet 8.0.1`, `FSharp.Core 11.0.102` (tooling/tests/examples), and `Microsoft.Extensions.*` `11.0.1` on `net11.0` / `10.0.16` on `net10.0`. (#318)
+- Target `net11.0` alongside `net10.0` LTS on SDK `11.0.101`, with `Roslyn 5.12.0`, `MSBuild 18.12.2`, `NuGet 8.0.1`, `FSharp.Core 11.0.102` (tooling/tests/examples), and `Microsoft.Extensions.Hosting` `11.0.1` on `net11.0` / `10.0.16` on `net10.0` (with `Logging.Abstractions`, `DependencyInjection.Abstractions`, and `Options` in-box on `net11.0` and `10.0.16` on `net10.0`). (#318)
 - Replace `tests/LibTmux.FSharp.Sdk8Consumer` with `tests/LibTmux.FSharp.Sdk10Consumer` targeting `net10.0` on SDK `10.0.405`. (#318)
 
 ### Fixed
