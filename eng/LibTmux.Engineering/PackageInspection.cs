@@ -114,7 +114,7 @@ internal static class PackageInspection
                     CheckDependencies(id, groups.Single(group => group.TargetFramework.GetShortFolderName() == framework), evaluated, expected);
                 }
 
-                CheckDocumentation(package, $"{prefix}/{id}.xml", id, inventory.RootElement);
+                CheckDocumentation(package, $"{prefix}/{id}.xml", id, framework, inventory.RootElement);
                 if (id == "LibTmux.FSharp")
                 {
                     var artifacts = inventory.RootElement.GetProperty("fsharpArtifacts").EnumerateArray()
@@ -246,7 +246,7 @@ internal static class PackageInspection
         Require(dependencies.Length == expected.Count && dependencies.All(dependency => expected.TryGetValue(dependency.Id, out var version) && version.Equals(dependency.VersionRange)), $"{id}/{group.TargetFramework.GetShortFolderName()}: dependencies or versions differ from evaluated project.");
     }
 
-    private static void CheckDocumentation(PackageArchiveReader package, string path, string id, JsonElement inventory)
+    private static void CheckDocumentation(PackageArchiveReader package, string path, string id, string framework, JsonElement inventory)
     {
         using var stream = package.GetStream(path);
         var documentation = XDocument.Load(stream);
@@ -256,7 +256,19 @@ internal static class PackageInspection
         var actual = members.ToDictionary(member => (string)member.Attribute("name")!, StringComparer.Ordinal);
         var documented = inventory.GetProperty("members").EnumerateArray()
             .Where(member => member.GetProperty("package").GetString() == id && !string.IsNullOrWhiteSpace(member.GetProperty("documentation").GetString())).ToArray();
-        Require(actual.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(documented.Select(member => member.GetProperty("id").GetString()!)), $"{path}: XML member identities differ from compiler documentation.");
+        HashSet<string> expectedIds;
+        if (inventory.TryGetProperty("documentedIdsByFramework", out var byFramework)
+            && byFramework.TryGetProperty(framework, out var frameworkPackages)
+            && frameworkPackages.TryGetProperty(id, out var packageIds))
+        {
+            expectedIds = packageIds.EnumerateArray().Select(item => item.GetString()!).ToHashSet(StringComparer.Ordinal);
+        }
+        else
+        {
+            expectedIds = documented.Select(member => member.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
+        }
+
+        Require(actual.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(expectedIds), $"{path}: XML member identities differ from compiler documentation.");
         foreach (var member in documented.Where(member => member.GetProperty("visibility").GetString() == "public"))
         {
             var identity = member.GetProperty("id").GetString()!;

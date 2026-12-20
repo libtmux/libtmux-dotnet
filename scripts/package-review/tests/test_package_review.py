@@ -14,7 +14,7 @@ import pytest
 
 RECIPE = Path(__file__).resolve().parents[1] / "package_review.py"
 VERSION = "0.0.0-review.1"
-ENGINEERING = "eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll"
+ENGINEERING = "eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll"
 
 
 @pytest.fixture
@@ -102,12 +102,13 @@ def review(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                 ("src/LibTmux.Mcp", "LibTmux.Mcp"),
                 ("eng/LibTmux.Engineering", "LibTmux.Engineering"),
             ):
-                directory = root / project / "bin/Release/net10.0"
+                tfm = "net11.0" if name == "LibTmux.Engineering" else "net10.0"
+                directory = root / project / f"bin/Release/{tfm}"
                 directory.mkdir(parents=True)
                 (directory / (name + ".dll")).write_bytes(b"compiled fixture")
                 (directory / (name + ".pdb")).write_bytes(b"symbols fixture")
                 (directory / (name + ".xml")).write_bytes(b"compiler documentation fixture")
-                intermediate = root / project / "obj/Release/net10.0"
+                intermediate = root / project / f"obj/Release/{tfm}"
                 intermediate.mkdir(parents=True)
                 (intermediate / (name + ".dll")).write_bytes(b"intermediate fixture")
         elif operation == "api-inventory":

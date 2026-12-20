@@ -37,7 +37,8 @@
     <InternalsVisibleTo Include="LibTmux.Psmux" />
     <InternalsVisibleTo Include="LibTmux.Query.Json" />
     <InternalsVisibleTo Include="LibTmux.Benchmarks" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- .NET 11 includes Logging.Abstractions and its source generator in-box. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Condition="'$(TargetFramework)' == 'net10.0'" />
     <ProjectReference Include="../LibTmux.Analyzers/LibTmux.Analyzers.csproj"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />

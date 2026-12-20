@@ -33,7 +33,7 @@ def inspect(directory: pathlib.Path, root: pathlib.Path = ROOT) -> subprocess.Co
     return subprocess.run(
         [
             "dotnet",
-            str(ROOT / "eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll"),
+            str(ROOT / "eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll"),
             "packages",
             str(root),
             str(directory),
