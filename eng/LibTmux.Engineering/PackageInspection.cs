@@ -256,17 +256,10 @@ internal static class PackageInspection
         var actual = members.ToDictionary(member => (string)member.Attribute("name")!, StringComparer.Ordinal);
         var documented = inventory.GetProperty("members").EnumerateArray()
             .Where(member => member.GetProperty("package").GetString() == id && !string.IsNullOrWhiteSpace(member.GetProperty("documentation").GetString())).ToArray();
-        HashSet<string> expectedIds;
-        if (inventory.TryGetProperty("documentedIdsByFramework", out var byFramework)
-            && byFramework.TryGetProperty(framework, out var frameworkPackages)
-            && frameworkPackages.TryGetProperty(id, out var packageIds))
-        {
-            expectedIds = packageIds.EnumerateArray().Select(item => item.GetString()!).ToHashSet(StringComparer.Ordinal);
-        }
-        else
-        {
-            expectedIds = documented.Select(member => member.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
-        }
+        Require(inventory.TryGetProperty("documentedIdsByFramework", out var byFramework), $"{path}: inventory is missing documentedIdsByFramework.");
+        Require(byFramework.TryGetProperty(framework, out var frameworkPackages), $"{path}: inventory is missing documentedIdsByFramework for {framework}.");
+        Require(frameworkPackages.TryGetProperty(id, out var packageIds), $"{path}: inventory is missing documentedIdsByFramework for {id} ({framework}).");
+        var expectedIds = packageIds.EnumerateArray().Select(item => item.GetString()!).ToHashSet(StringComparer.Ordinal);
 
         Require(actual.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(expectedIds), $"{path}: XML member identities differ from compiler documentation.");
         foreach (var member in documented.Where(member => member.GetProperty("visibility").GetString() == "public"))
