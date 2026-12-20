@@ -248,7 +248,7 @@ public sealed class SearchResultBudgetTests
                 "@1",
                 "$1",
                 matches,
-                new MatchedLine(-20_000, new string('x', 1_430))));
+                new MatchedLine(-20_000, new string('x', 1_453))));
 
         Assert.Equal(
             SearchMatchBudgetOutcome.ItemTooLarge,
