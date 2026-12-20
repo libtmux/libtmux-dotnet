@@ -20,7 +20,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
-FRAMEWORKS = ("net8.0", "net10.0")
+FRAMEWORKS = ("net10.0", "net11.0")
 # A unix socket address holds this many bytes. Each program makes a directory of
 # `libtmux-example-` and eight characters under its temporary directory, and its
 # socket is a file in it, the name being at longest this long.

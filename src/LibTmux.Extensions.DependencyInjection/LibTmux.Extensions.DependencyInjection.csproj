@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>LibTmux.Extensions.DependencyInjection</AssemblyName>
     <RootNamespace>LibTmux.Extensions.DependencyInjection</RootNamespace>
     <IsPackable>true</IsPackable>
@@ -15,8 +15,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LibTmux\LibTmux.csproj" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
-    <PackageReference Include="Microsoft.Extensions.Options" />
+    <!-- .NET 11 includes DI.Abstractions and Options in Microsoft.NETCore.App. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.Extensions.Options" Condition="'$(TargetFramework)' == 'net10.0'" />
   </ItemGroup>
 
 </Project>

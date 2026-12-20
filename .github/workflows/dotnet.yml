@@ -94,15 +94,6 @@ jobs:
       - name: Build
         run: dotnet build LibTmux.slnx --configuration Release --no-restore --warnaserror
 
-      - name: Unit tests (net8.0)
-        run: >
-          dotnet test
-          --project tests/LibTmux.UnitTests/LibTmux.UnitTests.csproj
-          --configuration Release
-          --framework net8.0
-          --no-build
-          --minimum-expected-tests 1
-
       - name: Unit tests (net10.0)
         run: >
           dotnet test
@@ -112,13 +103,12 @@ jobs:
           --no-build
           --minimum-expected-tests 1
 
-      - name: F# unit tests (net8.0)
-        id: fsharp-unit-net8
+      - name: Unit tests (net11.0)
         run: >
           dotnet test
-          --project tests/LibTmux.FSharp.Tests/LibTmux.FSharp.Tests.fsproj
+          --project tests/LibTmux.UnitTests/LibTmux.UnitTests.csproj
           --configuration Release
-          --framework net8.0
+          --framework net11.0
           --no-build
           --minimum-expected-tests 1
 
@@ -129,6 +119,16 @@ jobs:
           --project tests/LibTmux.FSharp.Tests/LibTmux.FSharp.Tests.fsproj
           --configuration Release
           --framework net10.0
+          --no-build
+          --minimum-expected-tests 1
+
+      - name: F# unit tests (net11.0)
+        id: fsharp-unit-net11
+        run: >
+          dotnet test
+          --project tests/LibTmux.FSharp.Tests/LibTmux.FSharp.Tests.fsproj
+          --configuration Release
+          --framework net11.0
           --no-build
           --minimum-expected-tests 1
 
@@ -154,7 +154,7 @@ jobs:
 
       - name: Inspect the packages
         run: >
-          dotnet eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll
+          dotnet eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll
           packages . artifacts/packages artifacts/api-inventory.json
 
       - name: Package mutation tests
@@ -191,16 +191,6 @@ jobs:
           tests/LibTmux.PackageConsumer/LibTmux.PackageConsumer.csproj
           --configfile tests/NuGet.config
 
-      - name: Package consumer on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-package-consumer
-        run: >-
-          dotnet run
-          --project tests/LibTmux.PackageConsumer/LibTmux.PackageConsumer.csproj
-          --configuration Release
-          --framework net8.0
-          --no-restore
-
       - name: Package consumer on net10.0
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-package-consumer
@@ -211,6 +201,16 @@ jobs:
           --framework net10.0
           --no-restore
 
+      - name: Package consumer on net11.0
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-package-consumer
+        run: >-
+          dotnet run
+          --project tests/LibTmux.PackageConsumer/LibTmux.PackageConsumer.csproj
+          --configuration Release
+          --framework net11.0
+          --no-restore
+
       - name: 'F# package consumer: restore'
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-package-consumer
@@ -219,18 +219,7 @@ jobs:
           tests/LibTmux.FSharp.PackageConsumer/LibTmux.FSharp.PackageConsumer.fsproj
           --configfile tests/NuGet.config
 
-      - name: F# package consumer on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-package-consumer
-        run: >-
-          dotnet run
-          --project tests/LibTmux.FSharp.PackageConsumer/LibTmux.FSharp.PackageConsumer.fsproj
-          --configuration Release
-          --framework net8.0
-          --no-restore
-
       - name: F# package consumer on net10.0
-        id: fsharp-package-consumer
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-package-consumer
         run: >-
@@ -240,29 +229,40 @@ jobs:
           --framework net10.0
           --no-restore
 
+      - name: F# package consumer on net11.0
+        id: fsharp-package-consumer
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-package-consumer
+        run: >-
+          dotnet run
+          --project tests/LibTmux.FSharp.PackageConsumer/LibTmux.FSharp.PackageConsumer.fsproj
+          --configuration Release
+          --framework net11.0
+          --no-restore
+
       # An F# application compiles against its own SDK's FSharp.Core, so the
       # package has to load with the oldest one a supported SDK supplies.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '8.0.4xx'
+          dotnet-version: '10.0.4xx'
 
-      - name: 'F# SDK 8 consumer: check the SDK'
+      - name: 'F# SDK 10 consumer: check the SDK'
         env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk8-consumer
-        working-directory: tests/LibTmux.FSharp.Sdk8Consumer
-        run: dotnet --version | grep --quiet '^8\.0\.4'
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk10-consumer
+        working-directory: tests/LibTmux.FSharp.Sdk10Consumer
+        run: dotnet --version | grep --quiet '^10\.0\.4'
 
-      - name: 'F# SDK 8 consumer: restore'
+      - name: 'F# SDK 10 consumer: restore'
         env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk8-consumer
-        working-directory: tests/LibTmux.FSharp.Sdk8Consumer
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk10-consumer
+        working-directory: tests/LibTmux.FSharp.Sdk10Consumer
         run: dotnet restore --configfile ../NuGet.config
 
-      - name: F# SDK 8 consumer
-        id: fsharp-sdk8-consumer
+      - name: F# SDK 10 consumer
+        id: fsharp-sdk10-consumer
         env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk8-consumer
-        working-directory: tests/LibTmux.FSharp.Sdk8Consumer
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-sdk10-consumer
+        working-directory: tests/LibTmux.FSharp.Sdk10Consumer
         run: >-
           env -u TMUX -u TMUX_PANE -u LIBTMUX_SOCKET
           -u LIBTMUX_SOCKET_PATH -u LIBTMUX_SOCKET_NAME
@@ -291,7 +291,7 @@ jobs:
         id: fsharp-readme-quickstart
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-quickstart
-        run: uv run scripts/example-programs/example_programs.py quickstart --framework net8.0 --framework net10.0
+        run: uv run scripts/example-programs/example_programs.py quickstart --framework net10.0 --framework net11.0
 
       - name: 'F# packed example console: restore'
         env:
@@ -303,18 +303,6 @@ jobs:
           --configfile tests/NuGet.config
           -p:UsePackageReferences=true
 
-      - name: F# packed example console on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-packed-examples
-          LIBTMUX_FSHARP_EXPECT_PACKED: '1'
-        run: >-
-          dotnet run
-          --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
-          --configuration Release
-          --framework net8.0
-          --no-restore
-          -p:UsePackageReferences=true
-
       - name: F# packed example console on net10.0
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-packed-examples
@@ -324,6 +312,18 @@ jobs:
           --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
           --configuration Release
           --framework net10.0
+          --no-restore
+          -p:UsePackageReferences=true
+
+      - name: F# packed example console on net11.0
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-packed-examples
+          LIBTMUX_FSHARP_EXPECT_PACKED: '1'
+        run: >-
+          dotnet run
+          --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
+          --configuration Release
+          --framework net11.0
           --no-restore
           -p:UsePackageReferences=true
 
@@ -354,23 +354,6 @@ jobs:
           --runtime linux-x64
           --configfile tests/NuGet.config
 
-      - name: 'Ahead-of-time smoke test: publish net8.0'
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-aot-smoke
-        run: >-
-          dotnet publish
-          tests/LibTmux.AotSmoke/LibTmux.AotSmoke.csproj
-          --configuration Release
-          --framework net8.0
-          --runtime linux-x64
-          --no-restore
-
-      - name: Ahead-of-time smoke test on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-aot-smoke
-        run: >-
-          "tests/LibTmux.AotSmoke/bin/Release/net8.0/linux-x64/native/LibTmux.AotSmoke"
-
       - name: 'Ahead-of-time smoke test: publish net10.0'
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-aot-smoke
@@ -388,6 +371,23 @@ jobs:
         run: >-
           "tests/LibTmux.AotSmoke/bin/Release/net10.0/linux-x64/native/LibTmux.AotSmoke"
 
+      - name: 'Ahead-of-time smoke test: publish net11.0'
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-aot-smoke
+        run: >-
+          dotnet publish
+          tests/LibTmux.AotSmoke/LibTmux.AotSmoke.csproj
+          --configuration Release
+          --framework net11.0
+          --runtime linux-x64
+          --no-restore
+
+      - name: Ahead-of-time smoke test on net11.0
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-aot-smoke
+        run: >-
+          "tests/LibTmux.AotSmoke/bin/Release/net11.0/linux-x64/native/LibTmux.AotSmoke"
+
       - name: 'F# ahead-of-time smoke test: restore'
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
@@ -396,23 +396,6 @@ jobs:
           tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj
           --runtime linux-x64
           --configfile tests/NuGet.config
-
-      - name: 'F# ahead-of-time smoke test: publish net8.0'
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
-        run: >-
-          dotnet publish
-          tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj
-          --configuration Release
-          --framework net8.0
-          --runtime linux-x64
-          --no-restore
-
-      - name: F# ahead-of-time smoke test on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
-        run: >-
-          "tests/LibTmux.FSharp.AotSmoke/bin/Release/net8.0/linux-x64/native/LibTmux.FSharp.AotSmoke"
 
       - name: 'F# ahead-of-time smoke test: publish net10.0'
         env:
@@ -426,11 +409,28 @@ jobs:
           --no-restore
 
       - name: F# ahead-of-time smoke test on net10.0
-        id: fsharp-aot-smoke
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
         run: >-
           "tests/LibTmux.FSharp.AotSmoke/bin/Release/net10.0/linux-x64/native/LibTmux.FSharp.AotSmoke"
+
+      - name: 'F# ahead-of-time smoke test: publish net11.0'
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
+        run: >-
+          dotnet publish
+          tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj
+          --configuration Release
+          --framework net11.0
+          --runtime linux-x64
+          --no-restore
+
+      - name: F# ahead-of-time smoke test on net11.0
+        id: fsharp-aot-smoke
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-aot-smoke
+        run: >-
+          "tests/LibTmux.FSharp.AotSmoke/bin/Release/net11.0/linux-x64/native/LibTmux.FSharp.AotSmoke"
 
       - name: 'F# trimmed smoke test: restore'
         env:
@@ -442,26 +442,6 @@ jobs:
           --configfile tests/NuGet.config
           -p:PublishAot=false
           -p:PublishTrimmed=true
-
-      - name: 'F# trimmed smoke test: publish net8.0'
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-trimmed-smoke
-        run: >-
-          dotnet publish
-          tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj
-          --configuration Release
-          --framework net8.0
-          --runtime linux-x64
-          --no-restore
-          --output "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net8.0"
-          -p:PublishAot=false
-          -p:PublishTrimmed=true
-
-      - name: F# trimmed smoke test on net8.0
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-trimmed-smoke
-        run: >-
-          "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net8.0/LibTmux.FSharp.AotSmoke"
 
       - name: 'F# trimmed smoke test: publish net10.0'
         env:
@@ -478,27 +458,47 @@ jobs:
           -p:PublishTrimmed=true
 
       - name: F# trimmed smoke test on net10.0
-        id: fsharp-trimmed-smoke
         env:
           NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-trimmed-smoke
         run: >-
           "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net10.0/LibTmux.FSharp.AotSmoke"
 
-      - name: F# example console on net8.0
+      - name: 'F# trimmed smoke test: publish net11.0'
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-trimmed-smoke
         run: >-
-          dotnet run
-          --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
+          dotnet publish
+          tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj
           --configuration Release
-          --framework net8.0
-          --no-build
+          --framework net11.0
+          --runtime linux-x64
+          --no-restore
+          --output "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net11.0"
+          -p:PublishAot=false
+          -p:PublishTrimmed=true
+
+      - name: F# trimmed smoke test on net11.0
+        id: fsharp-trimmed-smoke
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/libtmux-fsharp-trimmed-smoke
+        run: >-
+          "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net11.0/LibTmux.FSharp.AotSmoke"
 
       - name: F# example console on net10.0
-        id: fsharp-examples
         run: >-
           dotnet run
           --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
           --configuration Release
           --framework net10.0
+          --no-build
+
+      - name: F# example console on net11.0
+        id: fsharp-examples
+        run: >-
+          dotnet run
+          --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj
+          --configuration Release
+          --framework net11.0
           --no-build
 
       - name: Example console smoke
@@ -519,18 +519,6 @@ jobs:
           --no-build
           --minimum-expected-tests 1
 
-      - name: README examples on net8.0
-        env:
-          LIBTMUX_INTEGRATION_REQUIRED: '1'
-        run: >-
-          dotnet test
-          --project tests/LibTmux.IntegrationTests/LibTmux.IntegrationTests.csproj
-          --configuration Release
-          --framework net8.0
-          --no-build
-          --filter-class LibTmux.IntegrationTests.Documentation.ReadmeExampleTests
-          --minimum-expected-tests 1
-
       - name: README examples on net10.0
         env:
           LIBTMUX_INTEGRATION_REQUIRED: '1'
@@ -539,6 +527,18 @@ jobs:
           --project tests/LibTmux.IntegrationTests/LibTmux.IntegrationTests.csproj
           --configuration Release
           --framework net10.0
+          --no-build
+          --filter-class LibTmux.IntegrationTests.Documentation.ReadmeExampleTests
+          --minimum-expected-tests 1
+
+      - name: README examples on net11.0
+        env:
+          LIBTMUX_INTEGRATION_REQUIRED: '1'
+        run: >-
+          dotnet test
+          --project tests/LibTmux.IntegrationTests/LibTmux.IntegrationTests.csproj
+          --configuration Release
+          --framework net11.0
           --no-build
           --filter-class LibTmux.IntegrationTests.Documentation.ReadmeExampleTests
           --minimum-expected-tests 1

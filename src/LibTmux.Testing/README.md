@@ -92,7 +92,7 @@ client work.
 - **Pre-1.0.** Any release may change or remove an exported identifier. The
   changelog marks each break, so pin an exact version.
 - **Dependencies.** [LibTmux](https://www.nuget.org/packages/LibTmux).
-- **tmux and .NET.** The tmux versions LibTmux supports, on net8.0 and net10.0.
+- **tmux and .NET.** The tmux versions LibTmux supports, on net10.0 and net11.0.
 - **Systems.** Linux, including WSL. macOS is best effort.
 
 ## Documentation

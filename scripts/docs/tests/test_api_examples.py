@@ -135,7 +135,7 @@ def test_target_must_be_a_public_explicit_fsharp_declaration(example_tree, field
             '<Compile Include="Helper.fs" />',
             "displayed entrypoint",
         ),
-        ("net8.0;net10.0", "net10.0", "both supported frameworks"),
+        ("net10.0;net11.0", "net11.0", "both supported frameworks"),
         ("[CURRENT]", "[0.1.1]", "exact library"),
         ("</Project>", '<Import Project="hidden.props" /></Project>', "hidden source"),
         (
@@ -195,7 +195,7 @@ def consumer_inputs(tmp_path: Path):
     packages = tmp_path / "packages"
     packages.mkdir()
     with zipfile.ZipFile(packages / "LibTmux.nupkg", "w") as archive:
-        for framework in ("net8.0", "net10.0"):
+        for framework in ("net10.0", "net11.0"):
             for name in ("LibTmux.dll", "LibTmux.FSharp.dll"):
                 archive.writestr(f"lib/{framework}/{name}", f"{framework}/{name}")
     inventory = tmp_path / "inventory.json"
@@ -218,7 +218,7 @@ def fake_commands(monkeypatch, seen: list[dict[str, str]]) -> None:
     def run(arguments, cwd, env, capture_output, timeout):
         seen.append(dict(env))
         if arguments[1] == "build":
-            for framework in ("net8.0", "net10.0"):
+            for framework in ("net10.0", "net11.0"):
                 deployed = Path(cwd) / "bin/Release" / framework
                 deployed.mkdir(parents=True, exist_ok=True)
                 (deployed / "LibTmux.dll").write_text(f"{framework}/LibTmux.dll")

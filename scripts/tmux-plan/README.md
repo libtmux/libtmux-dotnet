@@ -12,9 +12,9 @@ Print the plan for a push:
 $ uv run scripts/tmux-plan/plan.py --event push
 ```
 
-Scopes are `edges` (diagonal endpoints: oldest on `net8.0` and newest on
-`net10.0`, run inline inside `build`), `full` (endpoints on both frameworks,
-non-retired intermediates on `net10.0`, consolidated unsupported-daemon
+Scopes are `edges` (diagonal endpoints: oldest on `net10.0` and newest on
+`net11.0`, run inline inside `build`), `full` (endpoints on both frameworks,
+non-retired intermediates on `net11.0`, consolidated unsupported-daemon
 refusals, `exact_3_7`, and tmux `master`), and `custom` (the refs a dispatch
 names). In an `edges` or `full` run, the newest release on the latest target
 framework also builds the oldest release to test stopping a daemon across

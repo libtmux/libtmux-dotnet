@@ -22,7 +22,7 @@ import typing as t
 
 import yaml
 
-TARGET_FRAMEWORKS = {"net8.0", "net10.0"}
+TARGET_FRAMEWORKS = {"net10.0", "net11.0"}
 
 TMATE_ACTION = "mxschmitt/action-tmate"
 
@@ -326,10 +326,10 @@ def verify(root: pathlib.Path) -> list[str]:
         require("if" not in required, f"dotnet.{name}.if may not skip a required build")
     for identifier in (
         "fsharp-format",
-        "fsharp-unit-net8",
         "fsharp-unit-net10",
+        "fsharp-unit-net11",
         "fsharp-package-consumer",
-        "fsharp-sdk8-consumer",
+        "fsharp-sdk10-consumer",
         "fsharp-readme-quickstart",
         "fsharp-aot-smoke",
         "fsharp-examples",
@@ -368,16 +368,16 @@ def verify(root: pathlib.Path) -> list[str]:
         "dotnet.build.fsharp-readme-quickstart must compare the packed program's output with the README",
     )
 
-    sdk8 = required_step("dotnet", "build", "fsharp-sdk8-consumer")
-    sdk8_run = runs("dotnet", "build", "F# SDK 8 consumer")
+    sdk10 = required_step("dotnet", "build", "fsharp-sdk10-consumer")
+    sdk10_run = runs("dotnet", "build", "F# SDK 10 consumer")
     require(
-        sdk8.get("env", {}).get("NUGET_PACKAGES")
-        == "${{ runner.temp }}/libtmux-fsharp-sdk8-consumer"
-        and sdk8.get("working-directory") == "tests/LibTmux.FSharp.Sdk8Consumer"
-        and "dotnet --version | grep --quiet '^8\\.0\\.4'" in sdk8_run
-        and "dotnet restore" in sdk8_run
-        and "dotnet run" in sdk8_run,
-        "dotnet.build.fsharp-sdk8-consumer must build and run with the .NET 8 SDK",
+        sdk10.get("env", {}).get("NUGET_PACKAGES")
+        == "${{ runner.temp }}/libtmux-fsharp-sdk10-consumer"
+        and sdk10.get("working-directory") == "tests/LibTmux.FSharp.Sdk10Consumer"
+        and "dotnet --version | grep --quiet '^10\\.0\\.4'" in sdk10_run
+        and "dotnet restore" in sdk10_run
+        and "dotnet run" in sdk10_run,
+        "dotnet.build.fsharp-sdk10-consumer must build and run with the .NET 10 SDK",
     )
 
     trimmed = required_step("dotnet", "build", "fsharp-trimmed-smoke")

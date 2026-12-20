@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>LibTmux.PackageConsumer</RootNamespace>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -29,7 +29,7 @@
 
     <!-- The extension package takes the abstractions; an application
          brings the container that implements them. -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageReference Include="LibTmux.Testing" Version="$(LibTmuxPackageVersion)" />
     <PackageReference Include="LibTmux.Workspace" Version="$(LibTmuxPackageVersion)" />
     <Compile Include="../../eng/dotnet/WorkspaceSocketRoot.cs"

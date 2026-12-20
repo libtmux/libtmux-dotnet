@@ -25,11 +25,21 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Added
 
+- Target `net11.0` alongside `net10.0` LTS on SDK `11.0.101`, with `Roslyn 5.12.0`, `MSBuild 18.12.2`, `NuGet 8.0.1`, `FSharp.Core 11.0.102` (tooling/tests/examples), and `Microsoft.Extensions.Hosting` `11.0.1` on `net11.0` / `10.0.16` on `net10.0` (with `Logging.Abstractions`, `DependencyInjection.Abstractions`, and `Options` in-box on `net11.0` and `10.0.16` on `net10.0`). (#318)
+- Replace `tests/LibTmux.FSharp.Sdk8Consumer` with `tests/LibTmux.FSharp.Sdk10Consumer` targeting `net10.0` on SDK `10.0.405`. (#318)
+
 ### Fixed
+
+- Resolve `AnalysisLevel 11-recommended` `CA1830`/`CA2014` in `Utf8BackslashDecoder.cs` and F# 11 `FS3261` nullness warnings in `Control.fs` and `Query.fs`. (#318)
 
 ### Changed
 
+- Raise `AnalysisLevel` to `11-recommended`, `LibTmux.Engineering` to `net11.0`, and `LibTmux.FSharp` library floor to `FSharp.Core 10.0.100`. (#318)
+- Update CI workflows, scripts, lockfiles, and docs for `net10.0` and `net11.0` (supersedes #239). (#318)
+
 ### Removed
+
+- Drop EOL `net8.0` target framework (`.NET 8.0` ended support on `2026-11-10`). (#318)
 
 ## [0.4.4] — 2026-12-19
 

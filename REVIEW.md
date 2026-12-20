@@ -1,7 +1,7 @@
 # Code and architecture review (`libtmux/libtmux-dotnet`)
 
-Posture: `experimental` (pre-1.0 C# and F# packages for tmux targeting `net8.0`
-and `net10.0`; align observable semantics, target resolution, capability
+Posture: `experimental` (pre-1.0 C# and F# packages for tmux targeting `net10.0`
+and `net11.0`; align observable semantics, target resolution, capability
 contracts, and error taxonomy with the libtmux ports documented at
 [libtmux.org](https://libtmux.org) while expressing APIs in native .NET
 idioms).

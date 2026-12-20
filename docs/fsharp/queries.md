@@ -18,7 +18,7 @@ under NativeAOT and trimming when matched directly (avoid reflective
 in `FSharp.Core/printf.fs`); use `Query.atMostOne` or `Query.tryExactlyOne` when
 option semantics are preferred.
 
-These complete programs require .NET 8 or 10 and tmux on Linux or macOS.
+These complete programs require .NET 10 or 11 and tmux on Linux or macOS.
 Run the commands from this repository's root. Each block can also replace
 `Program.fs` in a console project referencing this revision of
 `LibTmux.FSharp`. Each program runs the first `tmux` on `PATH`; set
