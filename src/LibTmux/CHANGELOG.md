@@ -23,6 +23,10 @@ changes under each shipped in the release after.
 
 ### Removed
 
+## [0.5.0] — 2026-12-20
+
+No entries for `LibTmux`.
+
 ## [0.4.4] — 2026-12-19
 
 No entries for `LibTmux`.
@@ -920,7 +924,8 @@ No entries for `LibTmux`.
   hooks and buffers, typed and asynchronous, against tmux 3.2a through 3.7b on
   net8.0 and net10.0. One dependency.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.1...v0.4.2

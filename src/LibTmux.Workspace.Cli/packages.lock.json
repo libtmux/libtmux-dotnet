@@ -37,7 +37,7 @@
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.4, )",
+          "LibTmux": "[0.5.0, )",
           "YamlDotNet": "[18.1.1, )"
         }
       },
@@ -90,7 +90,7 @@
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.4.4, )",
+          "LibTmux": "[0.5.0, )",
           "YamlDotNet": "[18.1.1, )"
         }
       }
