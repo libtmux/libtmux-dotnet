@@ -19,7 +19,7 @@ public sealed class VersionParityTests
 {
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
     private static readonly string[] ClipboardModes = ["off", "external", "on", "buffer"];
-    private static readonly string[] TransitionFrameworks = ["net8.0", "net10.0"];
+    private static readonly string[] TransitionFrameworks = ["net10.0", "net11.0"];
     private static readonly string[] TransitionVersions = ["3.7", "3.7a"];
     private static readonly Gate[] Gates =
     [

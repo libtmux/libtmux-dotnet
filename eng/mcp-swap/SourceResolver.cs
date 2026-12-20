@@ -22,7 +22,7 @@ internal sealed record RepositoryMetadata(
 
 internal static class SourceResolver
 {
-    private static readonly string[] Frameworks = ["net10.0", "net8.0"];
+    private static readonly string[] Frameworks = ["net11.0", "net10.0"];
 
     internal static SourcePlan Resolve(
         CommandOptions options,

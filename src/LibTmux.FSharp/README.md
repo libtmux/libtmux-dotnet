@@ -98,7 +98,7 @@ To run it, make an F# console project and replace `Program.fs` with the program,
 with tmux on `PATH`:
 
 ```console
-$ dotnet new console --language F# --framework net8.0 --output tmux-demo && \
+$ dotnet new console --language F# --framework net10.0 --output tmux-demo && \
     cd tmux-demo && \
     dotnet add package LibTmux.FSharp && \
     dotnet run
@@ -374,8 +374,8 @@ gives the order. Code running inside a tmux pane can use
 
 - **Pre-1.0.** Any release may change or remove an exported identifier. The
   changelog marks each break, so pin an exact version.
-- **.NET.** .NET 8 and .NET 10, using the matching `LibTmux` package version.
-- **F#.** FSharp.Core 8.0.100 or newer, so an application keeps its SDK's
+- **.NET.** .NET 10 and .NET 11, using the matching `LibTmux` package version.
+- **F#.** FSharp.Core 10.0.100 or newer, so an application keeps its SDK's
   FSharp.Core.
 - **tmux.** 3.3a or newer, tested in CI through 3.8.
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows is
@@ -385,13 +385,12 @@ gives the order. Code running inside a tmux pane can use
   on `Result<_, CardinalityError>` from
   [`Selection.exactlyOne`][api-fs-selection-exactlyone] and
   [`Query.exactlyOne`][api-fs-query-exactlyone] publish with zero warnings on
-  `FSharp.Core 10.1.404`.
+  `FSharp.Core 11.0.102`.
 - **Avoid reflective `printf`/`%A`** on structured F# values (`Result`, lists,
   options): `printfn "%A"` triggers `IL3050` and `IL2060` inside
   `FSharp.Core/printf.fs`.
-- **`FSharp.Core 8.0.100` consumer floor.** On `net8.0`, trimming exits cleanly
-  with zero warnings; NativeAOT emits one upstream `IL2091` warning in
-  `Microsoft.FSharp.Control.LazyExtensions.Create<T>` (`prim-types.fs`).
+- **`FSharp.Core 10.0.100` consumer floor.** Verified via `LibTmux.FSharp.Sdk10Consumer`
+  on SDK `10.0.405`.
 - **Option alternatives.** Use
   [`Query.atMostOne`][api-fs-query-atmostone] or
   [`Query.tryExactlyOne`][api-fs-query-tryexactlyone] when option semantics

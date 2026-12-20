@@ -322,7 +322,7 @@ implemented and where it differs.
 - **Pre-1.0.** Any release may change or remove an exported identifier. The
   changelog marks each break, so pin an exact version.
 - **tmux.** 3.3a and newer.
-- **.NET.** A .NET 8 or .NET 10 runtime.
+- **.NET.** A .NET 10 or .NET 11 runtime.
 - **Systems.** Linux, including WSL. macOS is best effort.
 - **Workspace files.** tmuxp's format, in YAML or JSON.
 - **Python bridge.** It runs the tmux the CLI uses: `LIBTMUX_TMUX` when set,

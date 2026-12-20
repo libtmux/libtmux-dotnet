@@ -94,10 +94,10 @@ def test_a_build_that_fails_stops_the_run(world: pathlib.Path) -> None:
 
 
 def test_each_csharp_program_runs_on_the_framework_asked_for(world: pathlib.Path) -> None:
-    assert programs.main(["run", "csharp", "--framework", "net8.0"]) == 0
+    assert programs.main(["run", "csharp", "--framework", "net10.0"]) == 0
 
     assert calls(world) == [
-        f"examples/LibTmux.Examples/bin/Release/programs/{name}/net8.0/LibTmux.Examples.dll"
+        f"examples/LibTmux.Examples/bin/Release/programs/{name}/net10.0/LibTmux.Examples.dll"
         for name in ("Alpha", "Beta")
     ]
 
@@ -125,7 +125,7 @@ def test_a_ref_that_names_no_release_is_judged_by_what_it_built(
         "LIBTMUX_TEST_TMUX", str(stand_in(world, "next-tmux", "print('tmux next-3.8')\n"))
     )
 
-    assert programs.main(["run", "fsharp", "--framework", "net8.0"]) == 0
+    assert programs.main(["run", "fsharp", "--framework", "net10.0"]) == 0
 
     assert len(calls(world)) == 3
 
@@ -176,7 +176,7 @@ def test_output_that_the_guide_rejects_fails_the_run(
         programs, "SYNC_SNIPPETS", stand_in(world, "refuse", "raise SystemExit(1)\n")
     )
 
-    assert programs.main(["run", "fsharp", "--framework", "net8.0"]) == 1
+    assert programs.main(["run", "fsharp", "--framework", "net10.0"]) == 1
 
 
 def test_the_quickstart_is_skipped_loudly_below_tmux_3_3a(
@@ -186,7 +186,7 @@ def test_the_quickstart_is_skipped_loudly_below_tmux_3_3a(
     summary = world / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
 
-    assert programs.main(["quickstart", "--framework", "net8.0", "--framework", "net10.0"]) == 0
+    assert programs.main(["quickstart", "--framework", "net10.0", "--framework", "net11.0"]) == 0
 
     assert "::warning title=F# quickstart skipped::It needs tmux 3.3a; this runner has 3.3." in (
         capsys.readouterr().out
@@ -202,10 +202,10 @@ def test_the_quickstart_runs_each_framework_on_supported_tmux(
     world: pathlib.Path, version: str
 ) -> None:
     stand_in(world / "bin", "tmux", f"print('tmux {version}')\n")
-    assert programs.main(["quickstart", "--framework", "net8.0", "--framework", "net10.0"]) == 0
+    assert programs.main(["quickstart", "--framework", "net10.0", "--framework", "net11.0"]) == 0
 
     assert [line.split()[4] for line in calls(world)] == ["Release", "Release"]
-    assert [line.split()[6] for line in calls(world)] == ["net8.0", "net10.0"]
+    assert [line.split()[6] for line in calls(world)] == ["net10.0", "net11.0"]
     assert (world / "expected.log").read_text(encoding="utf-8").count("Quickstart:") == 2
 
 

@@ -120,15 +120,15 @@ def test_corrupt_fsharp_packages_fail(
     elif mutation == "empty-version":
         version.text = ""
     elif mutation == "missing-framework":
-        del entries["lib/net8.0/LibTmux.FSharp.dll"]
+        del entries["lib/net10.0/LibTmux.FSharp.dll"]
     elif mutation == "missing-readme":
         del entries["README.md"]
     elif mutation == "missing-xml":
-        del entries["lib/net8.0/LibTmux.FSharp.xml"]
+        del entries["lib/net10.0/LibTmux.FSharp.xml"]
     elif mutation == "changed-xml":
-        entries["lib/net8.0/LibTmux.FSharp.xml"] += b"\n"
+        entries["lib/net10.0/LibTmux.FSharp.xml"] += b"\n"
     elif mutation == "changed-assembly":
-        entries["lib/net8.0/LibTmux.FSharp.dll"] += b"changed"
+        entries["lib/net10.0/LibTmux.FSharp.dll"] += b"changed"
     entries[name] = ElementTree.tostring(spec)
     with zipfile.ZipFile(package, "w") as archive:
         for name, contents in entries.items():
@@ -233,7 +233,7 @@ def test_matching_source_and_archive_cannot_expand_allowed_dependencies(
         ("symbols", None),
         ("repository", "repository revision"),
         ("sourcelink", "SourceLink repository revision"),
-        ("bundled-assembly", "missing packaged tools/net8.0/any/LibTmux.dll"),
+        ("bundled-assembly", "missing packaged tools/net10.0/any/LibTmux.dll"),
         ("sourcelink-wildcard", "SourceLink mapping"),
         ("sourcelink-path", "SourceLink mapping"),
         ("extra", "Package set"),
@@ -288,14 +288,14 @@ def test_corrupt_packages_fail(
             entries["README.md"] += b"\nSee [the guide].\n\n[the guide]: ../docs/guide.md\n"
         elif mutation == "dependency":
             name = next(name for name in entries if name.endswith(".nuspec"))
-            assert b' version="8.0.0"' in entries[name]
-            entries[name] = entries[name].replace(b' version="8.0.0"', b' version="99.0.0"')
+            assert b' version="10.0.16"' in entries[name]
+            entries[name] = entries[name].replace(b' version="10.0.16"', b' version="99.0.0"')
         elif mutation == "framework":
-            del entries["lib/net8.0/LibTmux.dll"]
+            del entries["lib/net10.0/LibTmux.dll"]
         elif mutation == "bundled-assembly":
-            del entries["tools/net8.0/any/LibTmux.dll"]
+            del entries["tools/net10.0/any/LibTmux.dll"]
         elif mutation in {"sourcelink-wildcard", "sourcelink-path"}:
-            name = "lib/net8.0/LibTmux.pdb"
+            name = "lib/net10.0/LibTmux.pdb"
             revision = json.loads((ROOT / "artifacts/api-inventory.json").read_text())[
                 "revision"
             ].encode()
@@ -307,20 +307,20 @@ def test_corrupt_packages_fail(
             assert len(before) == len(after) and before in entries[name]
             entries[name] = entries[name].replace(before, after)
         elif mutation == "xml":
-            name = "lib/net8.0/LibTmux.xml"
+            name = "lib/net10.0/LibTmux.xml"
             xml = ElementTree.fromstring(entries[name])
             member = xml.find(".//member[@name='T:LibTmux.Server']/summary")
             assert member is not None
             member.text = "Wrong package documentation."
             entries[name] = ElementTree.tostring(xml)
         elif mutation == "symbols":
-            entries["lib/net8.0/LibTmux.pdb"] = b"invalid portable metadata"
+            entries["lib/net10.0/LibTmux.pdb"] = b"invalid portable metadata"
         elif mutation in {"repository", "sourcelink"}:
             revision = json.loads((ROOT / "artifacts/api-inventory.json").read_text())[
                 "revision"
             ].encode()
             name = (
-                "lib/net8.0/LibTmux.pdb"
+                "lib/net10.0/LibTmux.pdb"
                 if mutation == "sourcelink"
                 else next(name for name in entries if name.endswith(".nuspec"))
             )

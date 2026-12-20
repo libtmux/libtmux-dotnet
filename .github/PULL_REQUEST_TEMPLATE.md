@@ -11,7 +11,7 @@ Closes # <!-- or N/A for docs, lockfile bump, or typo -->
 ### 1. Owner and boundary
 
 - Rule changed and project/namespace that owns it:
-- Sibling entry points checked (C#/F#, `net8.0`/`net10.0`, AOT/trimming, `LibTmux.Mcp`/`LibTmux.Workspace`, or `N/A`):
+- Sibling entry points checked (C#/F#, `net10.0`/`net11.0`, AOT/trimming, `LibTmux.Mcp`/`LibTmux.Workspace`, or `N/A`):
 - Why this belongs here (owner fix, boundary adapter, or single-PR ownership transfer):
 
 ### 2. Failure before the fix (`N/A` for docs, lockfile bumps, or pure refactors)

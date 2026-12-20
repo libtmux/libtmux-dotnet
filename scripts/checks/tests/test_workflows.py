@@ -79,7 +79,7 @@ def test_fsharp_snippet_check_is_required(repository: pathlib.Path) -> None:
         "uv run scripts/docs/verify_api_examples.py",
         "--packages artifacts/packages",
         '--output "${RUNNER_TEMP}/libtmux-api-examples"',
-        "--framework net8.0",
+        "--framework net10.0",
         "-p:UsePackageReferences=true",
     ],
 )
@@ -113,8 +113,8 @@ def test_fsdocs_reference_check_is_required(repository: pathlib.Path) -> None:
     [
         ("-p:PublishTrimmed=true", "-p:PublishTrimmed=false"),
         (
-            '          "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net8.0/LibTmux.FSharp.AotSmoke"',
-            '          echo "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net8.0/LibTmux.FSharp.AotSmoke"',
+            '          "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net10.0/LibTmux.FSharp.AotSmoke"',
+            '          echo "${RUNNER_TEMP}/libtmux-fsharp-trimmed/net10.0/LibTmux.FSharp.AotSmoke"',
         ),
     ],
 )
@@ -248,7 +248,7 @@ def test_commented_dependencies_do_not_gate_publication(
         (
             "dotnet-tmux",
             ("jobs", "matrix", "strategy", "matrix"),
-            {"tmux": ["3.7c"], "framework": ["net8.0", "net10.0"]},
+            {"tmux": ["3.7c"], "framework": ["net10.0", "net11.0"]},
             "take its legs from the plan",
         ),
         (
@@ -509,8 +509,8 @@ def test_the_plan_and_the_workflow_agree_on_the_frameworks(
     """A framework the plan offers must be one the workflow's legs are built for."""
     path = repository / "scripts/tmux-plan/plan.py"
     source = path.read_text()
-    assert 'FRAMEWORKS = ("net8.0", "net10.0")' in source
-    path.write_text(source.replace('("net8.0", "net10.0")', '("net8.0", "net10.0", "net9.0")'))
+    assert 'FRAMEWORKS = ("net10.0", "net11.0")' in source
+    path.write_text(source.replace('("net10.0", "net11.0")', '("net10.0", "net11.0", "net9.0")'))
 
     assert any("framework matrix differs" in error for error in verify(repository))
 
@@ -566,15 +566,15 @@ def test_duplicate_keys_fail(repository: pathlib.Path) -> None:
         ("dotnet-tmux", "build", "Build F# examples for the tmux matrix"),
         ("release", "validate", "Check the tag matches the version"),
         ("dotnet", "build", "F# formatting"),
-        ("dotnet", "build", "F# unit tests (net8.0)"),
         ("dotnet", "build", "F# unit tests (net10.0)"),
+        ("dotnet", "build", "F# unit tests (net11.0)"),
         ("dotnet", "build", "F# package consumer on net10.0"),
         ("dotnet", "build", "F# package consumer: restore"),
         ("dotnet", "build", "F# packed example console: every program"),
-        ("dotnet", "build", "F# packed example console on net8.0"),
+        ("dotnet", "build", "F# packed example console on net10.0"),
         ("dotnet", "build", "F# ahead-of-time smoke test on net10.0"),
         ("dotnet", "build", "F# trimmed smoke test on net10.0"),
-        ("dotnet", "build", "F# trimmed smoke test: publish net8.0"),
+        ("dotnet", "build", "F# trimmed smoke test: publish net10.0"),
         ("dotnet", "build", "F# example console on net10.0"),
         ("dotnet", "build", "F# member reference"),
     ],
