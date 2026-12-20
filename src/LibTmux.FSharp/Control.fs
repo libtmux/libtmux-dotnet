@@ -103,7 +103,7 @@ module Control =
             None
         else
             match notification.TryParse() with
-            | true, parsed -> Some parsed
+            | true, parsed -> Option.ofObj parsed
             | false, _ -> None
 
     let watchPane (pane: LibTmux.Pane) (session: IControlModeSession) =

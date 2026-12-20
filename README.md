@@ -22,7 +22,7 @@ and from F# with [`LibTmux.FSharp`](src/LibTmux.FSharp/README.md) and the
 [F# docs](https://libtmux.org/en/fsharp/): [servers][api-server],
 [sessions][api-session], [windows][api-window], [panes][api-pane],
 [clients][api-client], [options][api-tmuxoptions], [hooks][api-tmuxhooks], and
-buffers, for tmux **3.3a and newer** on **net8.0** and **net10.0**.
+buffers, for tmux **3.3a and newer** on **net10.0** and **net11.0**.
 
 </div>
 
@@ -708,8 +708,8 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
   `Pane.DeadStatus` and `pane-died` hooks until another child exits. Use
   tmux 3.6+ or a build with the
   [upstream fix](https://github.com/tmux/tmux/commit/fa5f3cef3d651b0eb9abfa77fc37ccade81679b5).
-- **.NET.** The packages target `net8.0` and `net10.0`. Microsoft ended
-  support for .NET 8 on November 10, 2026. [Microsoft's support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- **.NET.** The packages target `net10.0` (LTS) and `net11.0` (STS, same
+  November 14, 2028 end-of-support date as .NET 10). [Microsoft's support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows has
   only the read-only [`LibTmux.Psmux` preview](docs/psmux.md), also best effort.
 - **Trimming and NativeAOT.** Concrete `Compile*`, concrete `Matching`, and

@@ -13,7 +13,7 @@ Scopes:
 - `edges`: diagonal oldest/newest supported endpoints (`--run-edges` runs them
   inline inside `build`).
 - `full`: endpoints on both frameworks, non-retired intermediates on
-  `net10.0`, consolidated refusal lane (`--run-rejected`), exact 3.7, and tmux
+  `net11.0`, consolidated refusal lane (`--run-rejected`), exact 3.7, and tmux
   master where the event allows it. Scheduled runs, tag refs, `release.yml`,
   and a dispatch that asks.
 - `custom`: only the tmux versions, tags, branches or commits a dispatch names.
@@ -38,7 +38,7 @@ MANIFEST = pathlib.Path(__file__).parents[2] / "eng" / "tmux" / "versions.json"
 
 # The frameworks the integration assemblies are built for. The job that builds
 # them compiles both whatever is selected here.
-FRAMEWORKS = ("net8.0", "net10.0")
+FRAMEWORKS = ("net10.0", "net11.0")
 
 SCOPES = ("edges", "full", "custom")
 TMATE_MODES = ("off", "before-tests", "on-failure")

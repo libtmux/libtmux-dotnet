@@ -36,7 +36,7 @@ by nuget.org.
   what it prints, at most one short note, and a `More:` link to the guide or
   contract page.
 - **Compatibility floors.** State actionable floors (`tmux 3.3a or newer`,
-  `net8.0` and `net10.0`, OS support, trimming and NativeAOT) rather than CI
+  `net10.0` and `net11.0`, OS support, trimming and NativeAOT) rather than CI
   matrix or host build narration.
 - **Packages and closing.** Keep the package index table and one `###` heading
   per package linking its directory on `master`, NuGet page, reference on

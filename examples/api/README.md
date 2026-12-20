@@ -34,7 +34,7 @@ run, mirror, option and snapshot helpers.
 
 ## Run a complete F# program
 
-Use Linux or macOS with Git, tmux 3.3a or newer, the .NET 10 SDK and the .NET 8
+Use Linux or macOS with Git, tmux 3.3a or newer, the .NET 11 SDK and the .NET 10
 runtime. From a checkout containing these files, make a separate
 consumer directory. This clone selects the current committed revision. An API
 page must supply an HTTPS clone and an exact checkout revision.
@@ -60,9 +60,9 @@ $ dotnet pack libtmux-source/src/LibTmux.FSharp/LibTmux.FSharp.fsproj \
     --output "$consumer/libtmux-source/artifacts/api-example-packages"
 $ dotnet restore Example.fsproj --configfile NuGet.config
 $ dotnet build Example.fsproj --configuration Release --no-restore --warnaserror
-$ dotnet bin/Release/net8.0/Example.dll
-api capture ready
 $ dotnet bin/Release/net10.0/Example.dll
+api capture ready
+$ dotnet bin/Release/net11.0/Example.dll
 api capture ready
 ```
 
@@ -121,9 +121,9 @@ $ dotnet pack libtmux-source/src/LibTmux/LibTmux.csproj \
     --output "$consumer/libtmux-source/artifacts/api-example-packages"
 $ dotnet restore Example.csproj --configfile NuGet.config
 $ dotnet build Example.csproj --configuration Release --no-restore --warnaserror
-$ dotnet bin/Release/net8.0/Example.dll
-api capture ready
 $ dotnet bin/Release/net10.0/Example.dll
+api capture ready
+$ dotnet bin/Release/net11.0/Example.dll
 api capture ready
 ```
 

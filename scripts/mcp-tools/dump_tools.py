@@ -70,7 +70,7 @@ FRAMES = (
 
 
 def _binary() -> pathlib.Path:
-    for framework in ("net10.0", "net8.0"):
+    for framework in ("net11.0", "net10.0"):
         candidate = REPO / "src" / "LibTmux.Mcp" / "bin" / "Release" / framework / "LibTmux.Mcp"
         if candidate.is_file():
             return candidate

@@ -294,7 +294,7 @@ $ { printf '%s\n' \
 - **An older daemon.** A daemon replaced by an older one fails the tool call.
   The message says to upgrade tmux and restart the tmux server, and that
   nothing was sent.
-- **.NET.** The tool targets .NET 8 and .NET 10.
+- **.NET.** The tool targets .NET 10 and .NET 11.
 - **Systems.** Linux, including WSL. macOS is best effort. On Windows the tool
   exits with "tmux does not run on Windows."
 

@@ -9,7 +9,7 @@ namespace LibTmux.Mcp;
 [UnsupportedOSPlatform("windows")]
 internal sealed partial class ReadTools
 {
-    // .NET 8 caps a non-backtracking automaton at 1000 nodes. A literal uses
+    // .NET's non-backtracking regex engine caps its automaton at 1000 nodes (since .NET 8). A literal uses
     // one node per character plus its root, so 999 UTF-8 bytes are portable.
     private const int MaximumRegexPatternBytes = 999;
 

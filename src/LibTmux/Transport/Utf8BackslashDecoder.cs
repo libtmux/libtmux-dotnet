@@ -50,6 +50,7 @@ internal static class Utf8BackslashDecoder
         }
 
         var decoded = new StringBuilder(bytes.Length);
+        Span<char> chars = stackalloc char[2];
         while (!bytes.IsEmpty)
         {
             OperationStatus status = Rune.DecodeFromUtf8(
@@ -58,7 +59,7 @@ internal static class Utf8BackslashDecoder
                 out int consumed);
             if (status == OperationStatus.Done)
             {
-                decoded.Append(rune.ToString());
+                decoded.Append(chars[..rune.EncodeToUtf16(chars)]);
                 bytes = bytes[consumed..];
                 continue;
             }

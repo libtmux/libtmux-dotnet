@@ -130,7 +130,7 @@ is taken from it, so tmux commands are logged with everything else.
   changelog marks each break, so pin an exact version.
 - **Dependencies.** [LibTmux](https://www.nuget.org/packages/LibTmux) and the
   `Microsoft.Extensions.DependencyInjection` abstractions.
-- **tmux and .NET.** The tmux versions LibTmux supports, on net8.0 and net10.0.
+- **tmux and .NET.** The tmux versions LibTmux supports, on net10.0 and net11.0.
 - **Systems.** Linux, including WSL. macOS is best effort.
 
 ## Documentation

@@ -29,7 +29,7 @@ built tmux reports.
 building it:
 
 ```console
-$ uv run scripts/example-programs/example_programs.py quickstart --framework net8.0 --framework net10.0
+$ uv run scripts/example-programs/example_programs.py quickstart --framework net10.0 --framework net11.0
 ```
 
 The quickstart uses session creation, typed queries, and output waits, which

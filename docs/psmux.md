@@ -3,8 +3,8 @@
 LibTmux contains an experimental facade for querying one isolated
 [psmux](https://github.com/psmux/psmux) namespace from native Windows .NET or
 from a WSL .NET process launching a Windows executable. The
-[smoke harness](#native-windows-and-wsl-smoke) checks both paths on net8.0 and
-net10.0 when run by hand; CI does not run it. This is a deliberately narrow
+[smoke harness](#native-windows-and-wsl-smoke) checks both paths on net10.0 and
+net11.0 when run by hand; CI does not run it. This is a deliberately narrow
 preview, not general Windows or tmux parity.
 
 The public preview ships in the separate `LibTmux.Psmux` package as an
@@ -17,8 +17,8 @@ build:
 | Enumerate windows and panes | `PsmuxWindow`, `PsmuxPane` |
 | Capture pane text | `PsmuxPane.CaptureAsync(PsmuxCaptureOptions)` |
 | Accepted client artifact | One exact Windows x64 executable, published with pinned source and license provenance |
-| Native Windows .NET | Checked by the smoke harness on net8.0 and net10.0 |
-| WSL-to-Windows process interop | Checked by the smoke harness on net8.0 and net10.0 |
+| Native Windows .NET | Checked by the smoke harness on net10.0 and net11.0 |
+| WSL-to-Windows process interop | Checked by the smoke harness on net10.0 and net11.0 |
 | Session/server lifecycle or mutations | Rejected |
 | Raw commands, chaining, control mode, waits, streaming, MCP | Rejected or unavailable |
 | Multiple sessions, default namespace, socket paths | Rejected |
@@ -231,7 +231,7 @@ warm helpers disabled, starts
 exactly one `powershell.exe` session, writes `héllo-雪-😀`, and waits for that
 text to be capturable. Each native and optional WSL leg must pass the focused
 public-facade test, run the checked-in example, and query through the packed
-NuGet consumer. Repeat the build and harness with `net8.0` paths to cover both
+NuGet consumer. Repeat the build and harness with `net11.0` paths to cover both
 target frameworks. Finally, the harness re-resolves the session ID and
 generation it recorded after creation, refuses to kill a changed or unknown
 identity, removes only its fresh owned directory, and restores the process
