@@ -49,9 +49,10 @@ type Relation<'Parent, 'Child> internal (wireName: string) =
 
 module private Constants =
     let string (value: string) : QueryConstant =
-        match value with
-        | null -> NullConstant()
-        | text -> StringConstant text
+        if obj.ReferenceEquals(value, null) then
+            NullConstant()
+        else
+            StringConstant value
 
     let bool (value: bool) : QueryConstant = BooleanConstant value
     let int (value: int) : QueryConstant = Int64Constant(int64 value)

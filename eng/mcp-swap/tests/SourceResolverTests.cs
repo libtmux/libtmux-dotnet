@@ -52,7 +52,7 @@ public sealed class SourceResolverTests
                 "--project",
                 Path.Combine(repository, "src", "LibTmux.Mcp", "LibTmux.Mcp.csproj"),
                 "--framework",
-                "net10.0",
+                "net11.0",
                 "--configuration",
                 "Debug",
                 "--",

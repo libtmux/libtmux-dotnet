@@ -136,8 +136,8 @@ def test_a_plan_that_hard_codes_the_edges_is_reported(tmp_path: pathlib.Path) ->
     ] == [
         "scripts/tmux-plan/plan.py: a push covers 3.3a, 3.8, not the floor and the newest "
         "tested release, 3.3a, 3.9",
-        "scripts/tmux-plan/plan.py: a push covers [('3.3a', 'net8.0'), ('3.8', 'net10.0')], "
-        "not diagonal edges [('3.3a', 'net8.0'), ('3.9', 'net10.0')]",
+        "scripts/tmux-plan/plan.py: a push covers [('3.3a', 'net10.0'), ('3.8', 'net11.0')], "
+        "not diagonal edges [('3.3a', 'net10.0'), ('3.9', 'net11.0')]",
     ]
 
 

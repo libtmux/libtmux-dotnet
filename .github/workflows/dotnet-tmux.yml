@@ -21,7 +21,7 @@ on:
       scope:
         description: >-
           edges runs diagonal endpoint pairs inside build, full tests endpoints
-          on both frameworks, distinct intermediate minors on net10.0,
+          on both frameworks, distinct intermediate minors on net11.0,
           unsupported daemons, exact 3.7 and master; custom runs tmux-ref.
         type: choice
         options: [edges, full, custom]
@@ -34,8 +34,8 @@ on:
         default: ''
       dotnet:
         description: >-
-          Comma-separated target frameworks, such as net8.0,net10.0. Empty
-          selects the scope default (diagonal on edges; endpoints plus net10.0
+          Comma-separated target frameworks, such as net10.0,net11.0. Empty
+          selects the scope default (diagonal on edges; endpoints plus net11.0
           intermediates on full).
         type: string
         default: ''
@@ -178,18 +178,18 @@ jobs:
         run: >-
           tar -czf artifacts/integration.tar.gz
           artifacts/integration-revision
-          tests/LibTmux.IntegrationTests/bin/Release/net8.0
           tests/LibTmux.IntegrationTests/bin/Release/net10.0
-          tests/LibTmux.Workspace.Cli.Tests/bin/Release/net8.0
+          tests/LibTmux.IntegrationTests/bin/Release/net11.0
           tests/LibTmux.Workspace.Cli.Tests/bin/Release/net10.0
-          examples/LibTmux.FSharp.Examples/bin/Release/net8.0
+          tests/LibTmux.Workspace.Cli.Tests/bin/Release/net11.0
           examples/LibTmux.FSharp.Examples/bin/Release/net10.0
+          examples/LibTmux.FSharp.Examples/bin/Release/net11.0
           examples/LibTmux.FSharp.Examples/bin/Release/programs
           examples/LibTmux.Examples/bin/Release/programs
-          src/LibTmux.Workspace.Cli/bin/Release/net8.0
           src/LibTmux.Workspace.Cli/bin/Release/net10.0
-          tests/LibTmux.TestChild/bin/Release/net8.0
+          src/LibTmux.Workspace.Cli/bin/Release/net11.0
           tests/LibTmux.TestChild/bin/Release/net10.0
+          tests/LibTmux.TestChild/bin/Release/net11.0
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

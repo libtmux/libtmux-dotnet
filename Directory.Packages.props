@@ -1,18 +1,18 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <RoslynVersion>5.9.0</RoslynVersion>
-    <EngineeringMSBuildVersion>17.11.48</EngineeringMSBuildVersion>
-    <EngineeringNuGetVersion>7.9.1</EngineeringNuGetVersion>
+    <RoslynVersion>5.12.0</RoslynVersion>
+    <EngineeringMSBuildVersion>18.12.2</EngineeringMSBuildVersion>
+    <EngineeringNuGetVersion>8.0.1</EngineeringNuGetVersion>
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
     <!-- A library's FSharp.Core is its consumers' floor: an F# application
          gets the FSharp.Core of its own SDK, and a library compiled against a
-         newer one fails to load there. 8.0.100 ships with the first .NET 8
+         newer one fails to load there. 10.0.100 ships with the first .NET 10
          SDK; tests, examples and tools use the current one. -->
-    <PackageVersion Include="FSharp.Core" Version="8.0.100" Condition="'$(MSBuildProjectName)' == 'LibTmux.FSharp'" />
-    <PackageVersion Include="FSharp.Core" Version="10.1.405" Condition="'$(MSBuildProjectName)' != 'LibTmux.FSharp'" />
+    <PackageVersion Include="FSharp.Core" Version="10.0.100" Condition="'$(MSBuildProjectName)' == 'LibTmux.FSharp'" />
+    <PackageVersion Include="FSharp.Core" Version="11.0.102" Condition="'$(MSBuildProjectName)' != 'LibTmux.FSharp'" />
     <!-- The two analyzer packages read the compiler's own syntax trees, so
          they have to track the Roslyn the SDK ships. Bumping the SDK without
          bumping these leaves the public API baseline unreadable. -->
@@ -26,6 +26,7 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
     <PackageVersion Include="Microsoft.Build" Version="$(EngineeringMSBuildVersion)" />
     <PackageVersion Include="Microsoft.Build.Framework" Version="$(EngineeringMSBuildVersion)" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="$(EngineeringMSBuildVersion)" />
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" Condition="'$(MSBuildProjectName)' == 'LibTmux.Analyzers'" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" Condition="'$(MSBuildProjectName)' != 'LibTmux.Analyzers'" />
@@ -34,7 +35,8 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" Condition="'$(TargetFramework)' != 'net10.0'" />
     <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <PackageVersion Include="ModelContextProtocol.Extensions.Tasks" Version="2.4.1" />
     <PackageVersion Include="Tomlyn" Version="2.11.2" />
@@ -43,16 +45,11 @@
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
   </ItemGroup>
 
-  <!-- Keep each library floor at its target framework so a .NET 8 consumer is
-       not forced onto the 10.x logging abstraction. -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.0" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
+  <!-- On net11.0 these three packages ship in-box in Microsoft.NETCore.App.
+       Keep the net10.0 pins explicit so net10.0 consumers resolve 10.x. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
   </ItemGroup>
 </Project>

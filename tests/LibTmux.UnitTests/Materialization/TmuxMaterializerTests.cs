@@ -89,6 +89,15 @@ public sealed class TmuxMaterializerTests
     }
 
     [Fact]
+    public void Decoding_preserves_supplementary_rune_alongside_invalid_utf8()
+    {
+        byte[] bytes = [0xF0, 0x9F, 0x98, 0x80, 0xFF, 0x61];
+        string projected = Utf8BackslashDecoder.ProjectValue(bytes);
+
+        Assert.Equal("\U0001F600\\xffa", projected);
+    }
+
+    [Fact]
     public void Decoding_a_value_keeps_embedded_newlines()
     {
         string projected = Utf8BackslashDecoder.ProjectValue(

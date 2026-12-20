@@ -39,7 +39,7 @@ let run () =
 
         let options =
             ServerConnectionOptions(
-                SocketName = "libtmux-fsharp-sdk8-" + Guid.NewGuid().ToString("N"),
+                SocketName = "libtmux-fsharp-sdk10-" + Guid.NewGuid().ToString("N"),
                 ConfigurationFile = "/dev/null",
                 TmuxBinaryPath = binary
             )
@@ -48,7 +48,7 @@ let run () =
         let server = scope.Value
 
         let! created =
-            server.CreateSessionAsync(NewSessionRequest(Name = "sdk8", Command = "/bin/sh"), token)
+            server.CreateSessionAsync(NewSessionRequest(Name = "sdk10", Command = "/bin/sh"), token)
 
         let! sessions = server |> Server.sessions |> Query.list token
 
@@ -70,6 +70,6 @@ let run () =
 [<EntryPoint>]
 let main _ =
     let fsharpCore = typeof<option<int>>.Assembly.GetName().Version
-    check $"runs on .NET 8 with FSharp.Core {fsharpCore}" (Environment.Version.Major = 8 && fsharpCore.Major = 8)
+    check $"runs on .NET 10 with FSharp.Core {fsharpCore}" (Environment.Version.Major = 10 && fsharpCore.Major = 10)
     run().GetAwaiter().GetResult()
     0

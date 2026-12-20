@@ -72,7 +72,7 @@ See the [psmux preview guide](https://github.com/libtmux/libtmux-dotnet/blob/mas
 
 ## Support and status
 
-- **Posture:** experimental pre-1.0 preview targeting `net8.0` and `net10.0`.
+- **Posture:** experimental pre-1.0 preview targeting `net10.0` and `net11.0`.
 - **Verification:** CI does not run `psmux.exe`; Windows and WSL checks use the manual smoke harness in the [psmux preview guide](https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md).
 
 ## Changelog and license

@@ -19,8 +19,8 @@
 A typed, async-first [tmux](https://github.com/tmux/tmux) client for .NET:
 [servers][api-server], [sessions][api-session], [windows][api-window],
 [panes][api-pane], [clients][api-client], [options][api-tmuxoptions],
-[hooks][api-tmuxhooks] and buffers, for tmux **3.3a and newer** on **net8.0** and
-**net10.0**.
+[hooks][api-tmuxhooks] and buffers, for tmux **3.3a and newer** on **net10.0** and
+**net11.0**.
 
 <!-- libtmux-logo -->
 </div>
@@ -734,7 +734,7 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 - **Pre-1.0.** Any release may change or remove an exported identifier. The
   changelog marks each break, so pin an exact version.
 - **tmux.** 3.3a or newer, tested through 3.8.
-- **.NET.** net8.0 and net10.0, with one dependency:
+- **.NET.** net10.0 and net11.0, with one dependency:
   `Microsoft.Extensions.Logging.Abstractions`.
 - **Systems.** Linux, including WSL. macOS is best effort. Native Windows is
   unsupported: [`Server`][api-server], [`Session`][api-session],

@@ -14,7 +14,7 @@ them. For layer ownership, boundaries, and review rules, read
 
 [`global.json`](../global.json) selects the exact SDK for the solution.
 [`.tool-versions`](../.tool-versions) lists it first for
-[mise](https://mise.jdx.dev), followed by the .NET 8 SDK for the F# consumer.
+[mise](https://mise.jdx.dev), followed by the .NET 10 SDK for the F# consumer.
 Build with mise from the repository root.
 
 ```console
@@ -183,7 +183,7 @@ and at 50 fifty-eight more tests do. A uid of more digits leaves less room.
 
 The claim covers the test projects. These entry points do not carry it, and each
 names its own socket while clearing `TMUX`, `TMUX_PANE` and `LIBTMUX_SOCKET*`:
-the F# `AotSmoke`, `Sdk8Consumer` and `PackageConsumer` programs, and the F#
+the F# `AotSmoke`, `Sdk10Consumer` and `PackageConsumer` programs, and the F#
 `Examples` harness, which moves `TMUX_TMPDIR` into a directory of its own. The
 complete C# and F# programs, including the F# `Quickstart`, make a temporary
 directory, put their socket in it with `ServerConnectionOptions.SocketPath`, and
@@ -242,7 +242,7 @@ $ mise exec -- dotnet build \
 ```
 
 The build is the style guide. `TreatWarningsAsErrors`, `Nullable`,
-`EnforceCodeStyleInBuild`, and analyzers at `10-recommended` are set
+`EnforceCodeStyleInBuild`, and analyzers at `11-recommended` are set
 repository-wide, and `CS1591` is unsuppressed in every shipped project. The
 separate format check owns formatting. A clean build verifies analyzer rules
 and the presence of public XML comments.
@@ -255,7 +255,7 @@ Unit tests run on both target frameworks:
 $ mise exec -- dotnet test \
     --project tests/LibTmux.UnitTests/LibTmux.UnitTests.csproj \
     --configuration Release \
-    --framework net8.0 \
+    --framework net10.0 \
     --no-build \
     --minimum-expected-tests 1
 ```
@@ -333,7 +333,7 @@ $ mise exec -- dotnet pack \
 ```
 
 ```console
-$ mise exec -- dotnet eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll \
+$ mise exec -- dotnet eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll \
     packages . artifacts/packages artifacts/api-inventory.json
 ```
 
@@ -443,7 +443,7 @@ $ NUGET_PACKAGES="$(mktemp -d)" mise exec -- bash -euc '
     dotnet restore \
         tests/LibTmux.PackageConsumer/LibTmux.PackageConsumer.csproj \
         --configfile tests/NuGet.config
-    for framework in net8.0 net10.0; do
+    for framework in net10.0 net11.0; do
         dotnet run \
             --project tests/LibTmux.PackageConsumer/LibTmux.PackageConsumer.csproj \
             --configuration Release \
@@ -460,7 +460,7 @@ $ NUGET_PACKAGES="$(mktemp -d)" mise exec -- bash -euc '
         tests/LibTmux.AotSmoke/LibTmux.AotSmoke.csproj \
         --runtime linux-x64 \
         --configfile tests/NuGet.config
-    for framework in net8.0 net10.0; do
+    for framework in net10.0 net11.0; do
         dotnet publish \
             tests/LibTmux.AotSmoke/LibTmux.AotSmoke.csproj \
             --configuration Release \
@@ -482,15 +482,15 @@ separate empty cache. It also stays outside the solution. Its executable
 checks the loaded F# package version and bytes before exercising the task
 helpers, captured state and cleanup against an owned tmux server.
 
-`LibTmux.FSharp.Sdk8Consumer` is the oldest supported F# application: its own
-`global.json` selects the .NET 8 SDK, and its empty `Directory.*` files keep
+`LibTmux.FSharp.Sdk10Consumer` is the oldest supported F# application: its own
+`global.json` selects the .NET 10 SDK, and its empty `Directory.*` files keep
 this repository's language version and package pins out, so it compiles with
-F# 8 and the SDK's implicit FSharp.Core. Run it from its directory, which is
+F# 10 and the SDK's implicit FSharp.Core. Run it from its directory, which is
 where the SDK reads `global.json`:
 
 ```console
-$ cd tests/LibTmux.FSharp.Sdk8Consumer && \
-    NUGET_PACKAGES="$(mktemp -d)" mise exec dotnet@8.0 -- bash -euc '
+$ cd tests/LibTmux.FSharp.Sdk10Consumer && \
+    NUGET_PACKAGES="$(mktemp -d)" mise exec dotnet@10.0 -- bash -euc '
         dotnet restore --configfile ../NuGet.config
         dotnet run --configuration Release --no-restore'
 ```
@@ -499,7 +499,7 @@ $ cd tests/LibTmux.FSharp.Sdk8Consumer && \
 complete owned-server example. From a checkout it builds against the source on
 .NET 10. The CI package step passes `-p:UsePackageReferences=true`, restores
 only `LibTmux.FSharp` into a separate cache, and runs the exact program on .NET
-8 and 10 against real tmux. Keep it outside the solution.
+10 and 11 against real tmux. Keep it outside the solution.
 
 `LibTmux.FSharp.AotSmoke` restores from the same mapped feed and publishes its
 native binary for both target frameworks. It covers the static snapshot and
@@ -522,7 +522,7 @@ $ env -u TMUX -u TMUX_PANE -u LIBTMUX_SOCKET -u LIBTMUX_SOCKET_PATH \
         --configfile tests/NuGet.config \
         -p:PublishAot=false \
         -p:PublishTrimmed=true
-    for framework in net8.0 net10.0; do
+    for framework in net10.0 net11.0; do
         dotnet publish \
             tests/LibTmux.FSharp.AotSmoke/LibTmux.FSharp.AotSmoke.fsproj \
             --configuration Release \
@@ -627,10 +627,10 @@ graph once for both frameworks. An archive named for the source SHA and Release
 configuration supplies every supported tmux lane; consumers check the revision
 stamp and execute test modules and the F# example without restore or build.
 Missing artifacts and empty test selections fail. A push and a pull request
-run the diagonal endpoints inline inside `build` (`3.3a` on `net8.0` and `3.8`
-on `net10.0`). The weekly schedule, a dispatch with `scope=full` and the release
+run the diagonal endpoints inline inside `build` (`3.3a` on `net10.0` and `3.8`
+on `net11.0`). The weekly schedule, a dispatch with `scope=full` and the release
 workflow, which passes `scope: full`, run the endpoints on both frameworks,
-non-retired intermediate minors (`3.4`, `3.5`, `3.6`, `3.7a`) on `net10.0`, the
+non-retired intermediate minors (`3.4`, `3.5`, `3.6`, `3.7a`) on `net11.0`, the
 consolidated refusal job for `3.0a`, `3.1c`, `3.2a`, and `3.3`, and the lane for
 exactly tmux 3.7 (`3.7b` and `3.7c` share the `3.7a+` capability rules and
 remain runnable through `scope: custom`). `scripts/tmux-plan/plan.py` decides
@@ -658,7 +658,7 @@ $ gh workflow run dotnet-tmux.yml --ref my-branch -f scope=custom -f tmux-ref=3.
 needs `scope=custom`. A table version such as `3.8` is checked against
 `tmux -V`; anything else is built from the commit it resolves to. `scope=full`
 runs everything the release workflow does, plus the master lane. `dotnet`
-takes `net8.0`, `net10.0` or both, and an empty value runs both.
+takes `net10.0`, `net11.0` or both, and an empty value runs both.
 
 To look at the runner, add `tmate`. The session opens for the person who
 started the run, who needs an SSH key on their GitHub profile, and it needs
@@ -668,7 +668,7 @@ a failure. The connection command is in the step log, and the step ends after
 30 minutes.
 
 ```console
-$ gh workflow run dotnet-tmux.yml --ref my-branch -f scope=custom -f tmux-ref=3.7c -f dotnet=net8.0 -f tmate=on-failure
+$ gh workflow run dotnet-tmux.yml --ref my-branch -f scope=custom -f tmux-ref=3.7c -f dotnet=net10.0 -f tmate=on-failure
 ```
 
 The plan refuses a run that cannot happen, such as `tmux-ref` without
@@ -920,10 +920,10 @@ sixteen times, so budget half an hour.
 
 ## Compatibility
 
-Stable tmux **3.3a and newer**, on **net8.0** and **net10.0**. The Linux
+Stable tmux **3.3a and newer**, on **net10.0** and **net11.0**. The Linux
 full matrix a release runs covers endpoints 3.3a and 3.8 on both frameworks,
-intermediate supported minors (3.4, 3.5, 3.6, 3.7a, plus exact 3.7) on net10.0,
-and a push runs 3.3a on net8.0 and 3.8 on net10.0; 3.7b and 3.7c remain runnable
+intermediate supported minors (3.4, 3.5, 3.6, 3.7a, plus exact 3.7) on net11.0,
+and a push runs 3.3a on net10.0 and 3.8 on net11.0; 3.7b and 3.7c remain runnable
 through `scope: custom`. macOS is supported at best effort, with
 no CI coverage. Windows is unsupported. The `LibTmux` core package and the
 static `LibTmux.FSharp` snapshot route have Linux NativeAOT execution smoke

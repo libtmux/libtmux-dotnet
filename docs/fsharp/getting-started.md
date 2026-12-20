@@ -432,5 +432,5 @@ From the repository root, run that example against real tmux:
 ```console
 $ dotnet run \
     --project examples/LibTmux.FSharp.Examples/LibTmux.FSharp.Examples.fsproj \
-    --framework net8.0
+    --framework net10.0
 ```

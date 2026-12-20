@@ -22,7 +22,7 @@ $ py -3 scripts\\psmux-smoke\\psmux_smoke.py `
     --test-assembly LibTmux.UnitTests.dll `
     --example-assembly LibTmux.Examples.dll `
     --package-consumer-assembly LibTmux.PackageConsumer.dll `
-    --target-framework net10.0
+    --target-framework net11.0
 ```
 """
 
@@ -811,7 +811,7 @@ class Smoke:
         """Resolve the WSL repository and validate ``dotnet`` once, by absolute path."""
         config = self.config
         self.wsl_repository = repository_path
-        major = "10" if config.target_framework == "net10.0" else "8"
+        major = "11" if config.target_framework == "net11.0" else "10"
         validation = self.runner.run(
             "wsl.exe",
             wsl_command(
@@ -996,7 +996,7 @@ def parse_arguments(argv: list[str] | None = None) -> Config:
     parser.add_argument("--test-assembly", required=True)
     parser.add_argument("--example-assembly", required=True)
     parser.add_argument("--package-consumer-assembly", required=True)
-    parser.add_argument("--target-framework", required=True, choices=("net8.0", "net10.0"))
+    parser.add_argument("--target-framework", required=True, choices=("net10.0", "net11.0"))
     parser.add_argument("--wsl-distribution", default="")
     parser.add_argument("--wsl-repository", default="")
     parser.add_argument("--wsl-dotnet-path", default="")

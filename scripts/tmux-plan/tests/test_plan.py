@@ -688,10 +688,10 @@ def test_run_edges_executes_every_leg_and_preserves_environment(
 ) -> None:
     """A failing edge leg must not skip later legs or leak PATH changes."""
     edge_cells = [
-        {"tmux": "3.3a", "framework": "net8.0", "expected": "3.3a", "slug": "3.3a"},
+        {"tmux": "3.3a", "framework": "net10.0", "expected": "3.3a", "slug": "3.3a"},
         {
             "tmux": "3.8",
-            "framework": "net10.0",
+            "framework": "net11.0",
             "expected": "3.8",
             "slug": "3.8",
             "stop_floor": "3.3a",
@@ -712,7 +712,7 @@ def test_run_edges_executes_every_leg_and_preserves_environment(
         )
         if (
             command[0] == "dotnet"
-            and "net8.0" in " ".join(command)
+            and "net10.0" in " ".join(command)
             and "IntegrationTests" in " ".join(command)
         ):
             return 1
@@ -737,7 +737,7 @@ def test_run_edges_executes_every_leg_and_preserves_environment(
 def test_run_edges_cli_exits_nonzero_on_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "MATRIX_JSON",
-        json.dumps({"include": [{"tmux": "3.3a", "framework": "net8.0", "slug": "3.3a"}]}),
+        json.dumps({"include": [{"tmux": "3.3a", "framework": "net10.0", "slug": "3.3a"}]}),
     )
     monkeypatch.setenv("EDGE_OLDEST", "3.3a")
     monkeypatch.setenv("EDGE_OLDEST_BINARY", "")
@@ -791,8 +791,8 @@ def test_run_edges_converts_subprocess_errors_to_plan_error(
 ) -> None:
     """Missing executables or -V failures in one edge leg still run the rest."""
     edge_cells = [
-        {"tmux": "3.3a", "framework": "net8.0", "expected": "3.3a", "slug": "3.3a"},
-        {"tmux": "3.8", "framework": "net10.0", "expected": "3.8", "slug": "3.8"},
+        {"tmux": "3.3a", "framework": "net10.0", "expected": "3.3a", "slug": "3.3a"},
+        {"tmux": "3.8", "framework": "net11.0", "expected": "3.8", "slug": "3.8"},
     ]
     tmux_map = {"3.3a": "/no/such/tmux-3.3a", "3.8": "/opt/tmux-3.8/bin/tmux"}
     seen: list[str] = []

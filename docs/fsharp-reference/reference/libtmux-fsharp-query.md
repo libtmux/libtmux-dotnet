@@ -34,7 +34,7 @@ Type parameters: 'T
 
 `TmuxVersionTooLowException` A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L291)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L292)
 
 <a name="exactlyOne"></a>
 
@@ -56,7 +56,7 @@ Type parameters: 'T
 
 `TmuxVersionTooLowException` A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L274)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L275)
 
 <a name="list"></a>
 
@@ -78,7 +78,7 @@ Type parameters: 'T
 
 `TmuxVersionTooLowException` A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L271)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L272)
 
 <a name="matching"></a>
 
@@ -96,7 +96,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.coll
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L309)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L310)
 
 <a name="showing"></a>
 
@@ -112,7 +112,7 @@ Keeps panes whose visible rows show the searched text.
 
 Returns: <code><span><a href="../reference/libtmux-fsharp-query-1.md">Query</a>&lt;Pane&gt;</span></code>
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L268)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L269)
 
 <a name="tryExactlyOne"></a>
 
@@ -135,7 +135,7 @@ Type parameters: 'T
 
 `TmuxVersionTooLowException` A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L285)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L286)
 
 <a name="where"></a>
 
@@ -153,7 +153,7 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-query-1.md">Query</a>&
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L260)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L261)
 
 <a name="whereUnsafe"></a>
 
@@ -173,4 +173,4 @@ Returns: <code><span><a href="../reference/libtmux-fsharp-query-1.md">Query</a>&
 
 Type parameters: 'T
 
-[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L264)
+[Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Query.fs#L265)
