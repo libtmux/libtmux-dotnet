@@ -45,16 +45,11 @@
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
   </ItemGroup>
 
-  <!-- Keep each library floor at its target framework so a .NET 10 consumer is
-       not forced onto the 11.x logging abstraction. -->
+  <!-- On net11.0 these three packages ship in-box in Microsoft.NETCore.App.
+       Keep the net10.0 pins explicit so net10.0 consumers resolve 10.x. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
   </ItemGroup>
 </Project>
