@@ -162,7 +162,7 @@ def main() -> int:
                     and path.suffix in {".dll", ".pdb", ".xml", ".resources"}
                 ):
                     paths.append(path)
-        engineering = root / "eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll"
+        engineering = root / "eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll"
         if not engineering.is_file() or not any(path.suffix == ".dll" for path in paths):
             raise RuntimeError("Release build outputs are missing.")
         return manifest(paths, root)
@@ -245,7 +245,7 @@ def main() -> int:
             raise RuntimeError(f"{command[0]} {command[1]} failed with exit {result.returncode}.")
 
     inventory = output / "api-inventory.json"
-    engineering = "eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll"
+    engineering = "eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll"
     for phase in phases:
         if phase == "restore":
             run("dotnet", "restore", "LibTmux.slnx", "--locked-mode")

@@ -333,7 +333,7 @@ $ mise exec -- dotnet pack \
 ```
 
 ```console
-$ mise exec -- dotnet eng/LibTmux.Engineering/bin/Release/net10.0/LibTmux.Engineering.dll \
+$ mise exec -- dotnet eng/LibTmux.Engineering/bin/Release/net11.0/LibTmux.Engineering.dll \
     packages . artifacts/packages artifacts/api-inventory.json
 ```
 

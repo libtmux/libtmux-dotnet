@@ -17,6 +17,7 @@ internal static class ApiInventory
             ["Configuration"] = "Release",
         });
         var entries = new List<object>();
+        var frameworkMembers = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal);
         var fsharpArtifacts = new List<object>();
         var projectsToScan = new List<string>();
         using (var evaluated = new Microsoft.Build.Evaluation.ProjectCollection(new Dictionary<string, string> { ["Configuration"] = "Release" }))
@@ -48,6 +49,30 @@ internal static class ApiInventory
         if (failures.Length != 0)
         {
             throw new InvalidOperationException(string.Join(Environment.NewLine, failures.Select(d => d.Message)));
+        }
+
+        // Source generators in newer frameworks can emit XML docs on internal
+        // members (for example LoggerMessage in 11.x), so record each
+        // framework's exact documented member identities for package checks.
+        foreach (var framework in new[] { "net10.0", "net11.0" })
+        {
+            var byPackage = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            using var frameworkWorkspace = MSBuildWorkspace.Create(new Dictionary<string, string>
+            {
+                ["TargetFramework"] = framework,
+                ["Configuration"] = "Release",
+            });
+            foreach (var path in projectsToScan)
+            {
+                var project = frameworkWorkspace.CurrentSolution.Projects.FirstOrDefault(p => p.FilePath == Path.GetFullPath(path))
+                    ?? await frameworkWorkspace.OpenProjectAsync(path);
+                var compilation = await project.GetCompilationAsync() ?? throw new InvalidOperationException($"No {framework} compilation for {path}.");
+                var docIds = new List<string>();
+                CollectDocumentedIds(compilation.Assembly.GlobalNamespace, docIds);
+                byPackage[project.AssemblyName!] = docIds;
+            }
+
+            frameworkMembers[framework] = byPackage;
         }
 
         var fsharpProjects = Directory.EnumerateFiles(Path.Join(root, "src"), "*.fsproj", SearchOption.AllDirectories).ToArray();
@@ -123,7 +148,7 @@ internal static class ApiInventory
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
-        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(new { revision, members = entries, fsharpArtifacts }, JsonOptions) + "\n");
+        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(new { revision, members = entries, documentedIdsByFramework = frameworkMembers, fsharpArtifacts }, JsonOptions) + "\n");
     }
 
     private static async Task VerifyFSharpConstructionAsync(string root, IReadOnlyList<string> projects)
@@ -195,6 +220,35 @@ internal static class ApiInventory
         if (process.ExitCode != 0)
         {
             throw new InvalidOperationException($"F# construction validation failed:\n{output}{error}");
+        }
+    }
+
+    private static void CollectDocumentedIds(ISymbol symbol, List<string> ids)
+    {
+        if (symbol is INamespaceSymbol ns)
+        {
+            foreach (var member in ns.GetMembers())
+            {
+                CollectDocumentedIds(member, ids);
+            }
+
+            return;
+        }
+
+        var id = symbol.GetDocumentationCommentId();
+        if (id is not null
+            && symbol is INamedTypeSymbol or IMethodSymbol or IPropertySymbol or IFieldSymbol or IEventSymbol
+            && !string.IsNullOrWhiteSpace(symbol.GetDocumentationCommentXml(expandIncludes: true)))
+        {
+            ids.Add(id);
+        }
+
+        if (symbol is INamedTypeSymbol namedType)
+        {
+            foreach (var member in namedType.GetMembers())
+            {
+                CollectDocumentedIds(member, ids);
+            }
         }
     }
 
