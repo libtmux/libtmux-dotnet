@@ -27,6 +27,9 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Fixed
 
+- `LibTmux.Workspace` requires `YamlDotNet` 18.1.2, the first version that
+  fixes GHSA-r5w3-c3gf-w53h, and `LibTmux.Workspace.Cli` ships it.
+
 ### Changed
 
 ### Removed
