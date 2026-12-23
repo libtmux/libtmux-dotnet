@@ -169,14 +169,14 @@
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )",
+          "LibTmux": "[0.5.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
       "libtmux.workspace.cli": {
         "type": "Project",
         "dependencies": {
-          "LibTmux.Workspace": "[0.5.0, )",
+          "LibTmux.Workspace": "[0.5.1, )",
           "Spectre.Console": "[0.57.2, )",
           "System.CommandLine": "[2.0.16, )",
           "YamlDotNet": "[18.1.2, )"
@@ -384,14 +384,14 @@
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )",
+          "LibTmux": "[0.5.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
       "libtmux.workspace.cli": {
         "type": "Project",
         "dependencies": {
-          "LibTmux.Workspace": "[0.5.0, )",
+          "LibTmux.Workspace": "[0.5.1, )",
           "Spectre.Console": "[0.57.2, )",
           "System.CommandLine": "[2.0.16, )",
           "YamlDotNet": "[18.1.2, )"

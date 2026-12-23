@@ -27,12 +27,16 @@ exact version to avoid one. Releases before 0.1.0 were alphas numbered
 
 ### Fixed
 
-- `LibTmux.Workspace` requires `YamlDotNet` 18.1.2, the first version that
-  fixes GHSA-r5w3-c3gf-w53h, and `LibTmux.Workspace.Cli` ships it.
-
 ### Changed
 
 ### Removed
+
+## [0.5.1] — 2026-12-23
+
+### Fixed
+
+- `LibTmux.Workspace` requires `YamlDotNet` 18.1.2, the first version that
+  fixes GHSA-r5w3-c3gf-w53h, and `LibTmux.Workspace.Cli` ships it.
 
 ## [0.5.0] — 2026-12-20
 
@@ -939,7 +943,8 @@ No entries that span packages.
 First public release. `0.0.0-alpha.1` is the lowest version that still says what
 it is: a published version can never be deleted from nuget.org, only unlisted.
 
-[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/libtmux/libtmux-dotnet/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/libtmux/libtmux-dotnet/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/libtmux/libtmux-dotnet/compare/v0.4.2...v0.4.3
