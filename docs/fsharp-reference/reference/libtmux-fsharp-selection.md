@@ -36,7 +36,7 @@ Type parameters: 'T
 
 Returns the sole match, examining at most two elements.
 
-Disposes the enumerator on success, multiple matches or failure. Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
+Disposes the enumerator on success, multiple matches or failure. Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 11.0.102</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
 
 **Parameters:**
 
