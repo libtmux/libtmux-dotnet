@@ -35,10 +35,13 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <!-- Hosting 11 brings its own System.Text.Json 11 to net10.0. The net10.0
+         tests restore LibTmux.Mcp, so they would stop testing the one the
+         .NET 10 runtime ships. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" Condition="'$(TargetFramework)' != 'net10.0'" />
-    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
-    <PackageVersion Include="ModelContextProtocol.Extensions.Tasks" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
+    <PackageVersion Include="ModelContextProtocol.Extensions.Tasks" Version="2.5.0" />
     <PackageVersion Include="Tomlyn" Version="2.11.2" />
     <PackageVersion Include="System.CommandLine" Version="2.0.16" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
