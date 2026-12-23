@@ -21,6 +21,10 @@ changes under each shipped in the release after.
 
 ### Changed
 
+- `Pane.ReadOutputSinceAsync` now documents how a redraw above the cursor
+  can be missed. A new example reads that row with `Pane.CaptureAsync`.
+  (#228)
+
 ### Removed
 
 ## [0.5.0] — 2026-12-20
