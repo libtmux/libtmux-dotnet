@@ -426,39 +426,40 @@ public sealed class ControlModeSessionTests
     }
 
     [UnixFact]
-    public async Task SubscribeSessionAsync_fires_on_every_supported_version()
+    public async Task SubscribeSessionAsync_reports_the_initial_and_changed_values()
     {
         TmuxFeatureSupport.RequireControl();
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(
             TestContext.Current.CancellationToken);
-        CancellationToken token = TestContext.Current.CancellationToken;
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        CancellationToken token = timeout.Token;
         Server server = await ConnectAsync(raw, token);
         Session session = await TestHierarchy.RequireFirstSessionAsync(server, token);
 
-        await using IControlModeSession control = await server.EnterControlModeAsync(
-            cancellationToken: token);
-
-        // tmux 3.8 tightened session-scoped subscription targets: the
-        // natural-looking name:$0:format form silently stops firing there.
-        // SubscribeSessionAsync always renders the empty session field
-        // instead; reverting to name:$0:format fails only against next-3.9.
-        await control.SubscribeSessionAsync("probe", "session_windows", token);
+        await using IControlModeSession control =
+            await server.EnterControlModeAsync(session.Id.ToString(), token);
         await using IAsyncEnumerator<TmuxEvent> events = control.Events.GetAsyncEnumerator(token);
 
+        await control.SubscribeSessionAsync("probe", "#{session_windows}", token);
+        Assert.Equal("1", await ReadWindowCountAsync());
         await session.CreateWindowAsync(new NewWindowRequest { Name = "subscribe-probe" }, token);
+        Assert.Equal("2", await ReadWindowCountAsync());
 
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        bool fired = false;
-        while (!fired && await events.MoveNextAsync().AsTask().WaitAsync(timeout.Token))
+        async Task<string> ReadWindowCountAsync()
         {
-            fired = events.Current is TmuxNotificationEvent notification
-                && notification.Name == "subscription-changed"
-                && notification.Arguments.Count > 0
-                && notification.Arguments[0] == "probe";
-        }
+            while (await events.MoveNextAsync())
+            {
+                if (events.Current is TmuxNotificationEvent
+                    { Name: "subscription-changed", Arguments: ["probe", .., ":", string count] })
+                {
+                    return count;
+                }
+            }
 
-        Assert.True(fired, "subscription-changed for 'probe' never arrived");
+            throw new InvalidOperationException("The control client ended before reporting a window count.");
+        }
     }
 
     [UnixFact]

@@ -22,7 +22,9 @@ public static class ControlModeSubscriptions
     /// The subscription's name, echoed back as the first word of a
     /// <c>%subscription-changed</c> notification for it.
     /// </param>
-    /// <param name="format">The tmux format to watch, without <c>#{}</c>.</param>
+    /// <param name="format">
+    /// The tmux format to evaluate, such as <c>#{session_windows}</c>.
+    /// </param>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
     /// <returns>The lines tmux printed answering the subscribe command.</returns>
     public static Task<IReadOnlyList<string>> SubscribeSessionAsync(
