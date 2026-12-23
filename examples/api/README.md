@@ -87,6 +87,18 @@ and the capture looks for the same whole line after removing terminal padding.
 an empty captured relation after disposing the last session; the outer server
 scope still stops that daemon.
 
+## Select a linked window
+
+One tmux window can appear at several indexes in the same session.
+The linked-window programs find `beta:4` and `beta:7` in the session's
+window list and confirm they share a window ID.
+
+`beta.SelectWindowAsync("7", token)` selects index 7 in `beta`.
+A fresh window list shows which placement is active.
+
+[C# program](../LibTmux.Examples/Programs/LinkedWindowSelection.cs) ·
+[F# program](../LibTmux.FSharp.Examples/Programs/LinkedWindowSelection.fs)
+
 ## Run a complete C# program
 
 The C# programs use the same Linux/macOS, tmux and .NET prerequisites as the
