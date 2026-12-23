@@ -58,7 +58,7 @@ jobs:
   # A pull request builds `latest` without publishing; this port has no
   # preview role.
   build:
-    uses: libtmux/docs/.github/workflows/port-docs.yml@f4f6073284accf7195a94f6f5159d319545a3c9a
+    uses: libtmux/docs/.github/workflows/port-docs.yml@dcc874e19c84b6722fc8b59f8466333bc3d8408c
     with:
       port: ${{ inputs.language && inputs.language != 'all' && inputs.language || 'csharp' }}
       include-wrappers: ${{ inputs.language == '' || inputs.language == 'all' }}
@@ -84,7 +84,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@f4f6073284accf7195a94f6f5159d319545a3c9a
+    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@dcc874e19c84b6722fc8b59f8466333bc3d8408c
     with:
       # Unprefixed by locale: reusable-deploy prepends <locale>/ itself when
       # `port` is set, so each language gets its own version tree.
