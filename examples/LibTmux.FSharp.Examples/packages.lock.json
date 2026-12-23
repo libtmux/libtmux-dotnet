@@ -18,25 +18,25 @@
         "type": "Project",
         "dependencies": {
           "FSharp.Core": "[10.0.100, )",
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.query.json": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.testing": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )",
+          "LibTmux": "[0.5.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },
@@ -76,25 +76,25 @@
         "type": "Project",
         "dependencies": {
           "FSharp.Core": "[10.0.100, )",
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.query.json": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.testing": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )"
+          "LibTmux": "[0.5.1, )"
         }
       },
       "libtmux.workspace": {
         "type": "Project",
         "dependencies": {
-          "LibTmux": "[0.5.0, )",
+          "LibTmux": "[0.5.1, )",
           "YamlDotNet": "[18.1.2, )"
         }
       },

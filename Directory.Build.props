@@ -35,14 +35,14 @@
          is. 0.0.0-0 is the lowest version NuGet accepts at all and tells a
          reader nothing; this is the floor among the ones that say alpha, and
          every 0.0.0-alpha.N, 0.0.1, 0.1.0 and 1.0.0 sorts above it. -->
-    <VersionPrefix>0.5.0</VersionPrefix>
+    <VersionPrefix>0.5.1</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- Each package's note links its own changelog, so a reader of one package
          is not sent to the history of the other eight. The note still says the
          suite shares one version, because that is why this release covers
          every package. Why one version covers the suite, and when that is
          revisited: ADR 0007. -->
-    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). Drops EOL net8.0 (2026-11-10) and targets net10.0 LTS and net11.0 on SDK 11.0.101, with Roslyn 5.12.0, MSBuild 18.12.2, NuGet 8.0.1, FSharp.Core 10.0.100 (library floor) / 11.0.102 (tests, examples, tools), and Microsoft.Extensions.Hosting 11.0.1 on net11.0 / 10.0.16 on net10.0 (Logging.Abstractions, DependencyInjection.Abstractions, and Options ship in-box on net11.0 and stay at 10.0.16 on net10.0). Raises AnalysisLevel to 11-recommended, moves LibTmux.Engineering to net11.0, adds fail-closed per-framework documented ID verification, replaces LibTmux.FSharp.Sdk8Consumer with LibTmux.FSharp.Sdk10Consumer (SDK 10.0.405), and fixes AnalysisLevel 11 and F# 11 FS3261 diagnostics. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>All nine LibTmux packages share version $(VersionPrefix). LibTmux.Workspace requires YamlDotNet 18.1.2, the first version that fixes GHSA-r5w3-c3gf-w53h, and LibTmux.Workspace.Cli ships it. The other packages have no changes since 0.5.0. Pin exact package versions while the public API is evolving. Read the $(MSBuildProjectName) changelog at https://github.com/libtmux/libtmux-dotnet/blob/master/src/$(MSBuildProjectName)/CHANGELOG.md and the release summary at https://github.com/libtmux/libtmux-dotnet/blob/v$(VersionPrefix)/CHANGELOG.md</PackageReleaseNotes>
     <Authors>Tony Narlock</Authors>
     <Copyright>Copyright (c) 2026 Tony Narlock &lt;tony@git-pull.com&gt;</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
