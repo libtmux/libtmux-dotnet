@@ -54,7 +54,7 @@ module Snapshot =
 [<RequireQualifiedAccess>]
 module Selection =
     /// <summary>Returns the sole match, examining at most two elements.</summary>
-    /// <remarks>Disposes the enumerator on success, multiple matches or failure. Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
+    /// <remarks>Disposes the enumerator on success, multiple matches or failure. Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 11.0.102</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
     /// <exception cref="T:System.ArgumentNullException"><paramref name="source" /> is null.</exception>
     val exactlyOne: source: seq<'T> -> Result<'T, CardinalityError>
 

@@ -19,7 +19,13 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- A `tools/call` whose `requestState` string cannot be read is answered with
+  -32602 (invalid params) instead of -32603 (internal error).
+
 ### Changed
+
+- `libtmux-mcp` ships `ModelContextProtocol` and
+  `ModelContextProtocol.Extensions.Tasks` 2.5.0.
 
 ### Removed
 

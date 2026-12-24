@@ -174,7 +174,7 @@ module Query =
     val list: cancellationToken: CancellationToken -> query: Query<'T> -> Task<IReadOnlyList<'T>>
 
     /// <summary>Reads the sole match, or why there is not exactly one.</summary>
-    /// <remarks>Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
+    /// <remarks>Direct matching on <c>Result&lt;_, CardinalityError&gt;</c> publishes cleanly under NativeAOT with <c>FSharp.Core 11.0.102</c> (avoid reflective <c>%A</c>/<c>printf</c> formatting).</remarks>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">A raw client filter needs tmux 3.4; catch TmuxUnsupportedOnReleaseException for any release refusal.</exception>
     val exactlyOne: cancellationToken: CancellationToken -> query: Query<'T> -> Task<Result<'T, CardinalityError>>
 
@@ -191,7 +191,7 @@ module Query =
     /// None means tmux reported no match, so it suits finding an object or
     /// creating it when absent. Prefer this over <c>exactlyOne</c> when option
     /// semantics are wanted; direct matching on <c>Result&lt;_, CardinalityError&gt;</c>
-    /// also publishes cleanly under NativeAOT with <c>FSharp.Core 10.1.404</c>
+    /// also publishes cleanly under NativeAOT with <c>FSharp.Core 11.0.102</c>
     /// (avoid reflective <c>%A</c>/<c>printf</c> formatting).
     /// </remarks>
     /// <exception cref="T:System.InvalidOperationException">tmux reported more than one match.</exception>

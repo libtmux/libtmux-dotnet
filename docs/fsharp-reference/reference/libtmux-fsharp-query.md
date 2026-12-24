@@ -17,7 +17,7 @@ Reads the sole match, or None when nothing matches; several matches raise.
 None means tmux reported no match, so it suits finding an object or
  creating it when absent. Prefer this over <code>exactlyOne</code> when option
  semantics are wanted; direct matching on <code>Result&lt;_, CardinalityError&gt;</code>
- also publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code>
+ also publishes cleanly under NativeAOT with <code>FSharp.Core 11.0.102</code>
  (avoid reflective <code>%A</code>/<code>printf</code> formatting).
 
 **Parameters:**
@@ -42,7 +42,7 @@ Type parameters: 'T
 
 Reads the sole match, or why there is not exactly one.
 
-Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 10.1.404</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
+Direct matching on <code>Result&lt;_, CardinalityError&gt;</code> publishes cleanly under NativeAOT with <code>FSharp.Core 11.0.102</code> (avoid reflective <code>%A</code>/<code>printf</code> formatting).
 
 **Parameters:**
 

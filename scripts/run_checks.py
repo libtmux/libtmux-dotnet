@@ -7,8 +7,8 @@
 #     "tomlkit>=0.13",
 #     "PyYAML>=6,<7",
 #     "psutil>=6",
-#     "ruff==0.17.6",
-#     "ty==0.0.113",
+#     "ruff==0.17.8",
+#     "ty==1.5.0",
 # ]
 # [tool.uv]
 # exclude-newer = "3 days"
