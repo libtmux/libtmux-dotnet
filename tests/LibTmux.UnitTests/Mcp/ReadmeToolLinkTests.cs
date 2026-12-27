@@ -14,7 +14,7 @@ namespace LibTmux.UnitTests.Mcp;
 [UnsupportedOSPlatform("windows")]
 public sealed class ReadmeToolLinkTests
 {
-    private const string Pages = "https://libtmux.org/en/csharp/latest/mcp/tools/";
+    private const string Pages = "https://libtmux.org/csharp/mcp/tools/";
 
     private static readonly Regex Token = new(
         @"(?<link>\[(?<text>[^\]]*)\]\((?<target>[^)]*)\))|`(?<name>[a-z][a-z_]*)`",

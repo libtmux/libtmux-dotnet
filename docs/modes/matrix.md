@@ -123,7 +123,7 @@ ranks just below the release it names.
 
 tmux release candidates are not supported. Beyond that ordering, the library
 promises nothing about how a check treats one. See
-[Release candidates](https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates).
+[Release candidates](https://libtmux.org/tmux/guides/tmux-support/#release-candidates).
 
 Before the first command, the library asks the daemon for its version with
 `run-shell -C`, which fires no `after-*` or `command-error` hook, and throws

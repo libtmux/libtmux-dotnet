@@ -10,7 +10,7 @@
 # LibTmux.FSharp
 
 [![LibTmux.FSharp](https://img.shields.io/nuget/v/LibTmux.FSharp?label=LibTmux.FSharp)](https://www.nuget.org/packages/LibTmux.FSharp)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/fsharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/fsharp/)
 
 Drive tmux from F#: [list and filter][api-fs-query-list] sessions, windows,
 panes and clients with typed filters, [type and wait][api-fs-pane-sendandwait]
@@ -398,8 +398,8 @@ gives the order. Code running inside a tmux pane can use
 
 ## Documentation
 
-- [API reference](https://libtmux.org/en/fsharp/latest/reference/) and
-  [guides](https://libtmux.org/en/fsharp/latest/guides/) on libtmux.org: every
+- [API reference](https://libtmux.org/fsharp/reference/) and
+  [guides](https://libtmux.org/fsharp/guides/) on libtmux.org: every
   public symbol, and task-oriented walkthroughs.
 - [Source](https://github.com/libtmux/libtmux-dotnet/tree/master/src/LibTmux.FSharp):
   the package directory on GitHub.
@@ -428,62 +428,62 @@ gives the order. Code running inside a tmux pane can use
 - [Changelog](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/CHANGELOG.md):
   what each release of this package changed
 
-[api-fs-chain-run]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-chain-run/
-[api-fs-chain-start]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-chain-start/
-[api-fs-control-events]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-control-events/
-[api-fs-control-watchpane]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-control-watchpane/
-[api-fs-control-watchpanes]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-control-watchpanes/
-[api-fs-control-withsession]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-control-withsession/
-[api-fs-mirror-start]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-mirror-start/
-[api-fs-mirror-trywaituntil]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-mirror-trywaituntil/
-[api-fs-mirror-waituntil]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-mirror-waituntil/
-[api-fs-options-get]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-options-get/
-[api-fs-pane-capture]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-capture/
-[api-fs-pane-clearhistory]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-clearhistory/
-[api-fs-pane-findonscreen]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-findonscreen/
-[api-fs-pane-kill]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-kill/
-[api-fs-pane-presskey]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-presskey/
-[api-fs-pane-readsince]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-readsince/
-[api-fs-pane-resize]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-resize/
-[api-fs-pane-respawn]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-respawn/
-[api-fs-pane-run]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-run/
-[api-fs-pane-select]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-select/
-[api-fs-pane-sendandwait]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-sendandwait/
-[api-fs-pane-sendandwaitfor]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-sendandwaitfor/
-[api-fs-pane-sendline]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-sendline/
-[api-fs-pane-settitle]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-settitle/
-[api-fs-pane-split]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-split/
-[api-fs-pane-swap]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-swap/
-[api-fs-pane-waitfor]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-waitfor/
-[api-fs-pane-waitfortext]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-waitfortext/
-[api-fs-pane-waituntil]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-pane-waituntil/
-[api-fs-query-atmostone]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-atmostone/
-[api-fs-query-exactlyone]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-exactlyone/
-[api-fs-query-list]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-list/
-[api-fs-query-showing]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-showing/
-[api-fs-query-tryexactlyone]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-tryexactlyone/
-[api-fs-query-where]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-query-where/
-[api-fs-retry-ifnotsent]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-retry-ifnotsent/
-[api-fs-retry-ifnotsentafter]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-retry-ifnotsentafter/
-[api-fs-selection-exactlyone]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-selection-exactlyone/
-[api-fs-server-capture]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-capture/
-[api-fs-server-connect]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-connect/
-[api-fs-server-createowned]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-createowned/
-[api-fs-server-newsession]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-newsession/
-[api-fs-server-panes]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-panes/
-[api-fs-server-tryfindpane]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-tryfindpane/
-[api-fs-server-within]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-server-within/
-[api-fs-session-activepane]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-session-activepane/
-[api-fs-session-holdwaitclient]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-session-holdwaitclient/
-[api-fs-session-newwindow]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-session-newwindow/
-[api-fs-session-panes]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-session-panes/
-[api-fs-sessionspec-running]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-sessionspec-running/
-[api-fs-tmuxasync-awaittask]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-tmuxasync-awaittask/
-[api-fs-tmuxasync-awaitunittask]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-tmuxasync-awaitunittask/
-[api-fs-window-activepane]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-activepane/
-[api-fs-window-move]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-move/
-[api-fs-window-panes]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-panes/
-[api-fs-window-rename]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-rename/
-[api-fs-window-resize]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-resize/
-[api-fs-window-select]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-select/
-[api-fs-window-setlayout]: https://libtmux.org/en/fsharp/latest/reference/libtmux-fsharp-window-setlayout/
+[api-fs-chain-run]: https://libtmux.org/fsharp/reference/libtmux-fsharp-chain-run/
+[api-fs-chain-start]: https://libtmux.org/fsharp/reference/libtmux-fsharp-chain-start/
+[api-fs-control-events]: https://libtmux.org/fsharp/reference/libtmux-fsharp-control-events/
+[api-fs-control-watchpane]: https://libtmux.org/fsharp/reference/libtmux-fsharp-control-watchpane/
+[api-fs-control-watchpanes]: https://libtmux.org/fsharp/reference/libtmux-fsharp-control-watchpanes/
+[api-fs-control-withsession]: https://libtmux.org/fsharp/reference/libtmux-fsharp-control-withsession/
+[api-fs-mirror-start]: https://libtmux.org/fsharp/reference/libtmux-fsharp-mirror-start/
+[api-fs-mirror-trywaituntil]: https://libtmux.org/fsharp/reference/libtmux-fsharp-mirror-trywaituntil/
+[api-fs-mirror-waituntil]: https://libtmux.org/fsharp/reference/libtmux-fsharp-mirror-waituntil/
+[api-fs-options-get]: https://libtmux.org/fsharp/reference/libtmux-fsharp-options-get/
+[api-fs-pane-capture]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-capture/
+[api-fs-pane-clearhistory]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-clearhistory/
+[api-fs-pane-findonscreen]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-findonscreen/
+[api-fs-pane-kill]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-kill/
+[api-fs-pane-presskey]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-presskey/
+[api-fs-pane-readsince]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-readsince/
+[api-fs-pane-resize]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-resize/
+[api-fs-pane-respawn]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-respawn/
+[api-fs-pane-run]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-run/
+[api-fs-pane-select]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-select/
+[api-fs-pane-sendandwait]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-sendandwait/
+[api-fs-pane-sendandwaitfor]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-sendandwaitfor/
+[api-fs-pane-sendline]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-sendline/
+[api-fs-pane-settitle]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-settitle/
+[api-fs-pane-split]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-split/
+[api-fs-pane-swap]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-swap/
+[api-fs-pane-waitfor]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waitfor/
+[api-fs-pane-waitfortext]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waitfortext/
+[api-fs-pane-waituntil]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waituntil/
+[api-fs-query-atmostone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-atmostone/
+[api-fs-query-exactlyone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-exactlyone/
+[api-fs-query-list]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-list/
+[api-fs-query-showing]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-showing/
+[api-fs-query-tryexactlyone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-tryexactlyone/
+[api-fs-query-where]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-where/
+[api-fs-retry-ifnotsent]: https://libtmux.org/fsharp/reference/libtmux-fsharp-retry-ifnotsent/
+[api-fs-retry-ifnotsentafter]: https://libtmux.org/fsharp/reference/libtmux-fsharp-retry-ifnotsentafter/
+[api-fs-selection-exactlyone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-selection-exactlyone/
+[api-fs-server-capture]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-capture/
+[api-fs-server-connect]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-connect/
+[api-fs-server-createowned]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-createowned/
+[api-fs-server-newsession]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-newsession/
+[api-fs-server-panes]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-panes/
+[api-fs-server-tryfindpane]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-tryfindpane/
+[api-fs-server-within]: https://libtmux.org/fsharp/reference/libtmux-fsharp-server-within/
+[api-fs-session-activepane]: https://libtmux.org/fsharp/reference/libtmux-fsharp-session-activepane/
+[api-fs-session-holdwaitclient]: https://libtmux.org/fsharp/reference/libtmux-fsharp-session-holdwaitclient/
+[api-fs-session-newwindow]: https://libtmux.org/fsharp/reference/libtmux-fsharp-session-newwindow/
+[api-fs-session-panes]: https://libtmux.org/fsharp/reference/libtmux-fsharp-session-panes/
+[api-fs-sessionspec-running]: https://libtmux.org/fsharp/reference/libtmux-fsharp-sessionspec-running/
+[api-fs-tmuxasync-awaittask]: https://libtmux.org/fsharp/reference/libtmux-fsharp-tmuxasync-awaittask/
+[api-fs-tmuxasync-awaitunittask]: https://libtmux.org/fsharp/reference/libtmux-fsharp-tmuxasync-awaitunittask/
+[api-fs-window-activepane]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-activepane/
+[api-fs-window-move]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-move/
+[api-fs-window-panes]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-panes/
+[api-fs-window-rename]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-rename/
+[api-fs-window-resize]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-resize/
+[api-fs-window-select]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-select/
+[api-fs-window-setlayout]: https://libtmux.org/fsharp/reference/libtmux-fsharp-window-setlayout/

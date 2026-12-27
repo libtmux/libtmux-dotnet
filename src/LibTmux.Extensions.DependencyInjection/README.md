@@ -14,7 +14,7 @@
 # LibTmux.Extensions.DependencyInjection
 
 [![LibTmux.Extensions.DependencyInjection](https://img.shields.io/nuget/v/LibTmux.Extensions.DependencyInjection?label=LibTmux.Extensions.DependencyInjection)](https://www.nuget.org/packages/LibTmux.Extensions.DependencyInjection)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 
 Registers [LibTmux](https://www.nuget.org/packages/LibTmux) with
 `Microsoft.Extensions.DependencyInjection`, so an application that already
@@ -148,5 +148,5 @@ is taken from it, so tmux commands are logged with everything else.
 
 [MIT](https://github.com/libtmux/libtmux-dotnet/blob/master/LICENSE)
 
-[api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
-[api-serverconnectionoptions]: https://libtmux.org/en/csharp/latest/reference/libtmux-serverconnectionoptions/
+[api-server]: https://libtmux.org/csharp/reference/libtmux-server/
+[api-serverconnectionoptions]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions/
