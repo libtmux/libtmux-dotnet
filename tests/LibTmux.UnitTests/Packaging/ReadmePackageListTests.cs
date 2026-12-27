@@ -480,7 +480,7 @@ public sealed class ReadmePackageListTests
                 yield return $"the section for {package} has no NuGet link";
             }
 
-            if (!Regex.IsMatch(section, @"https://libtmux\.org/en/(csharp|fsharp)/latest/"))
+            if (!Regex.IsMatch(section, @"https://libtmux\.org/(csharp|fsharp)/"))
             {
                 yield return $"the section for {package} has no libtmux.org link";
             }
