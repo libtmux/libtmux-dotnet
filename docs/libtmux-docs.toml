@@ -1,0 +1,268 @@
+schema = 1
+
+[ports.csharp]
+projectName = "libtmux-dotnet"
+logoLanguage = "csharp"
+shortName = "C#"
+workspaceCli = "tmux-workspace load"
+workspaceCliAvailability = "published"
+name = "C#"
+language = "C#"
+packageName = "LibTmux"
+repo = "libtmux/libtmux-dotnet"
+checkout = "~/work/libtmux/libtmux-dotnet"
+worktree = "~/work/libtmux/libtmux-dotnet-docs"
+tagGrammar = "semver"
+renderer = "astro"
+generator = "docfx metadata (--outputFormat markdown)"
+
+[ports.csharp.docsDispatch]
+workflow = "docs.yml"
+language = "csharp"
+
+[[ports.csharp.installs]]
+label = ".NET CLI"
+target = "Terminal"
+lang = "console"
+code = "dotnet package add LibTmux --version {version}"
+note = "Run in your project directory with the .NET 10 SDK or later."
+
+[[ports.csharp.installs]]
+label = "PMC"
+target = "Package Manager Console"
+lang = "powershell"
+code = "NuGet\\Install-Package LibTmux -Version {version}"
+note = "Run in Visual Studio on Windows, in Tools > NuGet Package Manager > Package Manager Console. Choose the target project in that console."
+
+[[ports.csharp.installs]]
+label = "PackageReference"
+target = ".csproj"
+lang = "xml"
+code = "<PackageReference Include=\"LibTmux\" Version=\"{version}\" />"
+note = "Add this inside an ItemGroup in your .csproj or .fsproj, then run dotnet restore. For central version management, use the CPM tab."
+
+[[ports.csharp.installs]]
+label = "CPM"
+target = "Directory.Packages.props"
+lang = "xml"
+filename = "Directory.Packages.props"
+code = '''
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="LibTmux" Version="{version}" />
+  </ItemGroup>
+</Project>'''
+note = "Save Directory.Packages.props at the solution root, or merge these settings into the existing file. Add the versionless reference inside the project’s ItemGroup, then run dotnet restore."
+
+[[ports.csharp.installs.additionalBlocks]]
+filename = "Project file (.csproj or .fsproj)"
+lang = "xml"
+code = "<PackageReference Include=\"LibTmux\" />"
+
+[[ports.csharp.installs]]
+label = "Paket CLI"
+target = "Terminal"
+lang = "console"
+code = "paket add LibTmux --version {version} --interactive"
+note = "Requires Paket and a solution initialized with paket init. The interactive prompt selects the projects that should reference the package."
+
+[[ports.csharp.installs]]
+label = "Script & interactive"
+target = "F# script"
+lang = "fsharp"
+code = "#r \"nuget: LibTmux, {version}\""
+note = "Use in an F# .fsx script, dotnet fsi, or a Polyglot Notebook with NuGet support, on .NET 10 or later. This is not a directive for an ordinary compiled project."
+
+[[ports.csharp.installs]]
+label = "File-based apps"
+target = "app.cs"
+lang = "csharp"
+code = "#:package LibTmux@{version}"
+note = "C# file-based apps require the .NET 10 SDK. Place this at the top of a .cs file, before code, then run dotnet run app.cs. F# scripts use the Script & interactive tab."
+
+[[ports.csharp.installs]]
+label = "Cake"
+target = "build.cake"
+lang = "csharp"
+code = "#addin nuget:?package=LibTmux&version={version}&loaddependencies=true"
+note = "Use Cake.Tool 6 or later for a .cake script on .NET 10 or later, with Cake’s in-process NuGet client enabled. This loads the library and its dependencies; it has no Cake task aliases or executable tool. Cake Frosting projects use PackageReference."
+
+[ports.csharp.registry]
+name = "NuGet"
+url = "https://www.nuget.org/packages/LibTmux"
+icon = "nuget"
+
+[ports.csharp.initProject]
+code = "dotnet new console"
+lang = "console"
+
+[ports.csharp.installForms.release]
+code = "dotnet package add LibTmux --version {version}"
+lang = "console"
+
+[ports.csharp.installForms.prerelease]
+code = "dotnet package add LibTmux --version {version}"
+lang = "console"
+
+[ports.csharp.installForms.git]
+code = "dotnet add reference ../libtmux-dotnet/src/LibTmux/LibTmux.csproj"
+lang = "console"
+
+[[ports.csharp.packages]]
+id = "mcp"
+name = "LibTmux.Mcp"
+registry = "https://www.nuget.org/packages/LibTmux.Mcp"
+
+[ports.csharp.packages.source]
+path = "src/LibTmux.Mcp"
+ref = "master"
+
+[[ports.csharp.packages]]
+id = "workspace"
+name = "LibTmux.Workspace.Cli"
+registry = "https://www.nuget.org/packages/LibTmux.Workspace.Cli"
+require = "LibTmux.Workspace"
+executable = "tmux-workspace"
+
+[ports.csharp.packages.source]
+path = "src/LibTmux.Workspace.Cli"
+ref = "master"
+
+[[ports.csharp.packages.installs]]
+label = "dotnet tool"
+target = "Terminal"
+lang = "console"
+code = "dotnet tool install --global LibTmux.Workspace.Cli"
+note = "Add $HOME/.dotnet/tools to PATH if the shell cannot find tmux-workspace."
+
+[[ports.csharp.packages.installs]]
+label = "dnx"
+target = "Terminal"
+lang = "console"
+code = "dnx LibTmux.Workspace.Cli --yes -- --help"
+note = "Runs it once from NuGet without installing anything; needs the .NET 10 SDK."
+
+[[ports.csharp.packages.installs]]
+label = "Tool manifest"
+target = "Terminal"
+lang = "console"
+code = "dotnet tool install LibTmux.Workspace.Cli"
+note = "Run at a repository root: it writes dotnet-tools.json, which pins the version for everyone who clones it. Run it as dotnet tmux-workspace."
+
+[ports.fsharp]
+repo = "libtmux/libtmux-dotnet"
+checkout = "~/work/libtmux/libtmux-dotnet"
+worktree = "~/work/libtmux/libtmux-dotnet-docs"
+tagGrammar = "semver"
+renderer = "astro"
+generator = ""
+referenceKind = "model"
+logoLanguage = "fsharp"
+shortName = "F#"
+name = "F#"
+language = "F#"
+projectName = "libtmux-fsharp"
+sourceReferenceDirectory = "docs/fsharp-reference/reference"
+packageName = "LibTmux.FSharp"
+
+[ports.fsharp.docsDispatch]
+workflow = "docs.yml"
+language = "fsharp"
+
+[ports.fsharp.parentLibrary]
+slug = "csharp"
+runtime = ".NET"
+
+[ports.fsharp.registry]
+name = "NuGet"
+url = "https://www.nuget.org/packages/LibTmux.FSharp"
+icon = "nuget"
+
+[[ports.fsharp.installs]]
+label = ".NET CLI"
+target = "Terminal"
+lang = "console"
+code = "dotnet package add LibTmux.FSharp --version {version}"
+note = "Run in your project directory with the .NET 10 SDK or later."
+
+[[ports.fsharp.installs]]
+label = "PMC"
+target = "Package Manager Console"
+lang = "powershell"
+code = "NuGet\\Install-Package LibTmux.FSharp -Version {version}"
+note = "Run in Visual Studio on Windows, in Tools > NuGet Package Manager > Package Manager Console. Choose the target project in that console."
+
+[[ports.fsharp.installs]]
+label = "PackageReference"
+target = ".fsproj"
+lang = "xml"
+code = "<PackageReference Include=\"LibTmux.FSharp\" Version=\"{version}\" />"
+note = "Add this inside an ItemGroup in your .csproj or .fsproj, then run dotnet restore. For central version management, use the CPM tab."
+
+[[ports.fsharp.installs]]
+label = "CPM"
+target = "Directory.Packages.props"
+lang = "xml"
+filename = "Directory.Packages.props"
+code = '''
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="LibTmux.FSharp" Version="{version}" />
+  </ItemGroup>
+</Project>'''
+note = "Save Directory.Packages.props at the solution root, or merge these settings into the existing file. Add the versionless reference inside the project’s ItemGroup, then run dotnet restore."
+
+[[ports.fsharp.installs.additionalBlocks]]
+filename = "Project file (.csproj or .fsproj)"
+lang = "xml"
+code = "<PackageReference Include=\"LibTmux.FSharp\" />"
+
+[[ports.fsharp.installs]]
+label = "Paket CLI"
+target = "Terminal"
+lang = "console"
+code = "paket add LibTmux.FSharp --version {version} --interactive"
+note = "Requires Paket and a solution initialized with paket init. The interactive prompt selects the projects that should reference the package."
+
+[[ports.fsharp.installs]]
+label = "Script & interactive"
+target = "F# script"
+lang = "fsharp"
+code = "#r \"nuget: LibTmux.FSharp, {version}\""
+note = "Use in an F# .fsx script, dotnet fsi, or a Polyglot Notebook with NuGet support, on .NET 10 or later. This is not a directive for an ordinary compiled project."
+
+[[ports.fsharp.installs]]
+label = "File-based apps"
+target = "app.cs"
+lang = "csharp"
+code = "#:package LibTmux.FSharp@{version}"
+note = "C# file-based apps require the .NET 10 SDK. Place this at the top of a .cs file, before code, then run dotnet run app.cs. F# scripts use the Script & interactive tab."
+
+[[ports.fsharp.installs]]
+label = "Cake"
+target = "build.cake"
+lang = "csharp"
+code = "#addin nuget:?package=LibTmux.FSharp&version={version}&loaddependencies=true"
+note = "Use Cake.Tool 6 or later for a .cake script on .NET 10 or later, with Cake’s in-process NuGet client enabled. This loads the library and its dependencies; it has no Cake task aliases or executable tool. Cake Frosting projects use PackageReference."
+
+[ports.fsharp.initProject]
+code = "dotnet new console --language F#"
+lang = "console"
+
+[ports.fsharp.installForms.release]
+code = "dotnet package add LibTmux.FSharp --version {version}"
+lang = "console"
+
+[ports.fsharp.installForms.prerelease]
+code = "dotnet package add LibTmux.FSharp --version {version}"
+lang = "console"
+
+[ports.fsharp.installForms.git]
+code = "dotnet add reference ../libtmux-dotnet/src/LibTmux.FSharp/LibTmux.FSharp.fsproj"
+lang = "console"

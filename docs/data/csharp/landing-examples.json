@@ -1,0 +1,15 @@
+{
+  "mcp": {
+    "missing": "No standalone C# program that connects to the MCP server is an example its CI runs. The CI-run fragments, examples/LibTmux.Examples/Snippets/Mcp.cs, read LIBTMUX_MCP_COMMAND, which only the example harness sets, and use server and ct values that harness declares. The port must supply a standalone program that its CI runs."
+  },
+  "workspace": {
+    "file": "src/LibTmux.Workspace.Cli/README.md",
+    "lang": "yaml",
+    "from": "session_name: myproject",
+    "to": "=      - npm run dev",
+    "ci": {
+      "workflow": ".github/workflows/dotnet-tmux.yml",
+      "command": "LibTmux.Workspace.Cli.Tests.dll"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "port": "csharp",
+    "revision": "872f001215c61998b31e806c0e11e7060b780c37",
+    "owner": "Server",
+    "names": [
+      "FindSessionAsync"
+    ],
+    "commands": [
+      "list-sessions"
+    ],
+    "why": "Only the name overload of FindSessionAsync lists sessions, for a name that starts with $. The F# Server.tryFindSession passes a SessionId, whose overload reads one row with display-message; tryFindSessionByName's own claim records the listing.",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Server.Identity.cs",
+        "has": [
+          "if (name.StartsWith('$'))"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Server.Identity.cs",
+        "has": [
+          "await RelationReader.ListAsync(owner, \"list-sessions\", [], cancellationToken)"
+        ]
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "(id: SessionId)"
+        ]
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "server.FindSessionAsync(id,"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "workspace": {
+    "repo": "libtmux/libtmux-dotnet",
+    "revision": "43a15f53c12fcde92760f196a5c3c96829a60954",
+    "verbs": [
+      "load",
+      "freeze",
+      "convert"
+    ],
+    "formats": [
+      "YAML",
+      "JSON"
+    ],
+    "checks": [
+      {
+        "path": "src/LibTmux.Workspace.Cli/CommandLine.cs",
+        "find": [
+          {
+            "text": "Add(Root, \"load\"",
+            "line": 30
+          },
+          {
+            "text": "Add(Root, \"freeze\"",
+            "line": 49
+          },
+          {
+            "text": "Add(Root, \"convert\"",
+            "line": 56
+          }
+        ],
+        "absent": []
+      },
+      {
+        "path": "src/LibTmux.Workspace.Cli/DocumentStore.cs",
+        "find": [
+          {
+            "text": "Extensions = [\".yaml\", \".yml\", \".json\"]",
+            "line": 14
+          }
+        ],
+        "absent": []
+      }
+    ]
+  },
+  "mcp": {
+    "repo": "libtmux/libtmux-dotnet",
+    "revision": "43a15f53c12fcde92760f196a5c3c96829a60954",
+    "sdk": {
+      "name": "MCP C# SDK",
+      "href": "https://github.com/modelcontextprotocol/csharp-sdk"
+    },
+    "checks": [
+      {
+        "path": "Directory.Packages.props",
+        "find": [
+          {
+            "text": "<PackageVersion Include=\"ModelContextProtocol\" ",
+            "line": 37
+          }
+        ],
+        "absent": []
+      }
+    ]
+  }
+}

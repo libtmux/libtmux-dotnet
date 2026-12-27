@@ -1,0 +1,24 @@
+{
+  "objects": {
+    "server": "LibTmux.Server",
+    "session": "LibTmux.Session",
+    "window": "LibTmux.Window",
+    "pane": "LibTmux.Pane"
+  },
+  "capabilities": {
+    "objects": "LibTmux.Pane",
+    "ids": "LibTmux.PaneId",
+    "queries": "LibTmux.Query.QueryExtensions",
+    "errors": "LibTmux.LibTmuxException",
+    "traversal": "LibTmux.Server.GetPanesAsync",
+    "version-gate": "LibTmux.TmuxUnsupportedOnReleaseException",
+    "current-pane": "LibTmux.Pane.FromEnvironmentAsync",
+    "test-fixtures": "LibTmux.Testing.TemporaryServerScope",
+    "async": "LibTmux.Pane.RunAsync",
+    "argv": "LibTmux.TmuxCommand",
+    "servers": "LibTmux.Server.ConnectAsync",
+    "send-keys": "LibTmux.Pane.SendKeysAsync",
+    "control-mode": "LibTmux.IControlModeSession",
+    "capture": "LibTmux.Pane.CaptureAsync"
+  }
+}
