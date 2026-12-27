@@ -14,7 +14,7 @@
 # tmux-workspace
 
 [![LibTmux.Workspace.Cli](https://img.shields.io/nuget/v/LibTmux.Workspace.Cli?label=LibTmux.Workspace.Cli)](https://www.nuget.org/packages/LibTmux.Workspace.Cli)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/latest/workspace/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/workspace/)
 [![build](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml/badge.svg)](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml)
 [![tmux 3.3a – 3.8](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet-tmux.yml/badge.svg)](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet-tmux.yml)
 
@@ -232,9 +232,9 @@ exists:
 above the current directory.
 
 The format is tmuxp's, in YAML or JSON. The
-[configuration reference](https://libtmux.org/en/csharp/latest/workspace/configuration/)
+[configuration reference](https://libtmux.org/csharp/workspace/configuration/)
 covers every key, and the
-[example gallery](https://libtmux.org/en/csharp/latest/workspace/examples/gallery/)
+[example gallery](https://libtmux.org/csharp/workspace/examples/gallery/)
 has files to start from.
 
 ## Scripting
@@ -268,9 +268,9 @@ answer the switch prompt. [`ls`][api-workspace-cli-ls] and
 | 130 | Interrupted |
 
 The
-[output reference](https://libtmux.org/en/csharp/latest/workspace/reference/output/)
+[output reference](https://libtmux.org/csharp/workspace/reference/output/)
 and
-[error codes](https://libtmux.org/en/csharp/latest/workspace/reference/exit-codes/)
+[error codes](https://libtmux.org/csharp/workspace/reference/exit-codes/)
 document every field.
 
 ## Shell completion
@@ -330,9 +330,9 @@ implemented and where it differs.
 
 ## Documentation
 
-- [Command reference](https://libtmux.org/en/csharp/latest/workspace/cli/) —
+- [Command reference](https://libtmux.org/csharp/workspace/cli/) —
   every command and option
-- [Installation walkthrough](https://libtmux.org/en/csharp/latest/workspace/guides/installation/)
+- [Installation walkthrough](https://libtmux.org/csharp/workspace/guides/installation/)
   — install, load, and capture on a private socket
 - [Inspect a loaded session through MCP](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.Mcp/README.md)
   — let an assistant read your panes
@@ -347,16 +347,16 @@ implemented and where it differs.
 
 [MIT](https://github.com/libtmux/libtmux-dotnet/blob/master/LICENSE)
 
-[api-workspace-cli]: https://libtmux.org/en/csharp/latest/workspace/cli/
-[api-workspace-cli-convert]: https://libtmux.org/en/csharp/latest/workspace/cli/convert/
-[api-workspace-cli-debug-info]: https://libtmux.org/en/csharp/latest/workspace/cli/debug-info/
-[api-workspace-cli-edit]: https://libtmux.org/en/csharp/latest/workspace/cli/edit/
-[api-workspace-cli-freeze]: https://libtmux.org/en/csharp/latest/workspace/cli/freeze/
-[api-workspace-cli-import]: https://libtmux.org/en/csharp/latest/workspace/cli/import/
-[api-workspace-cli-load]: https://libtmux.org/en/csharp/latest/workspace/cli/load/
-[api-workspace-cli-ls]: https://libtmux.org/en/csharp/latest/workspace/cli/ls/
-[api-workspace-cli-search]: https://libtmux.org/en/csharp/latest/workspace/cli/search/
-[api-workspace-cli-shell]: https://libtmux.org/en/csharp/latest/workspace/cli/shell/
-[api-workspace-compatibility]: https://libtmux.org/en/csharp/latest/workspace/reference/compatibility/
-[api-workspace-completion]: https://libtmux.org/en/csharp/latest/workspace/cli/completion/
-[api-workspace-output]: https://libtmux.org/en/csharp/latest/workspace/reference/output/
+[api-workspace-cli]: https://libtmux.org/csharp/workspace/cli/
+[api-workspace-cli-convert]: https://libtmux.org/csharp/workspace/cli/convert/
+[api-workspace-cli-debug-info]: https://libtmux.org/csharp/workspace/cli/debug-info/
+[api-workspace-cli-edit]: https://libtmux.org/csharp/workspace/cli/edit/
+[api-workspace-cli-freeze]: https://libtmux.org/csharp/workspace/cli/freeze/
+[api-workspace-cli-import]: https://libtmux.org/csharp/workspace/cli/import/
+[api-workspace-cli-load]: https://libtmux.org/csharp/workspace/cli/load/
+[api-workspace-cli-ls]: https://libtmux.org/csharp/workspace/cli/ls/
+[api-workspace-cli-search]: https://libtmux.org/csharp/workspace/cli/search/
+[api-workspace-cli-shell]: https://libtmux.org/csharp/workspace/cli/shell/
+[api-workspace-compatibility]: https://libtmux.org/csharp/workspace/reference/compatibility/
+[api-workspace-completion]: https://libtmux.org/csharp/workspace/cli/completion/
+[api-workspace-output]: https://libtmux.org/csharp/workspace/reference/output/

@@ -14,7 +14,7 @@
 # LibTmux
 
 [![LibTmux](https://img.shields.io/nuget/v/LibTmux?label=LibTmux)](https://www.nuget.org/packages/LibTmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 
 A typed, async-first [tmux](https://github.com/tmux/tmux) client for .NET:
 [servers][api-server], [sessions][api-session], [windows][api-window],
@@ -630,7 +630,7 @@ Console.WriteLine(waited.Outcome);
 
 This package. [Quick start](#quick-start) shows the first calls.
 
-Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/) and
+Reference: [libtmux.org](https://libtmux.org/csharp/reference/) and
 [NuGet](https://www.nuget.org/packages/LibTmux).
 Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/CHANGELOG.md).
 
@@ -639,8 +639,8 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 Curried task helpers, `seq` queries, and typed portable filters over
 the core handles.
 
-Reference: [libtmux.org](https://libtmux.org/en/fsharp/latest/reference/),
-[guides](https://libtmux.org/en/fsharp/latest/guides/), and
+Reference: [libtmux.org](https://libtmux.org/fsharp/reference/),
+[guides](https://libtmux.org/fsharp/guides/), and
 [NuGet](https://www.nuget.org/packages/LibTmux.FSharp).
 Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/CHANGELOG.md).
 
@@ -649,7 +649,7 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 Isolated, hash-pinned read-only queries for the audited Windows `psmux.exe`
 build, kept out of core `LibTmux`.
 
-Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/),
+Reference: [libtmux.org](https://libtmux.org/csharp/reference/),
 [psmux preview](https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md),
 and [NuGet](https://www.nuget.org/packages/LibTmux.Psmux).
 Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.Psmux/CHANGELOG.md).
@@ -761,82 +761,82 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [pkg-query-json]: https://www.nuget.org/packages/LibTmux.Query.Json
 [pkg-testing]: https://www.nuget.org/packages/LibTmux.Testing
 
-[api-client]: https://libtmux.org/en/csharp/latest/reference/libtmux-client/
-[api-client-iscontrolclient]: https://libtmux.org/en/csharp/latest/reference/libtmux-client-iscontrolclient/
-[api-guide-getting-started]: https://libtmux.org/en/csharp/latest/guides/getting-started/
-[api-guide-testing]: https://libtmux.org/en/csharp/latest/guides/testing-with-libtmux/
-[api-icontrolmodesession-sendasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-icontrolmodesession-sendasync/
-[api-incompletesnapshotexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-incompletesnapshotexception/
-[api-inconsistentsnapshotexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-inconsistentsnapshotexception/
-[api-libtmuxexception-dispatch]: https://libtmux.org/en/csharp/latest/reference/libtmux-libtmuxexception-dispatch/
-[api-mcp-guide]: https://libtmux.org/en/csharp/latest/mcp/
-[api-mcp-tools]: https://libtmux.org/en/csharp/latest/mcp/tools/
-[api-pane]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane/
-[api-pane-refreshasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-refreshasync/
-[api-pane-runasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-runasync/
-[api-pane-sendtextandwaitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextandwaitasync/
-[api-pane-splitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-splitasync/
-[api-pane-waitfortextasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-waitfortextasync/
-[api-panerunresult]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult/
-[api-panerunresult-anchorlost]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-anchorlost/
-[api-panerunresult-linesmissed]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-linesmissed/
-[api-panerunresult-output]: https://libtmux.org/en/csharp/latest/reference/libtmux-panerunresult-output/
+[api-client]: https://libtmux.org/csharp/reference/libtmux-client/
+[api-client-iscontrolclient]: https://libtmux.org/csharp/reference/libtmux-client-iscontrolclient/
+[api-guide-getting-started]: https://libtmux.org/csharp/guides/getting-started/
+[api-guide-testing]: https://libtmux.org/csharp/guides/testing-with-libtmux/
+[api-icontrolmodesession-sendasync]: https://libtmux.org/csharp/reference/libtmux-icontrolmodesession-sendasync/
+[api-incompletesnapshotexception]: https://libtmux.org/csharp/reference/libtmux-incompletesnapshotexception/
+[api-inconsistentsnapshotexception]: https://libtmux.org/csharp/reference/libtmux-inconsistentsnapshotexception/
+[api-libtmuxexception-dispatch]: https://libtmux.org/csharp/reference/libtmux-libtmuxexception-dispatch/
+[api-mcp-guide]: https://libtmux.org/csharp/mcp/
+[api-mcp-tools]: https://libtmux.org/csharp/mcp/tools/
+[api-pane]: https://libtmux.org/csharp/reference/libtmux-pane/
+[api-pane-refreshasync]: https://libtmux.org/csharp/reference/libtmux-pane-refreshasync/
+[api-pane-runasync]: https://libtmux.org/csharp/reference/libtmux-pane-runasync/
+[api-pane-sendtextandwaitasync]: https://libtmux.org/csharp/reference/libtmux-pane-sendtextandwaitasync/
+[api-pane-splitasync]: https://libtmux.org/csharp/reference/libtmux-pane-splitasync/
+[api-pane-waitfortextasync]: https://libtmux.org/csharp/reference/libtmux-pane-waitfortextasync/
+[api-panerunresult]: https://libtmux.org/csharp/reference/libtmux-panerunresult/
+[api-panerunresult-anchorlost]: https://libtmux.org/csharp/reference/libtmux-panerunresult-anchorlost/
+[api-panerunresult-linesmissed]: https://libtmux.org/csharp/reference/libtmux-panerunresult-linesmissed/
+[api-panerunresult-output]: https://libtmux.org/csharp/reference/libtmux-panerunresult-output/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
-[api-query-json-queryjson]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson/
-[api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
-[api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/
-[api-query-queryextensions-translate]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-translate/
-[api-query-queryfieldcatalog]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryfieldcatalog/
-[api-query-queryplan]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryplan/
-[api-query-querypushdown-auto]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-auto/
-[api-query-querypushdown-never]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-never/
-[api-query-querypushdown-require]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-require/
-[api-reference]: https://libtmux.org/en/csharp/latest/reference/
-[api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
-[api-server-capturesnapshotasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-capturesnapshotasync/
-[api-server-chain]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-chain/
-[api-server-connectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-connectasync/
-[api-server-createownedasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-createownedasync/
-[api-server-entercontrolmodeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-entercontrolmodeasync/
-[api-server-fromenvironment]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-fromenvironment/
-[api-server-getsessionsasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-getsessionsasync/
-[api-server-getwindowasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-getwindowasync/
-[api-server-inspectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-inspectasync/
-[api-server-isaliveasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-isaliveasync/
-[api-server-open]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-open/
-[api-serverconnectionoptions]: https://libtmux.org/en/csharp/latest/reference/libtmux-serverconnectionoptions/
-[api-serverconnectionoptions-interceptor]: https://libtmux.org/en/csharp/latest/reference/libtmux-serverconnectionoptions-interceptor/
-[api-serverconnectionoptions-logger]: https://libtmux.org/en/csharp/latest/reference/libtmux-serverconnectionoptions-logger/
-[api-session]: https://libtmux.org/en/csharp/latest/reference/libtmux-session/
-[api-session-activepane]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-activepane/
-[api-session-activewindow]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-activewindow/
-[api-session-createwindowasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-createwindowasync/
-[api-session-findwindowasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-findwindowasync/
-[api-session-getwindowsasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-getwindowsasync/
-[api-session-name]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-name/
-[api-snapshotdepth]: https://libtmux.org/en/csharp/latest/reference/libtmux-snapshotdepth/
-[api-snapshotmetadata]: https://libtmux.org/en/csharp/latest/reference/libtmux-snapshotmetadata/
-[api-staleservergenerationexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-staleservergenerationexception/
-[api-testing-tmuxtestfactory]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-tmuxtestfactory/
-[api-tmuxchain]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxchain/
-[api-tmuxcommandexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxcommandexception/
-[api-tmuxdiagnostics]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxdiagnostics/
-[api-tmuxdispatchstate-dispatched]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxdispatchstate-dispatched/
-[api-tmuxdispatchstate-notdispatched]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxdispatchstate-notdispatched/
-[api-tmuxdispatchstate-unknown]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxdispatchstate-unknown/
-[api-tmuxhooks]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxhooks/
-[api-tmuxobjectnotfoundexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxobjectnotfoundexception/
-[api-tmuxoptions]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxoptions/
-[api-tmuxwait-untilasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxwait-untilasync/
-[api-unsafetmuxfilter]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsafetmuxfilter/
-[api-unsupportedqueryexpressionexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsupportedqueryexpressionexception/
-[api-window]: https://libtmux.org/en/csharp/latest/reference/libtmux-window/
-[api-window-activepane]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-activepane/
-[api-window-getpanesasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-getpanesasync/
-[api-window-linkasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-linkasync/
-[api-window-moveasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-moveasync/
-[api-window-renameasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-renameasync/
-[api-window-unlinkasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-unlinkasync/
-[api-workspace-cli]: https://libtmux.org/en/csharp/latest/workspace/cli/
-[api-ws-reference]: https://libtmux.org/en/csharp/latest/workspace/reference/
-[api-ws-workspace-workspacebuilder]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder/
+[api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/
+[api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
+[api-query-queryextensions-matching]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-matching/
+[api-query-queryextensions-translate]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-translate/
+[api-query-queryfieldcatalog]: https://libtmux.org/csharp/reference/libtmux-query-queryfieldcatalog/
+[api-query-queryplan]: https://libtmux.org/csharp/reference/libtmux-query-queryplan/
+[api-query-querypushdown-auto]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-auto/
+[api-query-querypushdown-never]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-never/
+[api-query-querypushdown-require]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-require/
+[api-reference]: https://libtmux.org/csharp/reference/
+[api-server]: https://libtmux.org/csharp/reference/libtmux-server/
+[api-server-capturesnapshotasync]: https://libtmux.org/csharp/reference/libtmux-server-capturesnapshotasync/
+[api-server-chain]: https://libtmux.org/csharp/reference/libtmux-server-chain/
+[api-server-connectasync]: https://libtmux.org/csharp/reference/libtmux-server-connectasync/
+[api-server-createownedasync]: https://libtmux.org/csharp/reference/libtmux-server-createownedasync/
+[api-server-entercontrolmodeasync]: https://libtmux.org/csharp/reference/libtmux-server-entercontrolmodeasync/
+[api-server-fromenvironment]: https://libtmux.org/csharp/reference/libtmux-server-fromenvironment/
+[api-server-getsessionsasync]: https://libtmux.org/csharp/reference/libtmux-server-getsessionsasync/
+[api-server-getwindowasync]: https://libtmux.org/csharp/reference/libtmux-server-getwindowasync/
+[api-server-inspectasync]: https://libtmux.org/csharp/reference/libtmux-server-inspectasync/
+[api-server-isaliveasync]: https://libtmux.org/csharp/reference/libtmux-server-isaliveasync/
+[api-server-open]: https://libtmux.org/csharp/reference/libtmux-server-open/
+[api-serverconnectionoptions]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions/
+[api-serverconnectionoptions-interceptor]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions-interceptor/
+[api-serverconnectionoptions-logger]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions-logger/
+[api-session]: https://libtmux.org/csharp/reference/libtmux-session/
+[api-session-activepane]: https://libtmux.org/csharp/reference/libtmux-session-activepane/
+[api-session-activewindow]: https://libtmux.org/csharp/reference/libtmux-session-activewindow/
+[api-session-createwindowasync]: https://libtmux.org/csharp/reference/libtmux-session-createwindowasync/
+[api-session-findwindowasync]: https://libtmux.org/csharp/reference/libtmux-session-findwindowasync/
+[api-session-getwindowsasync]: https://libtmux.org/csharp/reference/libtmux-session-getwindowsasync/
+[api-session-name]: https://libtmux.org/csharp/reference/libtmux-session-name/
+[api-snapshotdepth]: https://libtmux.org/csharp/reference/libtmux-snapshotdepth/
+[api-snapshotmetadata]: https://libtmux.org/csharp/reference/libtmux-snapshotmetadata/
+[api-staleservergenerationexception]: https://libtmux.org/csharp/reference/libtmux-staleservergenerationexception/
+[api-testing-tmuxtestfactory]: https://libtmux.org/csharp/reference/libtmux-testing-tmuxtestfactory/
+[api-tmuxchain]: https://libtmux.org/csharp/reference/libtmux-tmuxchain/
+[api-tmuxcommandexception]: https://libtmux.org/csharp/reference/libtmux-tmuxcommandexception/
+[api-tmuxdiagnostics]: https://libtmux.org/csharp/reference/libtmux-tmuxdiagnostics/
+[api-tmuxdispatchstate-dispatched]: https://libtmux.org/csharp/reference/libtmux-tmuxdispatchstate-dispatched/
+[api-tmuxdispatchstate-notdispatched]: https://libtmux.org/csharp/reference/libtmux-tmuxdispatchstate-notdispatched/
+[api-tmuxdispatchstate-unknown]: https://libtmux.org/csharp/reference/libtmux-tmuxdispatchstate-unknown/
+[api-tmuxhooks]: https://libtmux.org/csharp/reference/libtmux-tmuxhooks/
+[api-tmuxobjectnotfoundexception]: https://libtmux.org/csharp/reference/libtmux-tmuxobjectnotfoundexception/
+[api-tmuxoptions]: https://libtmux.org/csharp/reference/libtmux-tmuxoptions/
+[api-tmuxwait-untilasync]: https://libtmux.org/csharp/reference/libtmux-tmuxwait-untilasync/
+[api-unsafetmuxfilter]: https://libtmux.org/csharp/reference/libtmux-unsafetmuxfilter/
+[api-unsupportedqueryexpressionexception]: https://libtmux.org/csharp/reference/libtmux-unsupportedqueryexpressionexception/
+[api-window]: https://libtmux.org/csharp/reference/libtmux-window/
+[api-window-activepane]: https://libtmux.org/csharp/reference/libtmux-window-activepane/
+[api-window-getpanesasync]: https://libtmux.org/csharp/reference/libtmux-window-getpanesasync/
+[api-window-linkasync]: https://libtmux.org/csharp/reference/libtmux-window-linkasync/
+[api-window-moveasync]: https://libtmux.org/csharp/reference/libtmux-window-moveasync/
+[api-window-renameasync]: https://libtmux.org/csharp/reference/libtmux-window-renameasync/
+[api-window-unlinkasync]: https://libtmux.org/csharp/reference/libtmux-window-unlinkasync/
+[api-workspace-cli]: https://libtmux.org/csharp/workspace/cli/
+[api-ws-reference]: https://libtmux.org/csharp/workspace/reference/
+[api-ws-workspace-workspacebuilder]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder/

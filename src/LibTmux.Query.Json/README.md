@@ -14,7 +14,7 @@
 # LibTmux.Query.Json
 
 [![LibTmux.Query.Json](https://img.shields.io/nuget/v/LibTmux.Query.Json?label=LibTmux.Query.Json)](https://www.nuget.org/packages/LibTmux.Query.Json)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 
 JSON for [LibTmux](https://www.nuget.org/packages/LibTmux)
 [query documents][api-query-querydocument]. The core library does not reference
@@ -289,24 +289,24 @@ without fetching data.
 
 [MIT](https://github.com/libtmux/libtmux-dotnet/blob/master/LICENSE)
 
-[api-client-iscontrolclient]: https://libtmux.org/en/csharp/latest/reference/libtmux-client-iscontrolclient/
-[api-incompletesnapshotexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-incompletesnapshotexception/
-[api-pane-currentcommand]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-currentcommand/
-[api-pane-currentpath]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-currentpath/
-[api-pane-session]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-session/
-[api-pane-window]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-window/
-[api-query-json-queryjson]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson/
-[api-query-json-queryjson-deserialize]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson-deserialize/
-[api-query-json-queryjson-serialize]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson-serialize/
-[api-query-json-queryjsonlimits-default]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjsonlimits-default/
-[api-query-querydocument]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querydocument/
-[api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
-[api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/
-[api-query-queryfieldcatalog]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryfieldcatalog/
-[api-session-name]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-name/
-[api-session-panes]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-panes/
-[api-unsupportedqueryexpressionexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsupportedqueryexpressionexception/
-[api-window-index]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-index/
-[api-window-active]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-active/
-[api-window-linkedsessions]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-linkedsessions/
-[api-window-session]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-session/
+[api-client-iscontrolclient]: https://libtmux.org/csharp/reference/libtmux-client-iscontrolclient/
+[api-incompletesnapshotexception]: https://libtmux.org/csharp/reference/libtmux-incompletesnapshotexception/
+[api-pane-currentcommand]: https://libtmux.org/csharp/reference/libtmux-pane-currentcommand/
+[api-pane-currentpath]: https://libtmux.org/csharp/reference/libtmux-pane-currentpath/
+[api-pane-session]: https://libtmux.org/csharp/reference/libtmux-pane-session/
+[api-pane-window]: https://libtmux.org/csharp/reference/libtmux-pane-window/
+[api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/
+[api-query-json-queryjson-deserialize]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson-deserialize/
+[api-query-json-queryjson-serialize]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson-serialize/
+[api-query-json-queryjsonlimits-default]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjsonlimits-default/
+[api-query-querydocument]: https://libtmux.org/csharp/reference/libtmux-query-querydocument/
+[api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
+[api-query-queryextensions-matching]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-matching/
+[api-query-queryfieldcatalog]: https://libtmux.org/csharp/reference/libtmux-query-queryfieldcatalog/
+[api-session-name]: https://libtmux.org/csharp/reference/libtmux-session-name/
+[api-session-panes]: https://libtmux.org/csharp/reference/libtmux-session-panes/
+[api-unsupportedqueryexpressionexception]: https://libtmux.org/csharp/reference/libtmux-unsupportedqueryexpressionexception/
+[api-window-index]: https://libtmux.org/csharp/reference/libtmux-window-index/
+[api-window-active]: https://libtmux.org/csharp/reference/libtmux-window-active/
+[api-window-linkedsessions]: https://libtmux.org/csharp/reference/libtmux-window-linkedsessions/
+[api-window-session]: https://libtmux.org/csharp/reference/libtmux-window-session/

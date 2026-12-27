@@ -17,9 +17,9 @@ startup capability selection registers, and what the static disclosure says.
 - [The package README](../../src/LibTmux.Mcp/README.md) covers installing the
   server, pointing a client at it, and the environment variables that configure
   it.
-- On libtmux.org, the [MCP guide](https://libtmux.org/en/csharp/latest/mcp/)
+- On libtmux.org, the [MCP guide](https://libtmux.org/csharp/mcp/)
   installs the tool and each
-  [tool page](https://libtmux.org/en/csharp/latest/mcp/tools/) documents its
+  [tool page](https://libtmux.org/csharp/mcp/tools/) documents its
   arguments.
 
 ## Quick start
@@ -61,39 +61,39 @@ cover the cases, and the server's instructions steer between them:
 
 | You want | Use | Why |
 |---|---|---|
-| Run a command, know if it worked | [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/) | Waits, returns the shell's **real exit status** |
-| Output you did **not** start | [`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/) | Wakes from pane output; polling fallback requires operator opt-in |
-| Watch a pane across turns | [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/) | Answers only what is **new** since its cursor |
-| Read several facts together | [`call_read_tools_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/call_read_tools_batch/) | Runs up to 16 declared inspect calls serially |
+| Run a command, know if it worked | [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/) | Waits, returns the shell's **real exit status** |
+| Output you did **not** start | [`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/) | Wakes from pane output; polling fallback requires operator opt-in |
+| Watch a pane across turns | [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/) | Answers only what is **new** since its cursor |
+| Read several facts together | [`call_read_tools_batch`](https://libtmux.org/csharp/mcp/tools/call_read_tools_batch/) | Runs up to 16 declared inspect calls serially |
 
 Read visible text and scrollback with
-[`capture_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_pane/).
+[`capture_pane`](https://libtmux.org/csharp/mcp/tools/capture_pane/).
 Use
-[`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/)
+[`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/)
 when content, cursor, size, and running command should return together,
-[`search_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/search_panes/)
+[`search_panes`](https://libtmux.org/csharp/mcp/tools/search_panes/)
 to find matching text, and
-[`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/)
+[`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/)
 to follow only new output.
 
 ### Typing into panes
 
 - Pane modes, such as copy mode and menus, belong to people. The server never
   enters, drives, or exits one.
-  [`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/)
+  [`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/)
   reports the mode, and capture still reads the pane's text.
-- [`send_keys`](https://libtmux.org/en/csharp/latest/mcp/tools/send_keys/),
-  [`send_keys_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/send_keys_batch/),
+- [`send_keys`](https://libtmux.org/csharp/mcp/tools/send_keys/),
+  [`send_keys_batch`](https://libtmux.org/csharp/mcp/tools/send_keys_batch/),
   and
-  [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+  [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
   refuse a pane that is in a mode.
-  [`paste_text`](https://libtmux.org/en/csharp/latest/mcp/tools/paste_text/)
+  [`paste_text`](https://libtmux.org/csharp/mcp/tools/paste_text/)
   checks only the pane it names, because a paste does not fan out to other
   panes. Wait for the person to leave the mode, then retry.
 - With `synchronize-panes` on, input to one pane reaches every pane in that
   window whose setting is on. The three tools above also refuse when another
   pane in that group is in a mode.
-- [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+- [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
   needs exactly one target. It refuses before sending anything when synchronized
   panes would run the command in more than one, so its status and output stay
   singular.
@@ -106,12 +106,12 @@ to follow only new output.
 - A client that speaks the
   [Tasks extension](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks)
   can start
-  [`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/)
+  [`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/)
   or
-  [`wait_for_channel`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_channel/)
+  [`wait_for_channel`](https://libtmux.org/csharp/mcp/tools/wait_for_channel/)
   as a task and collect the result later. A client without it keeps the blocking
   call.
-- [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+- [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
   stays synchronous, because a task has no durable handle on a tmux job if its
   client disconnects. Listings stay plain calls.
 - The task store holds at most 8 active executions and keeps at most 256 results
@@ -126,7 +126,7 @@ to follow only new output.
 
 ### How a text wait works
 
-- [`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/)
+- [`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/)
   subscribes to tmux's
   [control mode](https://github.com/tmux/tmux/wiki/Control-Mode), so it wakes as
   soon as the pane prints.
@@ -148,17 +148,17 @@ to follow only new output.
   panes in the session. The server re-reads the pane, but a match shows what the
   capture held and nothing that scrolled away.
 - The fallback setting affects
-  [`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/).
-  [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+  [`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/).
+  [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
   and
-  [`wait_for_channel`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_channel/)
+  [`wait_for_channel`](https://libtmux.org/csharp/mcp/tools/wait_for_channel/)
   use tmux wait channels and ignore it.
 
 The full contract is in
-[Waits and captured output](https://libtmux.org/en/csharp/latest/mcp/topics/waits-and-output/).
+[Waits and captured output](https://libtmux.org/csharp/mcp/topics/waits-and-output/).
 
 A protocol client calls
-[`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+[`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
 with the pane id and command it wants to run:
 
 ```json
@@ -219,7 +219,7 @@ keep the **newest** lines and say what they dropped:
 
 A reader that cannot see lines are missing concludes the pane never printed
 them. For a five-line view, call
-[`capture_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_pane/)
+[`capture_pane`](https://libtmux.org/csharp/mcp/tools/capture_pane/)
 with `maxLines: 5`:
 
 ```json
@@ -262,12 +262,12 @@ Console.WriteLine($"dropped {content.GetProperty("droppedLines")} earlier lines"
 ```
 <!-- endsnippet -->
 
-[`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/)
+[`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/)
 avoids the problem. Its first call establishes a position and returns an opaque
 cursor.
 
 Pass that cursor back on the next call, after
-[`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/)
+[`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/)
 wakes, and the tenth read of a busy pane costs what the first did.
 
 ```json
@@ -322,7 +322,7 @@ Console.WriteLine($"{lineCount} new lines");
 <!-- endsnippet -->
 
 Ordinary tool and resource results use `LIBTMUX_MCP_MAX_BYTES`. Successful
-[`call_read_tools_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/call_read_tools_batch/) results instead have a fixed
+[`call_read_tools_batch`](https://libtmux.org/csharp/mcp/tools/call_read_tools_batch/) results instead have a fixed
 1,000,000-byte ceiling.
 
 The byte ceiling counts the serialized result, including text, structured
@@ -332,7 +332,7 @@ content, and metadata. JSON escaping makes it larger than the raw terminal text:
   `droppedLines`, and `droppedBytes`.
 - A result that still cannot fit becomes a small error that says how to narrow
   the call or raise the ceiling. Oversized resource reads fail the same way.
-- [`search_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/search_panes/)
+- [`search_panes`](https://libtmux.org/csharp/mcp/tools/search_panes/)
   caps its pattern at 999 UTF-8 bytes, matches in linear time with a one-second
   timeout, and reads at most 8 MiB of candidate pane text.
 - Patterns may use character classes, quantifiers, alternation, anchors, and
@@ -409,21 +409,21 @@ $ claude mcp add tmux \
 
 ### Batches
 
-- [`call_read_tools_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/call_read_tools_batch/)
+- [`call_read_tools_batch`](https://libtmux.org/csharp/mcp/tools/call_read_tools_batch/)
   runs up to 16 `operations` one after another. Each names a `tool` and carries
   that tool's own `arguments`. `onError` is `"stop"` or `"continue"`.
 - A batch keeps every completed row, and marks any nested payload it left out to
   fit the 1,000,000-byte result limit.
 - Selecting
-  [`call_read_tools_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/call_read_tools_batch/)
+  [`call_read_tools_batch`](https://libtmux.org/csharp/mcp/tools/call_read_tools_batch/)
   alone keeps its 16 inspect operations callable inside the batch without
   advertising them separately. Excluding a tool removes it from the batch too.
-- [`send_keys_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/send_keys_batch/)
+- [`send_keys_batch`](https://libtmux.org/csharp/mcp/tools/send_keys_batch/)
   uses the same `operations` and `onError` names for a bounded sequence of pane
   input.
 
 The full contract is in
-[Tool selection](https://libtmux.org/en/csharp/latest/mcp/topics/tool-selection/).
+[Tool selection](https://libtmux.org/csharp/mcp/topics/tool-selection/).
 
 <!-- snippet: ReadSeveralFacts -->
 ```csharp
@@ -455,23 +455,23 @@ This table is migration history. The generated [tool reference](tools.md) and
 | `LIBTMUX_SAFETY=readonly|mutating|destructive` | `LIBTMUX_TOOLSETS`, `LIBTMUX_TOOLS`, `LIBTMUX_EXCLUDE_TOOLS` | Selection is unordered, frozen at startup, and exclusions win. |
 | Positional socket argument, such as `"args": ["my-socket"]` | `LIBTMUX_SOCKET=my-socket` | The executable takes no positional arguments; socket selection is frozen from the environment. |
 | Most retained `tmux_*` tools | The same operation without the `tmux_` prefix | Check the generated list; several operations below were narrowed or renamed. |
-| `tmux_run` | [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/) | The call remains synchronous and bounded. There are no detached job handles. |
-| `tmux_start_job`, `tmux_job`, `tmux_list_jobs`, `tmux_cancel_job` | [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/), [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/), and MCP wait cancellation | The background-job registry has no replacement. Cancelling a wait does not stop a command already running in the pane. |
-| `tmux_tail_pane` | [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/) | The opaque cursor still supports incremental pane reads. |
-| `enter_copy_mode`, `exit_copy_mode` | [`capture_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_pane/), [`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/), [`search_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/search_panes/), [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/), and explicit human interaction | Capture reads visible text and scrollback without changing client state. A human owns entering, driving, and leaving pane modes. |
-| `tmux_display_message` | [`get_tmux_variables`](https://libtmux.org/en/csharp/latest/mcp/tools/get_tmux_variables/) | Only validated variable names are accepted; arbitrary tmux formats have no replacement. |
-| `tmux_server_info`, `tmux_whoami`, `tmux://self` | [`get_server_info`](https://libtmux.org/en/csharp/latest/mcp/tools/get_server_info/) and [`list_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/list_panes/) | `callerPaneId` and `isCaller` replace the separate identity route. |
-| `tmux_show_options`, `tmux_split_pane` | [`show_option`](https://libtmux.org/en/csharp/latest/mcp/tools/show_option/), [`split_window`](https://libtmux.org/en/csharp/latest/mcp/tools/split_window/) | The new names match the cross-port surface. Spawn calls accept no command or environment payload. |
-| `tmux_clear_pane` | [`clear_pane_scrollback`](https://libtmux.org/en/csharp/latest/mcp/tools/clear_pane_scrollback/) | Scrollback deletion remains. Clearing the visible screen has no MCP replacement. |
+| `tmux_run` | [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/) | The call remains synchronous and bounded. There are no detached job handles. |
+| `tmux_start_job`, `tmux_job`, `tmux_list_jobs`, `tmux_cancel_job` | [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/), [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/), and MCP wait cancellation | The background-job registry has no replacement. Cancelling a wait does not stop a command already running in the pane. |
+| `tmux_tail_pane` | [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/) | The opaque cursor still supports incremental pane reads. |
+| `enter_copy_mode`, `exit_copy_mode` | [`capture_pane`](https://libtmux.org/csharp/mcp/tools/capture_pane/), [`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/), [`search_panes`](https://libtmux.org/csharp/mcp/tools/search_panes/), [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/), and explicit human interaction | Capture reads visible text and scrollback without changing client state. A human owns entering, driving, and leaving pane modes. |
+| `tmux_display_message` | [`get_tmux_variables`](https://libtmux.org/csharp/mcp/tools/get_tmux_variables/) | Only validated variable names are accepted; arbitrary tmux formats have no replacement. |
+| `tmux_server_info`, `tmux_whoami`, `tmux://self` | [`get_server_info`](https://libtmux.org/csharp/mcp/tools/get_server_info/) and [`list_panes`](https://libtmux.org/csharp/mcp/tools/list_panes/) | `callerPaneId` and `isCaller` replace the separate identity route. |
+| `tmux_show_options`, `tmux_split_pane` | [`show_option`](https://libtmux.org/csharp/mcp/tools/show_option/), [`split_window`](https://libtmux.org/csharp/mcp/tools/split_window/) | The new names match the cross-port surface. Spawn calls accept no command or environment payload. |
+| `tmux_clear_pane` | [`clear_pane_scrollback`](https://libtmux.org/csharp/mcp/tools/clear_pane_scrollback/) | Scrollback deletion remains. Clearing the visible screen has no MCP replacement. |
 | `break_pane`, `join_pane` | No current MCP replacement; .NET callers can use [`Pane.BreakAsync`][api-pane-breakasync] and [`Pane.JoinAsync`][api-pane-joinasync] directly. | Cross-port MCP deliberately omits pane reparenting. The core library operations remain available. |
-| `set_option` | [`set_history_limit`](https://libtmux.org/en/csharp/latest/mcp/tools/set_history_limit/), [`set_mouse_enabled`](https://libtmux.org/en/csharp/latest/mcp/tools/set_mouse_enabled/), [`set_pane_title`](https://libtmux.org/en/csharp/latest/mcp/tools/set_pane_title/), [`set_synchronize_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/set_synchronize_panes/), or the core options API | The cross-port MCP exposes only purpose-specific setters. [`show_option`](https://libtmux.org/en/csharp/latest/mcp/tools/show_option/) still reads any option. |
+| `set_option` | [`set_history_limit`](https://libtmux.org/csharp/mcp/tools/set_history_limit/), [`set_mouse_enabled`](https://libtmux.org/csharp/mcp/tools/set_mouse_enabled/), [`set_pane_title`](https://libtmux.org/csharp/mcp/tools/set_pane_title/), [`set_synchronize_panes`](https://libtmux.org/csharp/mcp/tools/set_synchronize_panes/), or the core options API | The cross-port MCP exposes only purpose-specific setters. [`show_option`](https://libtmux.org/csharp/mcp/tools/show_option/) still reads any option. |
 | `tmux_list_servers`, `tmux_kill_server`, `tmux://servers` | Socket environment variables and `tmux://capabilities` | One socket is pinned per process. Server discovery and server-wide teardown have no replacement. |
-| `tmux_list_buffers` and public buffer operations | [`paste_text`](https://libtmux.org/en/csharp/latest/mcp/tools/paste_text/) | Paste uses an ephemeral internal buffer; listing or managing tmux buffers has no replacement. |
-| `tmux_hierarchy`, `tmux://hierarchy`, `tmux://sessions`, `tmux://sessions/{sessionId}/panes`, `tmux://panes/{paneId}/content` | [`list_sessions`](https://libtmux.org/en/csharp/latest/mcp/tools/list_sessions/), [`list_windows`](https://libtmux.org/en/csharp/latest/mcp/tools/list_windows/), [`list_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/list_panes/), [`capture_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_pane/), and [`call_read_tools_batch`](https://libtmux.org/en/csharp/latest/mcp/tools/call_read_tools_batch/) | Reads remain approval-bearing tools. Dynamic resources, templates, and subscriptions have no replacement. |
-| `tmux_run_and_report` prompt | [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/) | Read `exitStatus`, `timedOut`, and `output`; a timed-out command may still be running, so inspect it instead of starting a duplicate. |
-| `tmux_diagnose_pane` prompt | [`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/), then [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/) when following output | Check `pane.currentCommand`, `pane.dead`, `content.truncated`, and `alternateScreen`; enlarge a truncated read and propose the smallest confirming command without running it. |
-| `tmux_interrupt_pane` prompt | [`get_pane_info`](https://libtmux.org/en/csharp/latest/mcp/tools/get_pane_info/), [`send_keys`](https://libtmux.org/en/csharp/latest/mcp/tools/send_keys/), [`get_pane_info`](https://libtmux.org/en/csharp/latest/mcp/tools/get_pane_info/) | Record `currentCommand`, send `C-c` with `literal=false`, then compare it again. Do not infer success from a prompt glyph or echoed `^C`, and do not escalate without approval. |
-| `tmux_build_workspace` prompt | [`create_session`](https://libtmux.org/en/csharp/latest/mcp/tools/create_session/), [`split_window`](https://libtmux.org/en/csharp/latest/mcp/tools/split_window/), [`set_pane_title`](https://libtmux.org/en/csharp/latest/mcp/tools/set_pane_title/), and [`send_keys`](https://libtmux.org/en/csharp/latest/mcp/tools/send_keys/) | Give the detached session explicit dimensions, keep each returned `paneId` while splitting the topology, then title and drive those stable pane IDs. |
+| `tmux_list_buffers` and public buffer operations | [`paste_text`](https://libtmux.org/csharp/mcp/tools/paste_text/) | Paste uses an ephemeral internal buffer; listing or managing tmux buffers has no replacement. |
+| `tmux_hierarchy`, `tmux://hierarchy`, `tmux://sessions`, `tmux://sessions/{sessionId}/panes`, `tmux://panes/{paneId}/content` | [`list_sessions`](https://libtmux.org/csharp/mcp/tools/list_sessions/), [`list_windows`](https://libtmux.org/csharp/mcp/tools/list_windows/), [`list_panes`](https://libtmux.org/csharp/mcp/tools/list_panes/), [`capture_pane`](https://libtmux.org/csharp/mcp/tools/capture_pane/), and [`call_read_tools_batch`](https://libtmux.org/csharp/mcp/tools/call_read_tools_batch/) | Reads remain approval-bearing tools. Dynamic resources, templates, and subscriptions have no replacement. |
+| `tmux_run_and_report` prompt | [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/) | Read `exitStatus`, `timedOut`, and `output`; a timed-out command may still be running, so inspect it instead of starting a duplicate. |
+| `tmux_diagnose_pane` prompt | [`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/), then [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/) when following output | Check `pane.currentCommand`, `pane.dead`, `content.truncated`, and `alternateScreen`; enlarge a truncated read and propose the smallest confirming command without running it. |
+| `tmux_interrupt_pane` prompt | [`get_pane_info`](https://libtmux.org/csharp/mcp/tools/get_pane_info/), [`send_keys`](https://libtmux.org/csharp/mcp/tools/send_keys/), [`get_pane_info`](https://libtmux.org/csharp/mcp/tools/get_pane_info/) | Record `currentCommand`, send `C-c` with `literal=false`, then compare it again. Do not infer success from a prompt glyph or echoed `^C`, and do not escalate without approval. |
+| `tmux_build_workspace` prompt | [`create_session`](https://libtmux.org/csharp/mcp/tools/create_session/), [`split_window`](https://libtmux.org/csharp/mcp/tools/split_window/), [`set_pane_title`](https://libtmux.org/csharp/mcp/tools/set_pane_title/), and [`send_keys`](https://libtmux.org/csharp/mcp/tools/send_keys/) | Give the detached session explicit dimensions, keep each returned `paneId` while splitting the topology, then title and drive those stable pane IDs. |
 
 ## Static capability resource
 
@@ -500,10 +500,10 @@ Console.WriteLine(
 - Every listed tool carries a capability row under
   `_meta["com.git-pull.libtmux-mcp/capability"]`: its toolset, reach, tmux
   effects, output classes, and nested authority.
-- [`list_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/list_panes/),
-  [`list_windows`](https://libtmux.org/en/csharp/latest/mcp/tools/list_windows/)
+- [`list_panes`](https://libtmux.org/csharp/mcp/tools/list_panes/),
+  [`list_windows`](https://libtmux.org/csharp/mcp/tools/list_windows/)
   and
-  [`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/)
+  [`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/)
   also carry `_meta["anthropic/alwaysLoad"]`, which asks a client that defers
   tool schemas, such as Claude Code, to keep those three loaded.
 - Keeping those three loaded lets an agent find panes without searching for a
@@ -512,7 +512,7 @@ Console.WriteLine(
   than hung. It costs nothing when the client asks for none.
 
 The full contract is in
-[the capability resource](https://libtmux.org/en/csharp/latest/mcp/resources/tmux_capabilities/).
+[the capability resource](https://libtmux.org/csharp/mcp/resources/tmux_capabilities/).
 
 ## Standard output belongs to the protocol
 
@@ -522,6 +522,6 @@ The full contract is in
   disconnects. Keep that in mind if you wrap this server in something of your
   own.
 
-[api-mcp-capabilities]: https://libtmux.org/en/csharp/latest/mcp/resources/tmux_capabilities/
-[api-pane-breakasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-breakasync/
-[api-pane-joinasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-joinasync/
+[api-mcp-capabilities]: https://libtmux.org/csharp/mcp/resources/tmux_capabilities/
+[api-pane-breakasync]: https://libtmux.org/csharp/reference/libtmux-pane-breakasync/
+[api-pane-joinasync]: https://libtmux.org/csharp/reference/libtmux-pane-joinasync/

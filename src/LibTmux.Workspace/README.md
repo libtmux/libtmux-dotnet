@@ -14,7 +14,7 @@
 # LibTmux.Workspace
 
 [![LibTmux.Workspace](https://img.shields.io/nuget/v/LibTmux.Workspace?label=LibTmux.Workspace)](https://www.nuget.org/packages/LibTmux.Workspace)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/latest/workspace/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/workspace/)
 
 Build tmux sessions from [tmuxp](https://github.com/tmux-python/tmuxp)
 YAML or JSON [workspace files][api-ws-workspace-workspacefile], on top of
@@ -380,34 +380,34 @@ Both build the same topology for the subset they share.
 
 [pkg-cli]: https://www.nuget.org/packages/LibTmux.Workspace.Cli
 
-[api-incompletesnapshotexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-incompletesnapshotexception/
-[api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
-[api-setoptionrequest]: https://libtmux.org/en/csharp/latest/reference/libtmux-setoptionrequest/
-[api-snapshotdepth-panes]: https://libtmux.org/en/csharp/latest/reference/libtmux-snapshotdepth-panes/
-[api-ws-reference]: https://libtmux.org/en/csharp/latest/workspace/reference/
-[api-ws-workspace-workspaceactionkind-arrangepanes]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceactionkind-arrangepanes/
-[api-ws-workspace-workspacebuilder]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder/
-[api-ws-workspace-workspacebuilder-applyasync]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder-applyasync/
-[api-ws-workspace-workspacebuilder-buildasync]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder-buildasync/
-[api-ws-workspace-workspacebuilder-planasync]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder-planasync/
-[api-ws-workspace-workspacebuilder-validate]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder-validate/
-[api-ws-workspace-workspacebuildexception]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuildexception/
-[api-ws-workspace-workspacebuildexception-journal]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuildexception-journal/
-[api-ws-workspace-workspacebuildexception-partialresult]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuildexception-partialresult/
-[api-ws-workspace-workspaceexistingsession-append]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceexistingsession-append/
-[api-ws-workspace-workspaceexistingsession-reuse]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceexistingsession-reuse/
-[api-ws-workspace-workspacefile]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacefile/
-[api-ws-workspace-workspacefile-fromsnapshot]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacefile-fromsnapshot/
-[api-ws-workspace-workspacefile-globaloptions]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacefile-globaloptions/
-[api-ws-workspace-workspacefile-parse]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacefile-parse/
-[api-ws-workspace-workspacefile-resolve]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacefile-resolve/
-[api-ws-workspace-workspaceformatexception]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceformatexception/
-[api-ws-workspace-workspaceoperationcanceledexception]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceoperationcanceledexception/
-[api-ws-workspace-workspacepane-enter]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacepane-enter/
-[api-ws-workspace-workspaceplanoptions]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceplanoptions/
-[api-ws-workspace-workspaceplanoptions-allowhostscripts]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceplanoptions-allowhostscripts/
-[api-ws-workspace-workspaceplanoptions-hostscripttimeout]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceplanoptions-hostscripttimeout/
-[api-ws-workspace-workspaceplanoptions-maxhostoutputbytes]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceplanoptions-maxhostoutputbytes/
-[api-ws-workspace-workspacereadiness-cooperative]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacereadiness-cooperative/
-[api-ws-workspace-workspaceserverstartup-requireexisting]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspaceserverstartup-requireexisting/
-[api-ws-workspace-workspacewindow-optionsafter]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacewindow-optionsafter/
+[api-incompletesnapshotexception]: https://libtmux.org/csharp/reference/libtmux-incompletesnapshotexception/
+[api-server]: https://libtmux.org/csharp/reference/libtmux-server/
+[api-setoptionrequest]: https://libtmux.org/csharp/reference/libtmux-setoptionrequest/
+[api-snapshotdepth-panes]: https://libtmux.org/csharp/reference/libtmux-snapshotdepth-panes/
+[api-ws-reference]: https://libtmux.org/csharp/workspace/reference/
+[api-ws-workspace-workspaceactionkind-arrangepanes]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceactionkind-arrangepanes/
+[api-ws-workspace-workspacebuilder]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder/
+[api-ws-workspace-workspacebuilder-applyasync]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder-applyasync/
+[api-ws-workspace-workspacebuilder-buildasync]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder-buildasync/
+[api-ws-workspace-workspacebuilder-planasync]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder-planasync/
+[api-ws-workspace-workspacebuilder-validate]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder-validate/
+[api-ws-workspace-workspacebuildexception]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuildexception/
+[api-ws-workspace-workspacebuildexception-journal]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuildexception-journal/
+[api-ws-workspace-workspacebuildexception-partialresult]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuildexception-partialresult/
+[api-ws-workspace-workspaceexistingsession-append]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceexistingsession-append/
+[api-ws-workspace-workspaceexistingsession-reuse]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceexistingsession-reuse/
+[api-ws-workspace-workspacefile]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacefile/
+[api-ws-workspace-workspacefile-fromsnapshot]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacefile-fromsnapshot/
+[api-ws-workspace-workspacefile-globaloptions]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacefile-globaloptions/
+[api-ws-workspace-workspacefile-parse]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacefile-parse/
+[api-ws-workspace-workspacefile-resolve]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacefile-resolve/
+[api-ws-workspace-workspaceformatexception]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceformatexception/
+[api-ws-workspace-workspaceoperationcanceledexception]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceoperationcanceledexception/
+[api-ws-workspace-workspacepane-enter]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacepane-enter/
+[api-ws-workspace-workspaceplanoptions]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceplanoptions/
+[api-ws-workspace-workspaceplanoptions-allowhostscripts]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceplanoptions-allowhostscripts/
+[api-ws-workspace-workspaceplanoptions-hostscripttimeout]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceplanoptions-hostscripttimeout/
+[api-ws-workspace-workspaceplanoptions-maxhostoutputbytes]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceplanoptions-maxhostoutputbytes/
+[api-ws-workspace-workspacereadiness-cooperative]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacereadiness-cooperative/
+[api-ws-workspace-workspaceserverstartup-requireexisting]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspaceserverstartup-requireexisting/
+[api-ws-workspace-workspacewindow-optionsafter]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacewindow-optionsafter/

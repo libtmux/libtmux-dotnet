@@ -66,11 +66,11 @@ command, and window alerts, flags and layout. Read the descriptors for the
 installed package rather than assuming another release has the same fields.
 Pin the same LibTmux version on both sides of a process boundary.
 
-[api-incompletesnapshotexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-incompletesnapshotexception/
-[api-pane-currentpath]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-currentpath/
-[api-query-json-queryjsonlimits-default]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjsonlimits-default/
-[api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
-[api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/
-[api-unsupportedqueryexpressionexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsupportedqueryexpressionexception/
-[api-window-index]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-index/
-[api-window-active]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-active/
+[api-incompletesnapshotexception]: https://libtmux.org/csharp/reference/libtmux-incompletesnapshotexception/
+[api-pane-currentpath]: https://libtmux.org/csharp/reference/libtmux-pane-currentpath/
+[api-query-json-queryjsonlimits-default]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjsonlimits-default/
+[api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
+[api-query-queryextensions-matching]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-matching/
+[api-unsupportedqueryexpressionexception]: https://libtmux.org/csharp/reference/libtmux-unsupportedqueryexpressionexception/
+[api-window-index]: https://libtmux.org/csharp/reference/libtmux-window-index/
+[api-window-active]: https://libtmux.org/csharp/reference/libtmux-window-active/

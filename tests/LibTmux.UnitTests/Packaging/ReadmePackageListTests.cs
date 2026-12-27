@@ -287,7 +287,7 @@ public sealed class ReadmePackageListTests
     {
         string markdown = $"### [`LibTmux`]({Repository}tree/master/src/LibTmux): the client\n\n"
             + "[NuGet](https://www.nuget.org/packages/LibTmux) and [the API][api].\n\n"
-            + "[api]: https://libtmux.org/en/csharp/latest/reference/\n";
+            + "[api]: https://libtmux.org/csharp/reference/\n";
 
         Assert.Empty(Defects(markdown, ["LibTmux"]));
     }
@@ -407,7 +407,7 @@ public sealed class ReadmePackageListTests
         ### [`{package}`]({Repository}tree/master/{path}): a package
 
         [NuGet](https://www.nuget.org/packages/{package}) and
-        [libtmux.org](https://libtmux.org/en/csharp/latest/reference/).
+        [libtmux.org](https://libtmux.org/csharp/reference/).
         """;
 
     /// <summary>Returns what is missing from a table that indexes the packages under one heading.</summary>
@@ -480,7 +480,7 @@ public sealed class ReadmePackageListTests
                 yield return $"the section for {package} has no NuGet link";
             }
 
-            if (!Regex.IsMatch(section, @"https://libtmux\.org/en/(csharp|fsharp)/latest/"))
+            if (!Regex.IsMatch(section, @"https://libtmux\.org/(csharp|fsharp)/"))
             {
                 yield return $"the section for {package} has no libtmux.org link";
             }

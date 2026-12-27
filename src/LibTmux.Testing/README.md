@@ -14,7 +14,7 @@
 # LibTmux.Testing
 
 [![LibTmux.Testing](https://img.shields.io/nuget/v/LibTmux.Testing?label=LibTmux.Testing)](https://www.nuget.org/packages/LibTmux.Testing)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 
 Scoped tmux [servers][api-testing-temporaryserverscope],
 [sessions][api-testing-temporarysessionscope] and
@@ -111,12 +111,12 @@ client work.
 
 [MIT](https://github.com/libtmux/libtmux-dotnet/blob/master/LICENSE)
 
-[api-guide-testing]: https://libtmux.org/en/csharp/latest/guides/testing-with-libtmux/
-[api-testing-temporaryhierarchyscope]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-temporaryhierarchyscope/
-[api-testing-temporaryserverscope]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-temporaryserverscope/
-[api-testing-temporarysessionscope]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-temporarysessionscope/
-[api-testing-temporarywindowscope]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-temporarywindowscope/
-[api-testing-tmuxnamegenerator]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-tmuxnamegenerator/
-[api-testing-tmuxtestfactory]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-tmuxtestfactory/
-[api-testing-tmuxtestfactory-createhierarchyasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-tmuxtestfactory-createhierarchyasync/
-[api-tmuxwait-untilasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxwait-untilasync/
+[api-guide-testing]: https://libtmux.org/csharp/guides/testing-with-libtmux/
+[api-testing-temporaryhierarchyscope]: https://libtmux.org/csharp/reference/libtmux-testing-temporaryhierarchyscope/
+[api-testing-temporaryserverscope]: https://libtmux.org/csharp/reference/libtmux-testing-temporaryserverscope/
+[api-testing-temporarysessionscope]: https://libtmux.org/csharp/reference/libtmux-testing-temporarysessionscope/
+[api-testing-temporarywindowscope]: https://libtmux.org/csharp/reference/libtmux-testing-temporarywindowscope/
+[api-testing-tmuxnamegenerator]: https://libtmux.org/csharp/reference/libtmux-testing-tmuxnamegenerator/
+[api-testing-tmuxtestfactory]: https://libtmux.org/csharp/reference/libtmux-testing-tmuxtestfactory/
+[api-testing-tmuxtestfactory-createhierarchyasync]: https://libtmux.org/csharp/reference/libtmux-testing-tmuxtestfactory-createhierarchyasync/
+[api-tmuxwait-untilasync]: https://libtmux.org/csharp/reference/libtmux-tmuxwait-untilasync/

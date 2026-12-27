@@ -13,13 +13,13 @@
 
 [![dotnet](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml/badge.svg)](https://github.com/libtmux/libtmux-dotnet/actions/workflows/dotnet.yml)
 [![LibTmux](https://img.shields.io/nuget/v/LibTmux?label=LibTmux)](https://www.nuget.org/packages/LibTmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-dotnet/blob/master/LICENSE)
 
 Drive [tmux](https://github.com/tmux/tmux) from
-[C#](https://libtmux.org/en/csharp/) with [`LibTmux`](src/LibTmux/README.md)
+[C#](https://libtmux.org/csharp/) with [`LibTmux`](src/LibTmux/README.md)
 and from F# with [`LibTmux.FSharp`](src/LibTmux.FSharp/README.md) and the
-[F# docs](https://libtmux.org/en/fsharp/): [servers][api-server],
+[F# docs](https://libtmux.org/fsharp/): [servers][api-server],
 [sessions][api-session], [windows][api-window], [panes][api-pane],
 [clients][api-client], [options][api-tmuxoptions], [hooks][api-tmuxhooks], and
 buffers, for tmux **3.3a and newer** on **net10.0** and **net11.0**.
@@ -541,17 +541,17 @@ $ dotnet tool install --global LibTmux.Mcp
 
 - Tools come in `inspect`, `manage`, `execute`, and `teardown` sets, and
   teardown is off by default.
-- [`run_shell_command`](https://libtmux.org/en/csharp/latest/mcp/tools/run_shell_command/)
+- [`run_shell_command`](https://libtmux.org/csharp/mcp/tools/run_shell_command/)
   returns the shell's real exit status.
-- [`wait_for_text`](https://libtmux.org/en/csharp/latest/mcp/tools/wait_for_text/)
+- [`wait_for_text`](https://libtmux.org/csharp/mcp/tools/wait_for_text/)
   wakes from tmux's control-mode stream on tmux 3.7 and newer, and polls on
   older releases.
-- [`capture_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_pane/)
+- [`capture_pane`](https://libtmux.org/csharp/mcp/tools/capture_pane/)
   reads visible text and scrollback;
-  [`snapshot_pane`](https://libtmux.org/en/csharp/latest/mcp/tools/snapshot_pane/),
-  [`search_panes`](https://libtmux.org/en/csharp/latest/mcp/tools/search_panes/),
+  [`snapshot_pane`](https://libtmux.org/csharp/mcp/tools/snapshot_pane/),
+  [`search_panes`](https://libtmux.org/csharp/mcp/tools/search_panes/),
   and
-  [`capture_since`](https://libtmux.org/en/csharp/latest/mcp/tools/capture_since/)
+  [`capture_since`](https://libtmux.org/csharp/mcp/tools/capture_since/)
   give structured and incremental reads. No tool returns unbounded output.
 - Pane modes belong to attached humans: the server never enters one, and input
   refuses a pane that is in one.
@@ -599,7 +599,7 @@ as `env`:
 Servers, sessions, windows, panes, and buffers, typed and asynchronous, with one
 dependency: the logging abstractions.
 
-Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/) and
+Reference: [libtmux.org](https://libtmux.org/csharp/reference/) and
 [NuGet](https://www.nuget.org/packages/LibTmux).
 Changelog: [`CHANGELOG.md`](src/LibTmux/CHANGELOG.md).
 
@@ -609,8 +609,8 @@ Curried task helpers, `seq` queries, and typed portable filters over
 the core handles. Start with its
 [quickstart](src/LibTmux.FSharp/README.md#quick-start).
 
-Reference: [libtmux.org](https://libtmux.org/en/fsharp/latest/reference/),
-[guides](https://libtmux.org/en/fsharp/latest/guides/), and
+Reference: [libtmux.org](https://libtmux.org/fsharp/reference/),
+[guides](https://libtmux.org/fsharp/guides/), and
 [NuGet](https://www.nuget.org/packages/LibTmux.FSharp).
 Changelog: [`CHANGELOG.md`](src/LibTmux.FSharp/CHANGELOG.md).
 
@@ -619,7 +619,7 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.FSharp/CHANGELOG.md).
 Isolated, hash-pinned read-only queries for the audited Windows `psmux.exe`
 build, kept out of core `LibTmux`.
 
-Reference: [libtmux.org](https://libtmux.org/en/csharp/latest/reference/),
+Reference: [libtmux.org](https://libtmux.org/csharp/reference/),
 [`docs/psmux.md`](docs/psmux.md), and
 [NuGet](https://www.nuget.org/packages/LibTmux.Psmux).
 Changelog: [`CHANGELOG.md`](src/LibTmux.Psmux/CHANGELOG.md).
@@ -702,7 +702,7 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
   package's changelog marks its breaks, so pin an exact version.
 - **tmux.** 3.3a or newer, tested through 3.8. A release candidate is not
   supported: see
-  [Release candidates](https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates).
+  [Release candidates](https://libtmux.org/tmux/guides/tmux-support/#release-candidates).
   `TmuxVersion` orders `X.Y-rcN` below `X.Y` and promises nothing more.
 - **Pane exits.** Unpatched tmux before 3.6 linked with `libutempter` can delay
   `Pane.DeadStatus` and `pane-died` hooks until another child exits. Use
@@ -719,8 +719,8 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
 
 ## Documentation
 
-- [C# guides](https://libtmux.org/en/csharp/latest/) and
-  [F# guides](https://libtmux.org/en/fsharp/latest/) on libtmux.org — tutorials,
+- [C# guides](https://libtmux.org/csharp/) and
+  [F# guides](https://libtmux.org/fsharp/) on libtmux.org — tutorials,
   topics, and references
 - [Choosing a mode](docs/modes/matrix.md) — the three dispatch modes, measured
 - [Windows psmux preview](docs/psmux.md) — what it reads, and what it refuses
@@ -744,7 +744,7 @@ Changelog: [`CHANGELOG.md`](src/LibTmux.Mcp/CHANGELOG.md).
 
 Use these packages with AI tools as you like. When contributing, check what you
 submit and wait for a maintainer's invitation before preparing a pull request.
-See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
+See the [AI policy](https://libtmux.org/meta/ai-policy/), also kept as
 [AI_POLICY.md](https://github.com/libtmux/.github/blob/HEAD/AI_POLICY.md).
 
 ## License
@@ -755,56 +755,56 @@ See the [AI policy](https://libtmux.org/en/meta/ai-policy/), also kept as
 
 [pkg-testing]: https://www.nuget.org/packages/LibTmux.Testing
 
-[api-client]: https://libtmux.org/en/csharp/latest/reference/libtmux-client/
-[api-client-iscontrolclient]: https://libtmux.org/en/csharp/latest/reference/libtmux-client-iscontrolclient/
-[api-guide-testing]: https://libtmux.org/en/csharp/latest/guides/testing-with-libtmux/
-[api-icontrolmodesession-events]: https://libtmux.org/en/csharp/latest/reference/libtmux-icontrolmodesession-events/
-[api-mcp-guide]: https://libtmux.org/en/csharp/latest/mcp/
-[api-mcp-tools]: https://libtmux.org/en/csharp/latest/mcp/tools/
-[api-pane]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane/
-[api-pane-captureasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-captureasync/
-[api-pane-killasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-killasync/
-[api-pane-refreshasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-refreshasync/
-[api-pane-resizeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-resizeasync/
-[api-pane-runasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-runasync/
-[api-pane-sendtextandwaitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextandwaitasync/
-[api-pane-sendtextasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-sendtextasync/
-[api-pane-splitasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-pane-splitasync/
+[api-client]: https://libtmux.org/csharp/reference/libtmux-client/
+[api-client-iscontrolclient]: https://libtmux.org/csharp/reference/libtmux-client-iscontrolclient/
+[api-guide-testing]: https://libtmux.org/csharp/guides/testing-with-libtmux/
+[api-icontrolmodesession-events]: https://libtmux.org/csharp/reference/libtmux-icontrolmodesession-events/
+[api-mcp-guide]: https://libtmux.org/csharp/mcp/
+[api-mcp-tools]: https://libtmux.org/csharp/mcp/tools/
+[api-pane]: https://libtmux.org/csharp/reference/libtmux-pane/
+[api-pane-captureasync]: https://libtmux.org/csharp/reference/libtmux-pane-captureasync/
+[api-pane-killasync]: https://libtmux.org/csharp/reference/libtmux-pane-killasync/
+[api-pane-refreshasync]: https://libtmux.org/csharp/reference/libtmux-pane-refreshasync/
+[api-pane-resizeasync]: https://libtmux.org/csharp/reference/libtmux-pane-resizeasync/
+[api-pane-runasync]: https://libtmux.org/csharp/reference/libtmux-pane-runasync/
+[api-pane-sendtextandwaitasync]: https://libtmux.org/csharp/reference/libtmux-pane-sendtextandwaitasync/
+[api-pane-sendtextasync]: https://libtmux.org/csharp/reference/libtmux-pane-sendtextasync/
+[api-pane-splitasync]: https://libtmux.org/csharp/reference/libtmux-pane-splitasync/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
-[api-query-json-queryjson]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-json-queryjson/
-[api-query-queryextensions-compile]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-compile/
-[api-query-queryextensions-matching]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-matching/
-[api-query-queryextensions-plan]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-plan/
-[api-query-queryextensions-translate]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryextensions-translate/
-[api-query-queryplan]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-queryplan/
-[api-query-querypushdown-auto]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-auto/
-[api-query-querypushdown-never]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-never/
-[api-query-querypushdown-require]: https://libtmux.org/en/csharp/latest/reference/libtmux-query-querypushdown-require/
-[api-server]: https://libtmux.org/en/csharp/latest/reference/libtmux-server/
-[api-server-chain]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-chain/
-[api-server-connectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-connectasync/
-[api-server-createownedasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-createownedasync/
-[api-server-entercontrolmodeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-entercontrolmodeasync/
-[api-server-inspectasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-inspectasync/
-[api-server-killasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-server-killasync/
-[api-serverconnectionoptions]: https://libtmux.org/en/csharp/latest/reference/libtmux-serverconnectionoptions/
-[api-session]: https://libtmux.org/en/csharp/latest/reference/libtmux-session/
-[api-session-createwindowasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-createwindowasync/
-[api-session-getwindowsasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-getwindowsasync/
-[api-session-killasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-killasync/
-[api-session-name]: https://libtmux.org/en/csharp/latest/reference/libtmux-session-name/
-[api-testing-tmuxtestfactory]: https://libtmux.org/en/csharp/latest/reference/libtmux-testing-tmuxtestfactory/
-[api-tmuxhooks]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxhooks/
-[api-tmuxoptions]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxoptions/
-[api-tmuxunsupportedonreleaseexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxunsupportedonreleaseexception/
-[api-tmuxversiontoolowexception]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxversiontoolowexception/
-[api-tmuxwait-untilasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-tmuxwait-untilasync/
-[api-unsafetmuxfilter]: https://libtmux.org/en/csharp/latest/reference/libtmux-unsafetmuxfilter/
-[api-window]: https://libtmux.org/en/csharp/latest/reference/libtmux-window/
-[api-window-getpanesasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-getpanesasync/
-[api-window-killasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-killasync/
-[api-window-renameasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-renameasync/
-[api-window-resizeasync]: https://libtmux.org/en/csharp/latest/reference/libtmux-window-resizeasync/
-[api-workspace-cli]: https://libtmux.org/en/csharp/latest/workspace/cli/
-[api-ws-reference]: https://libtmux.org/en/csharp/latest/workspace/reference/
-[api-ws-workspace-workspacebuilder]: https://libtmux.org/en/csharp/latest/workspace/reference/libtmux-workspace-workspacebuilder/
+[api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/
+[api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
+[api-query-queryextensions-matching]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-matching/
+[api-query-queryextensions-plan]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-plan/
+[api-query-queryextensions-translate]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-translate/
+[api-query-queryplan]: https://libtmux.org/csharp/reference/libtmux-query-queryplan/
+[api-query-querypushdown-auto]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-auto/
+[api-query-querypushdown-never]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-never/
+[api-query-querypushdown-require]: https://libtmux.org/csharp/reference/libtmux-query-querypushdown-require/
+[api-server]: https://libtmux.org/csharp/reference/libtmux-server/
+[api-server-chain]: https://libtmux.org/csharp/reference/libtmux-server-chain/
+[api-server-connectasync]: https://libtmux.org/csharp/reference/libtmux-server-connectasync/
+[api-server-createownedasync]: https://libtmux.org/csharp/reference/libtmux-server-createownedasync/
+[api-server-entercontrolmodeasync]: https://libtmux.org/csharp/reference/libtmux-server-entercontrolmodeasync/
+[api-server-inspectasync]: https://libtmux.org/csharp/reference/libtmux-server-inspectasync/
+[api-server-killasync]: https://libtmux.org/csharp/reference/libtmux-server-killasync/
+[api-serverconnectionoptions]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions/
+[api-session]: https://libtmux.org/csharp/reference/libtmux-session/
+[api-session-createwindowasync]: https://libtmux.org/csharp/reference/libtmux-session-createwindowasync/
+[api-session-getwindowsasync]: https://libtmux.org/csharp/reference/libtmux-session-getwindowsasync/
+[api-session-killasync]: https://libtmux.org/csharp/reference/libtmux-session-killasync/
+[api-session-name]: https://libtmux.org/csharp/reference/libtmux-session-name/
+[api-testing-tmuxtestfactory]: https://libtmux.org/csharp/reference/libtmux-testing-tmuxtestfactory/
+[api-tmuxhooks]: https://libtmux.org/csharp/reference/libtmux-tmuxhooks/
+[api-tmuxoptions]: https://libtmux.org/csharp/reference/libtmux-tmuxoptions/
+[api-tmuxunsupportedonreleaseexception]: https://libtmux.org/csharp/reference/libtmux-tmuxunsupportedonreleaseexception/
+[api-tmuxversiontoolowexception]: https://libtmux.org/csharp/reference/libtmux-tmuxversiontoolowexception/
+[api-tmuxwait-untilasync]: https://libtmux.org/csharp/reference/libtmux-tmuxwait-untilasync/
+[api-unsafetmuxfilter]: https://libtmux.org/csharp/reference/libtmux-unsafetmuxfilter/
+[api-window]: https://libtmux.org/csharp/reference/libtmux-window/
+[api-window-getpanesasync]: https://libtmux.org/csharp/reference/libtmux-window-getpanesasync/
+[api-window-killasync]: https://libtmux.org/csharp/reference/libtmux-window-killasync/
+[api-window-renameasync]: https://libtmux.org/csharp/reference/libtmux-window-renameasync/
+[api-window-resizeasync]: https://libtmux.org/csharp/reference/libtmux-window-resizeasync/
+[api-workspace-cli]: https://libtmux.org/csharp/workspace/cli/
+[api-ws-reference]: https://libtmux.org/csharp/workspace/reference/
+[api-ws-workspace-workspacebuilder]: https://libtmux.org/csharp/workspace/reference/libtmux-workspace-workspacebuilder/

@@ -10,7 +10,7 @@
 # LibTmux.Psmux
 
 [![LibTmux.Psmux](https://img.shields.io/nuget/v/LibTmux.Psmux?label=LibTmux.Psmux)](https://www.nuget.org/packages/LibTmux.Psmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/csharp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/csharp/)
 
 A bounded, query-only Windows and WSL preview facade over [LibTmux](https://www.nuget.org/packages/LibTmux) for one audited `psmux.exe` build.
 
