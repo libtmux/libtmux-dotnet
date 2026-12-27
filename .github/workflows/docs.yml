@@ -1,74 +1,101 @@
 name: docs
 
-# Publishes the library family to libtmux.org, which describes master: each
-# language owns one folder, https://libtmux.org/csharp/ and https://libtmux.org/fsharp/.
-# A `v*` release tag builds the same pages from master again, so their install
-# commands name the new release.
-#
-# libtmux/docs builds and publishes the tree, through two reusable workflows
-# pinned to one commit: port-docs.yml builds it from this repository's source,
-# and reusable-deploy.yml publishes it. Bump both pins together.
+# A trial of libtmux/docs' action: a push to the docs-action branch publishes to
+# the test sites, dev.libtmux.org and cf-dev.libtmux.org. A pull request is only
+# built and checked. A maintainer can put it online for three days:
+# gh workflow run docs.yml --ref docs-action -f pr=NUMBER
+# Not for the default branch.
 
 on:
-  pull_request:
   push:
-    branches: [master]
-    tags: ['v*']
+    branches: [docs-action]
+  pull_request:
   workflow_dispatch:
     inputs:
-      language:
-        description: Library to publish; all includes the parent and wrappers
-        required: true
-        type: choice
-        options: [all, csharp, fsharp]
-        default: all
-      source-ref:
-        description: Exact source ref to build
-        required: true
-        default: master
-      publish:
-        description: Publish after the exact build passes
-        required: true
-        type: boolean
-        default: false
+      pr:
+        description: Pull request to preview. Empty builds and checks this branch.
+        required: false
+        type: string
 
 permissions:
   contents: read
 
-jobs:
-  # A pull request builds the pages without publishing them; this port has no
-  # preview role.
-  build:
-    uses: libtmux/docs/.github/workflows/port-docs.yml@1010a994972b4cfe39be5ca33076357ed38e6ed7
-    with:
-      port: ${{ inputs.language && inputs.language != 'all' && inputs.language || 'csharp' }}
-      include-wrappers: ${{ inputs.language == '' || inputs.language == 'all' }}
-      source-ref: ${{ inputs.source-ref }}
-      publish: ${{ inputs.publish == true }}
+concurrency:
+  group: docs-action-${{ inputs.pr || github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
-  # One publication of a language at a time: every one writes the same folder.
-  # Sibling languages have separate folders and may publish concurrently.
-  # Queue every publication so a newer run cannot drop a release tag.
-  publish:
-    needs: build
-    if: needs.build.outputs.should-publish == 'true'
-    concurrency:
-      group: docs-deploy-${{ github.repository }}-${{ matrix.port }}
-      queue: max
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+jobs:
+  docs:
+    if: ${{ !inputs.pr }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@1010a994972b4cfe39be5ca33076357ed38e6ed7
-    with:
-      path-prefix: ${{ matrix.tree }}
-      artifact: docs-${{ matrix.port }}-${{ matrix.version }}
-      version-kind: ${{ matrix.kind }}
-      port: ${{ matrix.port }}
-      version: ${{ matrix.version }}
-      environment: docs
-    secrets:
-      role-arn: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
-      bucket: ${{ secrets.LIBTMUX_DOCS_BUCKET }}
+    strategy:
+      fail-fast: false
+      matrix:
+        port: [csharp, fsharp]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
+        with:
+          version: 3.7c
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+      # The test site's role, in the account that production's role names.
+      - id: test-site
+        if: github.event_name == 'push'
+        env:
+          PRODUCTION_ROLE: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
+        run: |
+          account=${PRODUCTION_ROLE%%:role/*}
+          echo "::add-mask::${account##*:}"
+          echo "role-arn=$account:role/libtmux-org-dev-csharp-publisher" >> "$GITHUB_OUTPUT"
+      - id: docs
+        uses: libtmux/docs@2fe871c2de499b1a61bc987b9222dadfc12cb9ff
+        with:
+          port: ${{ matrix.port }}
+          publish: ${{ github.event_name == 'push' }}
+          site: https://dev.libtmux.org
+          role-arn: ${{ steps.test-site.outputs.role-arn }}
+          bucket: s3.dev.libtmux.org
+          cloudflare-worker: libtmux-org-cf-dev-${{ matrix.port }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Runs none of the pull request's code: it publishes what the job above built.
+  preview:
+    if: inputs.pr
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        port: [csharp, fsharp]
+    steps:
+      - id: test-site
+        env:
+          PRODUCTION_ROLE: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
+        run: |
+          account=${PRODUCTION_ROLE%%:role/*}
+          echo "::add-mask::${account##*:}"
+          echo "role-arn=$account:role/libtmux-org-dev-csharp-preview-publisher" >> "$GITHUB_OUTPUT"
+      - uses: libtmux/docs/preview@2fe871c2de499b1a61bc987b9222dadfc12cb9ff
+        with:
+          port: ${{ matrix.port }}
+          pull-request: ${{ inputs.pr }}
+          site: https://dev.libtmux.org
+          role-arn: ${{ steps.test-site.outputs.role-arn }}
+          bucket: s3.dev.libtmux.org
