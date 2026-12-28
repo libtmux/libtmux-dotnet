@@ -91,6 +91,18 @@
       "output": "Sessions named demo: Ok demo\nSessions named missing: Error NoMatches\nEvery session: Error MultipleMatches\n"
     },
     {
+      "id": "fsharp-LinkedWindowSelection",
+      "profile": "fsharp",
+      "title": "Select a linked window by session and index",
+      "description": "Link one window into two indexes in the same session. Read the placements, select the second by its session and index, then read which placement is active.",
+      "sourceFile": "examples/LibTmux.FSharp.Examples/Programs/LinkedWindowSelection.fs",
+      "targets": [
+        "M:LibTmux.FSharp.Session.windows(LibTmux.Session)",
+        "M:LibTmux.FSharp.Window.placementKey(LibTmux.Window)"
+      ],
+      "output": "beta:4 and beta:7 share a window ID.\nActive window: beta:7\n"
+    },
+    {
       "id": "fsharp-LookupFailures",
       "profile": "fsharp",
       "title": "Keep absence, cancellation and failure distinct",
@@ -301,6 +313,20 @@
         "M:LibTmux.Window.FindPaneAsync(System.String,System.Threading.CancellationToken)"
       ],
       "output": "A successful lookup can return null.\nRequired lookup reports TmuxObjectNotFoundException.\nCancellation remains OperationCanceledException.\nA blank pane target remains ArgumentException.\nA stopped server remains a LibTmuxException.\n"
+    },
+    {
+      "id": "csharp-LinkedWindowSelection",
+      "profile": "csharp",
+      "title": "Select a linked window by session and index",
+      "description": "Link one window into two indexes in the same session. Read the placements, select the second by its session and index, then read which placement is active.",
+      "sourceFile": "examples/LibTmux.Examples/Programs/LinkedWindowSelection.cs",
+      "targets": [
+        "M:LibTmux.Session.SelectWindowAsync(System.String,System.Threading.CancellationToken)",
+        "M:LibTmux.Window.LinkAsync(LibTmux.LinkWindowRequest,System.Threading.CancellationToken)",
+        "P:LibTmux.Window.IsActive",
+        "P:LibTmux.SessionWindowEdge.Key"
+      ],
+      "output": "beta:4 and beta:7 share a window ID.\nActive window: beta:7\n"
     },
     {
       "id": "csharp-SnapshotAccess",

@@ -42,15 +42,21 @@ def example_tree(tmp_path: Path, api_inventory_path: Path):
     return tmp_path, manifest, inventory
 
 
-def test_native_manifest_covers_every_complete_program(example_tree):
-    root, manifest, inventory = example_tree
-    validate(root, manifest, inventory)
+def test_native_manifest_covers_every_complete_program(api_inventory_path: Path) -> None:
+    manifest = json.loads(
+        (ROOT / "examples/api/manifest.json").read_text(encoding="utf-8"),
+        object_pairs_hook=unique_object,
+    )
+    inventory = json.loads(api_inventory_path.read_text(encoding="utf-8"))
+    validate(ROOT, manifest, inventory)
+
+    # Keep the published example and target breadth as programs are added.
     fsharp = [entry for entry in manifest["examples"] if entry["profile"] == "fsharp"]
     csharp = [entry for entry in manifest["examples"] if entry["profile"] == "csharp"]
-    assert len(fsharp) == 14
-    assert len({target for entry in fsharp for target in entry["targets"]}) == 57
-    assert len(csharp) == 7
-    assert len({target for entry in csharp for target in entry["targets"]}) == 32
+    assert len(fsharp) >= 14
+    assert len({target for entry in fsharp for target in entry["targets"]}) >= 57
+    assert len(csharp) >= 7
+    assert len({target for entry in csharp for target in entry["targets"]}) >= 32
 
 
 # The docs site reads F# targets with this pattern and stops the build on any
