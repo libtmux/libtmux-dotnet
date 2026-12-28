@@ -1,0 +1,90 @@
+[
+  {
+    "port": "csharp",
+    "name": "Conditional",
+    "purpose": "refuses a command group when the tmux server generation is not the expected one",
+    "conditional": true,
+    "when": "the handle carries a server generation",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Internal/TmuxGenerationGuard.cs",
+        "has": [
+          "internal static IReadOnlyList<string> Conditional("
+        ]
+      },
+      {
+        "at": "src/LibTmux/Internal/TmuxGenerationGuard.cs",
+        "has": [
+          "\"if-shell\", \"-F\""
+        ],
+        "within": "Conditional"
+      }
+    ]
+  },
+  {
+    "port": "csharp",
+    "name": "CreateArguments",
+    "owner": "TmuxWindowPlacementGuard",
+    "purpose": "refuses a command when the window is no longer at the placement the handle was read at",
+    "conditional": true,
+    "when": "the handle carries its window placement",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Internal/TmuxWindowPlacementGuard.cs",
+        "has": [
+          "CreateArguments(WindowEntityKey placement"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Internal/TmuxWindowPlacementGuard.cs",
+        "has": [
+          "\"if-shell\", \"-F\", \"-t\""
+        ],
+        "within": "CreateArguments"
+      }
+    ]
+  },
+  {
+    "port": "csharp",
+    "name": "CreateTargetWindowArguments",
+    "owner": "TmuxWindowPlacementGuard",
+    "purpose": "refuses a command when the target pane moved to another window",
+    "conditional": true,
+    "when": "the command targets a pane of a known window",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Internal/TmuxWindowPlacementGuard.cs",
+        "has": [
+          "CreateTargetWindowArguments(string target"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Internal/TmuxWindowPlacementGuard.cs",
+        "has": [
+          "\"if-shell\", \"-F\", \"-t\", target"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "csharp",
+    "name": "Fence",
+    "purpose": "refuses a command when the tmux daemon does not report the version the handle was read at",
+    "conditional": true,
+    "when": "the daemon version is known",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Support/Versions.cs",
+        "has": [
+          "Fence(TmuxVersion version"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Support/Versions.cs",
+        "has": [
+          "\"if-shell\", \"-F\""
+        ]
+      }
+    ]
+  }
+]

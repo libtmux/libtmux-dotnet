@@ -1,0 +1,71 @@
+{
+  "repo": "libtmux/libtmux-dotnet",
+  "revision": "872f001215c61998b31e806c0e11e7060b780c37",
+  "wrapper": "csharp",
+  "distributions": [
+    {
+      "name": "LibTmux",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux/LibTmux.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Extensions.DependencyInjection",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Extensions.DependencyInjection/LibTmux.Extensions.DependencyInjection.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.FSharp",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.FSharp/LibTmux.FSharp.fsproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Mcp",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Mcp/LibTmux.Mcp.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Psmux",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Psmux/LibTmux.Psmux.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Query.Json",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Query.Json/LibTmux.Query.Json.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Testing",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Testing/LibTmux.Testing.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Workspace",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Workspace/LibTmux.Workspace.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    },
+    {
+      "name": "LibTmux.Workspace.Cli",
+      "version": "0.5.1",
+      "manifest": "src/LibTmux.Workspace.Cli/LibTmux.Workspace.Cli.csproj",
+      "repo": "libtmux/libtmux-dotnet",
+      "revision": "872f001215c61998b31e806c0e11e7060b780c37"
+    }
+  ],
+  "units": []
+}
