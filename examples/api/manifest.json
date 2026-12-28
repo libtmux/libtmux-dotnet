@@ -149,6 +149,18 @@
       "output": "The pane printed the marker: true\nCaptured line: api capture ready\n"
     },
     {
+      "id": "fsharp-DashboardStatus",
+      "profile": "fsharp",
+      "title": "Read a dashboard status row",
+      "description": "Wait for a fixed row to change from queued to passed, then print it from the visible screen.",
+      "sourceFile": "examples/LibTmux.FSharp.Examples/Programs/DashboardStatus.fs",
+      "targets": [
+        "M:LibTmux.FSharp.Pane.waitUntil(System.Threading.CancellationToken,System.TimeSpan,Microsoft.FSharp.Core.FSharpFunc{System.Collections.Generic.IReadOnlyList{System.String},System.Boolean},LibTmux.Pane)",
+        "M:LibTmux.FSharp.Pane.capture(System.Threading.CancellationToken,LibTmux.CapturePaneRequest,LibTmux.Pane)"
+      ],
+      "output": "passed\n"
+    },
+    {
       "id": "fsharp-Queries",
       "profile": "fsharp",
       "title": "Query every level and let tmux narrow the listing",
@@ -328,6 +340,18 @@
         "M:LibTmux.Pane.CaptureAsync(LibTmux.CapturePaneRequest,System.Threading.CancellationToken)"
       ],
       "output": "api capture ready\n"
+    },
+    {
+      "id": "csharp-DashboardStatus",
+      "profile": "csharp",
+      "title": "Read a dashboard status row",
+      "description": "Wait for a fixed row to change from queued to passed, then print it from the visible screen.",
+      "sourceFile": "examples/LibTmux.Examples/Programs/DashboardStatus.cs",
+      "targets": [
+        "M:LibTmux.Pane.WaitUntilAsync(System.Func{System.Collections.Generic.IReadOnlyList{System.String},System.Boolean},System.TimeSpan,System.Threading.CancellationToken)",
+        "M:LibTmux.Pane.CaptureAsync(LibTmux.CapturePaneRequest,System.Threading.CancellationToken)"
+      ],
+      "output": "passed\n"
     }
   ]
 }

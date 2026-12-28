@@ -26,6 +26,7 @@ run, mirror, option and snapshot helpers.
 | [LookupFailures.fs](../LibTmux.FSharp.Examples/Programs/LookupFailures.fs) | Keep cancellation, invalid input and failed reads distinct from absence |
 | [CreateWindowPane.fs](../LibTmux.FSharp.Examples/Programs/CreateWindowPane.fs) | Own a session and window, then split a pane |
 | [InputCapture.fs](../LibTmux.FSharp.Examples/Programs/InputCapture.fs) | Type literal text, press Enter by name, then capture printed output |
+| [DashboardStatus.fs](../LibTmux.FSharp.Examples/Programs/DashboardStatus.fs) | Read a status row a terminal program repaints above its cursor |
 | [Queries.fs](../LibTmux.FSharp.Examples/Programs/Queries.fs) | Query every level and let tmux narrow the listing |
 | [SendWaitRead.fs](../LibTmux.FSharp.Examples/Programs/SendWaitRead.fs) | Send a command, wait for its output and run to an exit status |
 | [LiveState.fs](../LibTmux.FSharp.Examples/Programs/LiveState.fs) | Follow live server state |
@@ -102,6 +103,7 @@ point. Each file rejects Windows before calling the Unix tmux APIs.
 | [EntityLookups.cs](../LibTmux.Examples/Programs/EntityLookups.cs) | Distinguish nullable absence, required lookup, cancellation and failed reads |
 | [SnapshotAccess.cs](../LibTmux.Examples/Programs/SnapshotAccess.cs) | Distinguish uncaptured, captured and empty state |
 | [InputCapture.cs](../LibTmux.Examples/Programs/InputCapture.cs) | Send literal text and Enter, then capture printed output |
+| [DashboardStatus.cs](../LibTmux.Examples/Programs/DashboardStatus.cs) | Read a status row a terminal program repaints above its cursor |
 
 From a checkout containing these files, create an external consumer:
 
