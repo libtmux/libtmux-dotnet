@@ -196,6 +196,20 @@
       "requiresTmux": "3.7"
     },
     {
+      "id": "fsharp-SessionWindowCount",
+      "profile": "fsharp",
+      "title": "Watch a session gain a window",
+      "description": "Subscribe to the tmux session window count. Read its first report, add a window, and read the changed count under the same subscription.",
+      "sourceFile": "examples/LibTmux.FSharp.Examples/Programs/SessionWindowCount.fs",
+      "targets": [
+        "M:LibTmux.FSharp.Control.enterSession(System.Threading.CancellationToken,LibTmux.Session)",
+        "M:LibTmux.FSharp.Control.events(LibTmux.IControlModeSession)",
+        "M:LibTmux.FSharp.Control.foldWhile``2(System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpFunc{``0,Microsoft.FSharp.Core.FSharpFunc{``1,System.Threading.Tasks.Task{LibTmux.FSharp.StreamStep{``0}}}},``0,System.Collections.Generic.IAsyncEnumerable{``1})"
+      ],
+      "output": "windows: 1\nwindows: 2\n",
+      "requiresTmux": "3.7"
+    },
+    {
       "id": "fsharp-WatchPanes",
       "profile": "fsharp",
       "title": "Watch several panes through one control client",
@@ -315,6 +329,20 @@
         "P:LibTmux.CapturedValue`1.Value"
       ],
       "output": "Sessions have not been captured.\nThe captured active pane has a path and command.\nThe original handle is still uncaptured.\nCaptured sessions can be empty.\n"
+    },
+    {
+      "id": "csharp-SessionWindowCount",
+      "profile": "csharp",
+      "title": "Watch a session gain a window",
+      "description": "Subscribe to the tmux session window count. Read its first report, add a window, and read the changed count under the same subscription.",
+      "sourceFile": "examples/LibTmux.Examples/Programs/SessionWindowCount.cs",
+      "targets": [
+        "M:LibTmux.ControlModeSubscriptions.SubscribeSessionAsync(LibTmux.IControlModeSession,System.String,System.String,System.Threading.CancellationToken)",
+        "P:LibTmux.IControlModeSession.Events",
+        "T:LibTmux.TmuxNotificationEvent"
+      ],
+      "output": "windows: 1\nwindows: 2\n",
+      "requiresTmux": "3.7"
     },
     {
       "id": "csharp-InputCapture",
