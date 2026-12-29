@@ -1,74 +1,58 @@
 name: docs
 
-# Publishes the library family to libtmux.org, which describes master: each
-# language owns one folder, https://libtmux.org/csharp/ and https://libtmux.org/fsharp/.
-# A `v*` release tag builds the same pages from master again, so their install
-# commands name the new release.
-#
-# libtmux/docs builds and publishes the tree, through two reusable workflows
-# pinned to one commit: port-docs.yml builds it from this repository's source,
-# and reusable-deploy.yml publishes it. Bump both pins together.
+# Publishes https://libtmux.org/csharp/ and https://libtmux.org/fsharp/. A
+# push to master publishes, and so does a release tag, so that the install
+# commands name the new release. Both build the newest master, so a run that a
+# newer one replaces in the queue loses nothing. A pull request is built and
+# checked, never published.
 
 on:
-  pull_request:
   push:
     branches: [master]
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
     inputs:
-      language:
-        description: Library to publish; all includes the parent and wrappers
-        required: true
-        type: choice
-        options: [all, csharp, fsharp]
-        default: all
-      source-ref:
-        description: Exact source ref to build
-        required: true
-        default: master
       publish:
-        description: Publish after the exact build passes
-        required: true
+        description: Publish after the build and its checks pass
         type: boolean
         default: false
 
 permissions:
   contents: read
 
-jobs:
-  # A pull request builds the pages without publishing them; this port has no
-  # preview role.
-  build:
-    uses: libtmux/docs/.github/workflows/port-docs.yml@3aace0ad568ec580a8ca81f0154f75dec6ed4c26
-    with:
-      port: ${{ inputs.language && inputs.language != 'all' && inputs.language || 'csharp' }}
-      include-wrappers: ${{ inputs.language == '' || inputs.language == 'all' }}
-      source-ref: ${{ inputs.source-ref }}
-      publish: ${{ inputs.publish == true }}
+concurrency:
+  group: docs-${{ (github.event_name == 'push' || inputs.publish) && 'publish' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-  # One publication of a language at a time: every one writes the same folder.
-  # Sibling languages have separate folders and may publish concurrently.
-  # Queue every publication so a newer run cannot drop a release tag.
-  publish:
-    needs: build
-    if: needs.build.outputs.should-publish == 'true'
-    concurrency:
-      group: docs-deploy-${{ github.repository }}-${{ matrix.port }}
-      queue: max
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ (github.event_name == 'push' || inputs.publish) && 'docs' || '' }}
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@3aace0ad568ec580a8ca81f0154f75dec6ed4c26
-    with:
-      path-prefix: ${{ matrix.tree }}
-      artifact: docs-${{ matrix.port }}-${{ matrix.version }}
-      version-kind: ${{ matrix.kind }}
-      port: ${{ matrix.port }}
-      version: ${{ matrix.version }}
-      environment: docs
-    secrets:
-      role-arn: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
-      bucket: ${{ secrets.LIBTMUX_DOCS_BUCKET }}
+    strategy:
+      fail-fast: false
+      matrix:
+        port: [csharp, fsharp]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ (github.event_name == 'push' || inputs.publish) && 'master' || '' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
+        with:
+          version: 3.7c
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+      - uses: libtmux/docs@0823b0fcc9ff396f3eae6122577af058f2b835f5
+        with:
+          port: ${{ matrix.port }}
+          publish: ${{ github.event_name == 'push' || inputs.publish == true }}
+          role-arn: ${{ secrets.LIBTMUX_DOCS_ROLE_ARN }}
+          bucket: ${{ secrets.LIBTMUX_DOCS_BUCKET }}

@@ -1,0 +1,23 @@
+[
+  {
+    "port": "csharp",
+    "symbol": "LibTmux.Pane.BreakAsync",
+    "command": "display-message",
+    "scope": null,
+    "when": "break-pane prints no window ID",
+    "evidence": [
+      {
+        "at": "src/LibTmux/Pane.Topology.cs",
+        "has": [
+          "result.StandardOutputLines.Count == 0"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Pane.Topology.cs",
+        "has": [
+          "\"display-message\", \"-p\", \"-t\", Target"
+        ]
+      }
+    ]
+  }
+]

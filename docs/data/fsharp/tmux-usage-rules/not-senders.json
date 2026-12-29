@@ -1,0 +1,217 @@
+[
+  {
+    "port": "fsharp",
+    "owner": "Chain",
+    "names": [
+      "newWindow"
+    ],
+    "commands": [
+      "new-window"
+    ],
+    "kind": "builds",
+    "why": "Chain.newWindow adds a new-window command to a chain; the chain sends it when it is executed.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "chain.Then("
+        ],
+        "within": "newWindow"
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "\"new-window\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "Pane",
+    "names": [
+      "findOnScreen"
+    ],
+    "commands": [
+      "list-panes"
+    ],
+    "kind": "other-command",
+    "why": "findOnScreen asks tmux to search the pane's screen with display-message, through Pane.FindOnScreenAsync; it lists no panes.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "pane.FindOnScreenAsync("
+        ]
+      },
+      {
+        "at": "src/LibTmux/Pane.Display.cs",
+        "has": [
+          "await DisplayMessageAsync("
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "Pane",
+    "names": [
+      "waitForText",
+      "waitFor",
+      "sendAndWaitFor"
+    ],
+    "commands": [
+      "wait-for"
+    ],
+    "kind": "no-send",
+    "why": "These wait for pane text through Pane.WaitForTextAsync and SendKeysAsync, which poll the pane; they do not send tmux's wait-for.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "pane.WaitForTextAsync("
+        ],
+        "within": "waitForText"
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "pane.WaitForTextAsync("
+        ],
+        "within": "waitFor"
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "pane.SendKeysAndWaitAsync("
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "Pane",
+    "names": [
+      "clearHistory"
+    ],
+    "commands": [
+      "clear-prompt-history"
+    ],
+    "kind": "other-command",
+    "why": "clearHistory sends clear-history through Pane.ClearHistoryAsync; clear-prompt-history is a different command.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "pane.ClearHistoryAsync("
+        ]
+      },
+      {
+        "at": "src/LibTmux/Pane.Input.cs",
+        "has": [
+          "List<string> arguments = [\"clear-history\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "Server",
+    "names": [
+      "tryFindWindow"
+    ],
+    "commands": [
+      "find-window"
+    ],
+    "kind": "other-command",
+    "why": "tryFindWindow reads one window with Server.FindWindowAsync, which sends display-message -p -t; it does not send find-window.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "server.FindWindowAsync("
+        ]
+      },
+      {
+        "at": "src/LibTmux/Materialization/TmuxMaterializationQuery.cs",
+        "has": [
+          "\"display-message\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "WindowSpec",
+    "names": [
+      "Splits"
+    ],
+    "commands": [
+      "split-window"
+    ],
+    "kind": "values",
+    "why": "Splits is a field of a window spec, the splits the window should have; it sends nothing.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Spec.fsi",
+        "has": [
+          "Splits"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "fsharp",
+    "owner": "Server",
+    "names": [
+      "tryFindSession",
+      "tryFindWindow",
+      "tryFindPane"
+    ],
+    "commands": [
+      "list-sessions",
+      "list-windows",
+      "list-panes"
+    ],
+    "kind": "other-command",
+    "why": "The lookups call FindSessionAsync, FindWindowAsync and FindPaneAsync, which pass the name of a list command only to pick the format of the row they read and send display-message -p -t; the fallback that listed with -a below tmux 3.3 is gone with the 3.3a floor.",
+    "evidence": [
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "server.FindSessionAsync(id,"
+        ]
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "server.FindWindowAsync("
+        ]
+      },
+      {
+        "at": "src/LibTmux.FSharp/Hierarchy.fs",
+        "has": [
+          "server.FindPaneAsync("
+        ]
+      },
+      {
+        "at": "src/LibTmux/Server.Identity.cs:231",
+        "has": [
+          "\"list-sessions\""
+        ]
+      },
+      {
+        "at": "src/LibTmux/Materialization/TmuxMaterializationQuery.cs:140",
+        "has": [
+          "CreateProjection(listCommand)"
+        ]
+      },
+      {
+        "at": "src/LibTmux/Materialization/TmuxMaterializationQuery.cs",
+        "has": [
+          "\"display-message\""
+        ]
+      }
+    ]
+  }
+]

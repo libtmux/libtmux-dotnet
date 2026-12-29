@@ -1,0 +1,17 @@
+{
+  "objects": {
+    "server": "LibTmux.FSharp.Server",
+    "session": "LibTmux.FSharp.Session",
+    "window": "LibTmux.FSharp.Window",
+    "pane": "LibTmux.FSharp.Pane"
+  },
+  "capabilities": {
+    "queries": "LibTmux.FSharp.Query",
+    "errors": "LibTmux.FSharp.TmuxFailure",
+    "traversal": "LibTmux.FSharp.Server.panes",
+    "async": "LibTmux.FSharp.Pane.run",
+    "send-keys": "LibTmux.FSharp.Pane.sendKeys",
+    "control-mode": "LibTmux.FSharp.Control",
+    "capture": "LibTmux.FSharp.Pane.capture"
+  }
+}
