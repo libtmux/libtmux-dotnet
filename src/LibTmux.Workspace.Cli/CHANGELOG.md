@@ -19,6 +19,8 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Changed
 
+- `tmux-workspace` ships `System.CommandLine` 3.0.1.
+
 ### Removed
 
 ## [0.5.1] — 2026-12-23
