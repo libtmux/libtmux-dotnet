@@ -37,6 +37,24 @@ public sealed class ProgramValidationTests
     }
 
     [Fact]
+    public void A_value_after_an_option_that_takes_one_is_not_read_as_options()
+    {
+        string[] sent = TargetedCommandArguments.Target(
+            ["respawn-pane", "-k", "-e", "-trace=on", "--", "env"], "%1", "ce");
+
+        Assert.Equal(["respawn-pane", "-t", "%1", "-k", "-e", "-trace=on", "--", "env"], sent);
+
+        // Where the command is not known the word is still refused, and a
+        // target option is refused wherever it stands.
+        Assert.Throws<ArgumentException>(
+            () => TargetedCommandArguments.Target(["respawn-pane", "-k", "-e", "-trace=on"], "%1", string.Empty));
+        Assert.Throws<ArgumentException>(
+            () => TargetedCommandArguments.Target(["respawn-pane", "-e", "A=1", "-t", "%2"], "%1", "ce"));
+        Assert.Throws<ArgumentException>(
+            () => TargetedCommandArguments.Target(["respawn-pane", "-kt", "%2"], "%1", "ce"));
+    }
+
+    [Fact]
     public void Options_are_checked_when_they_are_set()
     {
         var options = new ProgramOptions("true");

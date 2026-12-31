@@ -40,16 +40,21 @@ internal static class TargetedCommandArguments
         IReadOnlyList<string> arguments,
         string target,
         CancellationToken cancellationToken) =>
-        dispatcher.ExecuteAsync(Target(arguments, target), cancellationToken);
+        dispatcher.ExecuteAsync(Target(arguments, target, valueFlags: string.Empty), cancellationToken);
 
     /// <summary>Puts the target after the command name, once no word names a target of its own.</summary>
     /// <param name="arguments">The command and its words.</param>
     /// <param name="target">The target the handle supplies.</param>
+    /// <param name="valueFlags">
+    /// The options of this command that take a value, for a command the
+    /// library built: the word after one is that value and is not read as
+    /// options. Empty for words a caller wrote, where the command is not known.
+    /// </param>
     /// <returns>The words to send.</returns>
-    internal static string[] Target(IReadOnlyList<string> arguments, string target)
+    internal static string[] Target(IReadOnlyList<string> arguments, string target, string valueFlags)
     {
         TmuxCommandDispatcher.ValidateArguments(arguments);
-        RejectRawTargetOptions(arguments);
+        RejectRawTargetOptions(arguments, valueFlags);
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
 
         var targeted = new string[arguments.Count + 2];
@@ -64,7 +69,7 @@ internal static class TargetedCommandArguments
         return targeted;
     }
 
-    private static void RejectRawTargetOptions(IReadOnlyList<string> arguments)
+    private static void RejectRawTargetOptions(IReadOnlyList<string> arguments, string valueFlags)
     {
         for (int index = 1; index < arguments.Count; index++)
         {
@@ -74,17 +79,23 @@ internal static class TargetedCommandArguments
                 return;
             }
 
-            if (ContainsTargetOption(argument))
+            if (ContainsTargetOption(argument, valueFlags, out bool valueFollows))
             {
                 throw new ArgumentException(
                     "Raw target options are not allowed; use targetOverride instead.",
                     nameof(arguments));
             }
+
+            if (valueFollows)
+            {
+                index++;
+            }
         }
     }
 
-    private static bool ContainsTargetOption(string argument)
+    private static bool ContainsTargetOption(string argument, string valueFlags, out bool valueFollows)
     {
+        valueFollows = false;
         if (argument.Length < 2 || argument[0] != '-')
         {
             return false;
@@ -101,6 +112,13 @@ internal static class TargetedCommandArguments
             if (option == 't')
             {
                 return true;
+            }
+
+            if (valueFlags.Contains(option, StringComparison.Ordinal))
+            {
+                // The rest of this word is the value, or the next word is.
+                valueFollows = index == argument.Length - 1;
+                return false;
             }
         }
 

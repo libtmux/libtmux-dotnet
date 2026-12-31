@@ -47,6 +47,9 @@ public sealed class Program : IAsyncDisposable
         "#{pane_id}|#{pane_pid}|" + SameStart
         + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}|#{pane_dead_time}";
 
+    // The options of respawn-pane that take a value.
+    private const string RespawnValueFlags = "ce";
+
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
@@ -514,7 +517,8 @@ public sealed class Program : IAsyncDisposable
     {
         TmuxCommandResult result = commands is [List<string> only]
             ? await Pane.ExecuteCommandAsync(only, cancellationToken: cancellationToken).ConfigureAwait(false)
-            : await Pane.ExecuteCommandsAsync(commands, cancellationToken).ConfigureAwait(false);
+            : await Pane.ExecuteBuiltCommandsAsync(commands, RespawnValueFlags, cancellationToken)
+                .ConfigureAwait(false);
         try
         {
             TmuxCommandFailure.ThrowIfFailed(result, commands[0][0]);

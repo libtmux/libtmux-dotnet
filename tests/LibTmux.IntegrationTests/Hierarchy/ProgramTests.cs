@@ -548,6 +548,30 @@ public sealed class ProgramTests
         }
     }
 
+    // The word after -e is a value, whatever it starts with.
+    [UnixFact]
+    public async Task An_environment_name_that_starts_with_a_dash_reaches_the_program()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using Program program = await server.RunProgramAsync(
+            new ProgramOptions("env", ["-u", "LT_NOT_SET"])
+            {
+                Environment = new Dictionary<string, string> { ["-trace"] = "on" },
+            },
+            token);
+        await TmuxWait.UntilAsync(
+            async probe => (await program.CaptureAsync(probe)).Contains("-trace=on"),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+
+        Assert.Equal(0, (await program.WaitAsync(TestBudget.Settle, token)).ExitStatus);
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();

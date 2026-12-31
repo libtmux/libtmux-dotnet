@@ -31,13 +31,16 @@ public sealed partial class Pane
             cancellationToken);
     }
 
-    // The commands reach tmux in one invocation, so tmux runs them with no
-    // other client's command in between.
+    // For commands the library built. They reach tmux in one invocation, so
+    // tmux runs them with no other client's command in between; valueFlags
+    // names the options that take a value, whose values are not read as
+    // options by the raw target check.
     [UnsupportedOSPlatform("windows")]
-    internal Task<TmuxCommandResult> ExecuteCommandsAsync(
+    internal Task<TmuxCommandResult> ExecuteBuiltCommandsAsync(
         IReadOnlyList<IReadOnlyList<string>> commands,
+        string valueFlags,
         CancellationToken cancellationToken) =>
         _commandDispatcher.ExecuteGroupAsync(
-            [.. commands.Select(command => TargetedCommandArguments.Target(command, _defaultTarget))],
+            [.. commands.Select(command => TargetedCommandArguments.Target(command, _defaultTarget, valueFlags))],
             cancellationToken);
 }
