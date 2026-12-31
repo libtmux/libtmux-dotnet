@@ -256,7 +256,7 @@ It prints nothing and throws if the status or the line is wrong.
   exit status and signal are exact.
 - More: [a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
 - [`Program.WaitAsync`][api-program-waitasync] only observes: a timeout throws
-  and the program keeps running until the owner is disposed.
+  and leaves the program running.
 - [`Server.WithProgramAsync`][api-server-withprogramasync] removes the session
   when its work returns or throws.
 

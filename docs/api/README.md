@@ -1027,11 +1027,11 @@ modes differ.
 | `LibTmux.ProgramOptions.Arguments` | Gets the arguments after the executable. |
 | `LibTmux.ProgramOptions.Environment` | Gets the environment entries added for the program. |
 | `LibTmux.ProgramOptions.Executable` | Gets the program to execute. |
-| `LibTmux.ProgramOptions.Height` | Gets the terminal height in cells. |
-| `LibTmux.ProgramOptions.MaxOutputBytes` | Gets the maximum UTF-8 bytes of rendered output a capture returns. |
-| `LibTmux.ProgramOptions.MaxOutputLines` | Gets the most recent rendered output lines a capture returns. |
+| `LibTmux.ProgramOptions.Height` | Gets the terminal height in cells, 24 unless set. |
+| `LibTmux.ProgramOptions.MaxOutputBytes` | Gets the maximum UTF-8 bytes of rendered output a capture returns, 65536 unless set. |
+| `LibTmux.ProgramOptions.MaxOutputLines` | Gets the most recent rendered output lines a capture returns, 1000 unless set. |
 | `LibTmux.ProgramOptions.StartDirectory` | Gets the directory the program starts in, or null for the one tmux chooses. |
-| `LibTmux.ProgramOptions.Width` | Gets the terminal width in cells. |
+| `LibTmux.ProgramOptions.Width` | Gets the terminal width in cells, 80 unless set. |
 | `LibTmux.ProgramResult.ExitStatus` | The exit status, or null when a signal ended the program. |
 | `LibTmux.ProgramResult.OmittedOutputBytes` | Gets the number of UTF-8 bytes of captured output left out by the output limits. |
 | `LibTmux.ProgramResult.OmittedOutputLines` | Gets the number of captured lines left out by the output limits. |

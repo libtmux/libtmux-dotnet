@@ -623,6 +623,30 @@ public sealed class ProgramTests
             marked.StandardOutputLines);
     }
 
+    // Asked after the server is gone: a call it was answering as it stopped
+    // can report the pane as missing instead.
+    [UnixFact]
+    public async Task A_server_that_stopped_is_reported_and_disposal_completes()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await raw.ExecuteAsync(["kill-server"], token);
+        await TmuxWait.UntilAsync(
+            async probe => (await raw.ExecuteAsync(["list-sessions"], probe)).StandardErrorLines
+                .Any(line => line.Contains("no server running", StringComparison.Ordinal)),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+
+        await Assert.ThrowsAsync<TmuxCommandException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        await Assert.ThrowsAsync<TmuxCommandException>(() => program.CaptureAsync(token));
+        await Assert.ThrowsAsync<TmuxCommandException>(() => program.TerminateAsync(token));
+        await program.DisposeAsync();
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();

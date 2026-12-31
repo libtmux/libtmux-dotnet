@@ -126,6 +126,7 @@ public sealed class Program : IAsyncDisposable
     /// <exception cref="TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
+    /// <exception cref="TmuxCommandException">tmux could not answer, as when its server has stopped.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<ProgramResult> WaitAsync(
@@ -191,6 +192,7 @@ public sealed class Program : IAsyncDisposable
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
+    /// <exception cref="TmuxCommandException">tmux could not answer, as when its server has stopped.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<IReadOnlyList<string>> CaptureAsync(CancellationToken cancellationToken = default)
@@ -219,6 +221,7 @@ public sealed class Program : IAsyncDisposable
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
+    /// <exception cref="TmuxCommandException">tmux could not answer, as when its server has stopped.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task TerminateAsync(CancellationToken cancellationToken = default)

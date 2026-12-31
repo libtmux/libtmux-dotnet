@@ -173,6 +173,10 @@ off. A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
 exit status 127 or 126 with a message from `/bin/sh` when it was given none.
 
+Unless `ProgramOptions` says otherwise, the program's terminal has 80 columns
+and 24 rows (`Width`, `Height`), and its output is the newest 1000 lines
+within 65536 UTF-8 bytes (`MaxOutputLines`, `MaxOutputBytes`).
+
 A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
 `WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
 `program-owned` before anything is sent, so no session is created.
@@ -228,6 +232,11 @@ The session has the user option `@lt_owned_program`, set to the process ID of
 the caller that created it. A session whose owner ended without disposing it
 is listed by
 `tmux list-sessions -f '#{@lt_owned_program}' -F '#{session_id} #{@lt_owned_program}'`.
+
+When the server has stopped, `WaitAsync`, `CaptureAsync` and `TerminateAsync`
+throw `TmuxCommandException` with tmux's message, and disposal completes. A
+call the server was answering as it stopped can throw
+`TmuxObjectNotFoundException` instead. The program run is tested on Linux.
 
 Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
 `TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target

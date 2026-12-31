@@ -113,7 +113,7 @@ public sealed record ProgramOptions
         }
     }
 
-    /// <summary>Gets the terminal width in cells.</summary>
+    /// <summary>Gets the terminal width in cells, 80 unless set.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not between 1 and 10000.</exception>
     public int Width
     {
@@ -121,7 +121,7 @@ public sealed record ProgramOptions
         init => _width = InRange(value, 1, 10_000, nameof(Width));
     }
 
-    /// <summary>Gets the terminal height in cells.</summary>
+    /// <summary>Gets the terminal height in cells, 24 unless set.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not between 1 and 10000.</exception>
     public int Height
     {
@@ -129,7 +129,7 @@ public sealed record ProgramOptions
         init => _height = InRange(value, 1, 10_000, nameof(Height));
     }
 
-    /// <summary>Gets the most recent rendered output lines a capture returns.</summary>
+    /// <summary>Gets the most recent rendered output lines a capture returns, 1000 unless set.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not between 1 and 1000.</exception>
     public int MaxOutputLines
     {
@@ -137,7 +137,7 @@ public sealed record ProgramOptions
         init => _maxOutputLines = InRange(value, 1, 1000, nameof(MaxOutputLines));
     }
 
-    /// <summary>Gets the maximum UTF-8 bytes of rendered output a capture returns.</summary>
+    /// <summary>Gets the maximum UTF-8 bytes of rendered output a capture returns, 65536 unless set.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not between 1 and 1048576.</exception>
     public int MaxOutputBytes
     {
