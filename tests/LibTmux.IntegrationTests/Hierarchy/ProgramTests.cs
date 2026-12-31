@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
@@ -259,10 +260,11 @@ public sealed class ProgramTests
         await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
         await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         string gone = program.Pane.Id.ToString();
+        string processId = await FormatAsync(raw, gone, "#{pane_pid}", token);
         Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", gone], token)).ExitCode);
 
         RawTmuxResult request = await raw.ExecuteAsync(
-            ["run-shell", "-t", gone, Program.TerminationCommand(program.Pane.Id)], token);
+            ["run-shell", "-t", gone, Program.TerminationCommand(program.Pane.Id, processId)], token);
         await raw.ExecuteAsync(["run-shell", "-t", bystander, "kill -KILL #{pane_pid} || :"], token);
         string signal = string.Empty;
         await TmuxWait.UntilAsync(
@@ -320,6 +322,137 @@ public sealed class ProgramTests
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
     }
 
+    // A respawn keeps the pane id, so only the process says whose pane it is.
+    [UnixFact]
+    public async Task A_pane_somebody_respawned_is_reported_and_its_process_is_left_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string pane = program.Pane.Id.ToString();
+        string own = await FormatAsync(raw, pane, "#{pane_pid}", token);
+
+        // Another client starts a program of its own in the pane.
+        Assert.Equal(
+            0, (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", pane, "--", "sleep", "601"], token)).ExitCode);
+        string other = await FormatAsync(raw, pane, "#{pane_pid}", token);
+        Assert.NotEqual(own, other);
+
+        TmuxPaneException waited = await Assert.ThrowsAsync<TmuxPaneException>(
+            () => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.CaptureAsync(token));
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.TerminateAsync(token));
+        await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+        await program.DisposeAsync();
+
+        // The request this owner would send names its own process and is
+        // refused by tmux for any other.
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(["run-shell", "-t", pane, Program.TerminationCommand(program.Pane.Id, own)], token))
+                .ExitCode);
+        await Task.Delay(TimeSpan.FromMilliseconds(300), token);
+
+        Assert.Equal(program.Pane.Id, waited.PaneId);
+        Assert.Equal(
+            $"{other}|0||",
+            await FormatAsync(raw, pane, "#{pane_pid}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}", token));
+    }
+
+    // tmux 3.8 reports no process for a dead pane, so there only the command
+    // the pane was started with tells the two apart.
+    [UnixFact]
+    public async Task Another_command_that_ended_in_the_pane_is_not_reported_as_the_program()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string pane = program.Pane.Id.ToString();
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", pane, "--", "/bin/sh", "-c", "exit 3"], token))
+                .ExitCode);
+        await WaitForStatusAsync(raw, pane, "3", token);
+
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.CaptureAsync(token));
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.TerminateAsync(token));
+        await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+
+        Assert.Equal("3", await FormatAsync(raw, pane, "#{pane_dead_status}", token));
+    }
+
+    // A respawn that names no command runs the same one again. The program
+    // ignores the hangup and keeps its terminal, so the system cannot give
+    // that terminal's name to the second run, which exits at once.
+    [UnixFact]
+    public async Task The_same_command_run_again_in_the_pane_is_not_reported_as_the_program()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        string first = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
+        Program program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh",
+                ["-c", "trap '' HUP; mkdir \"$1\" 2>/dev/null && exec sleep 120; exit 5", "sh", first]),
+            token);
+        string pane = program.Pane.Id.ToString();
+        int own = int.Parse(await FormatAsync(raw, pane, "#{pane_pid}", token), CultureInfo.InvariantCulture);
+        try
+        {
+            await TmuxWait.UntilAsync(
+                _ => Task.FromResult(Directory.Exists(first)),
+                TestBudget.Settle,
+                TimeSpan.FromMilliseconds(20),
+                cancellationToken: token);
+            Assert.Equal(0, (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", pane], token)).ExitCode);
+            await WaitForStatusAsync(raw, pane, "5", token);
+
+            await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+            await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+        }
+        finally
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(own);
+            process.Kill();
+            Directory.Delete(first);
+        }
+    }
+
+    // The same command again after an exit that was already reported. Its
+    // terminal may have the same name, so the second it ended in counts.
+    [UnixFact]
+    public async Task A_process_started_after_the_program_ended_is_not_reported_as_the_program()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Program program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
+        string pane = program.Pane.Id.ToString();
+        Assert.Equal(7, (await program.WaitAsync(TestBudget.Settle, token)).ExitStatus);
+
+        await Task.Delay(TimeSpan.FromMilliseconds(1100), token);
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", pane, "--", "/bin/sh", "-c", "exit 7"], token))
+                .ExitCode);
+        await WaitForStatusAsync(raw, pane, "7", token);
+
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.CaptureAsync(token));
+        await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal(2, sessions.StandardOutputLines.Count);
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();
@@ -366,6 +499,17 @@ public sealed class ProgramTests
         await program.Pane.SendEnterAsync(token);
         return await program.WaitAsync(TestBudget.Settle, token);
     }
+
+    private static Task<bool> WaitForStatusAsync(
+        RawTmuxTestContext raw,
+        string pane,
+        string status,
+        CancellationToken token) =>
+        TmuxWait.UntilAsync(
+            async probe => await FormatAsync(raw, pane, "#{pane_dead_status}", probe) == status,
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
 
     private static Task<string> FormatAsync(
         RawTmuxTestContext raw,

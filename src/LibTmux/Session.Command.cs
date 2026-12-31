@@ -39,7 +39,14 @@ internal static class TargetedCommandArguments
         TmuxCommandDispatcher dispatcher,
         IReadOnlyList<string> arguments,
         string target,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        dispatcher.ExecuteAsync(Target(arguments, target), cancellationToken);
+
+    /// <summary>Puts the target after the command name, once no word names a target of its own.</summary>
+    /// <param name="arguments">The command and its words.</param>
+    /// <param name="target">The target the handle supplies.</param>
+    /// <returns>The words to send.</returns>
+    internal static string[] Target(IReadOnlyList<string> arguments, string target)
     {
         TmuxCommandDispatcher.ValidateArguments(arguments);
         RejectRawTargetOptions(arguments);
@@ -54,7 +61,7 @@ internal static class TargetedCommandArguments
             targeted[index + 2] = arguments[index];
         }
 
-        return dispatcher.ExecuteAsync(targeted, cancellationToken);
+        return targeted;
     }
 
     private static void RejectRawTargetOptions(IReadOnlyList<string> arguments)

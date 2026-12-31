@@ -232,7 +232,11 @@ internal sealed class TmuxConnection
                 generation,
                 [arguments],
                 cancellationToken),
-            CommandContext);
+            CommandContext,
+            (commands, cancellationToken) => ExecuteGuardedGroupAsync(
+                generation,
+                commands,
+                cancellationToken));
     }
 
     [UnsupportedOSPlatform("windows")]

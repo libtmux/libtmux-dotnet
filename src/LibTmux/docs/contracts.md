@@ -196,6 +196,22 @@ only on a pane with a pipe open, and
 library opens a pipe on the program's pane that discards what it is given.
 That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
 
+The owner acts only on the process it started. It reads that process's ID in
+the invocation that starts the program and compares it on every read and
+inside the request that signals it. Once another client respawns the pane,
+`WaitAsync`, `CaptureAsync`, `TerminateAsync` and disposal throw
+`TmuxPaneException`, and the new process and its session are left alone.
+
+From tmux 3.8 a pane
+[reports no process ID](https://github.com/tmux/tmux/blob/3.8/format.c#L2580-L2585)
+once its terminal is closed. The library then compares the pane's command and
+the name of its terminal with those recorded at the start, and the exit with
+one it has already read. That tells apart a pane respawned with another
+command. It misses one respawned with the same command, or with none named,
+if the system reuses the name of the program's terminal and the new process
+ends before the owner has read its own program's exit: the new exit is then
+reported as the program's.
+
 Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
 `TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target
 that is gone for

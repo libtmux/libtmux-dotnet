@@ -253,7 +253,7 @@ internal static class Capabilities
             ],
             [
                 new("new-session", "-d"),
-                new("set-option", "-p"),
+                new("set-option", "-p", "-F"),
                 new("pipe-pane", "-O"),
                 new("respawn-pane", "-k"),
                 new("display-message", "-p"),

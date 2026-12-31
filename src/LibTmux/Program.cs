@@ -29,15 +29,31 @@ public sealed class Program : IAsyncDisposable
     // it directly whatever the server's default shell is.
     internal static readonly IReadOnlyList<string> Placeholder = ["sleep", "2147483647"];
 
+    // A respawn gives the pane a new terminal and may give it a new command.
+    // Both stay readable after the process has ended, so they are recorded at
+    // the start to be compared where tmux no longer reports the process id.
+    private const string StartOption = "@lt_program_start";
+    private const string StartFormat = "#{pane_tty} #{pane_start_command}";
+    private const string SameStart = "#{==:#{" + StartOption + "}," + StartFormat + "}";
+
     // display-message answers for some other pane when its target is gone, so
-    // the pane names itself. tmux fills in the status once it has reaped the
-    // program, which can come after the pane reads as dead.
-    private const string ExitFormat = "#{pane_id}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}";
+    // the pane names itself, and a respawn keeps the pane id, so the process
+    // id says whether the pane still runs what this owner started. From tmux
+    // 3.8 a pane whose terminal is closed reports no process id; the recorded
+    // start and the time of the exit stand in for it. tmux fills in the
+    // status once it has collected the program, which can come after the pane
+    // reads as dead.
+    private const string StateFormat =
+        "#{pane_id}|#{pane_pid}|" + SameStart
+        + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}|#{pane_dead_time}";
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
+    private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
     private readonly OwnedSessionScope _session;
     private readonly ProgramOptions _options;
+    private string? _processId;
+    private string? _ending;
     private int _disposed;
 
     internal Program(OwnedSessionScope session, Pane pane, ProgramOptions options)
@@ -51,7 +67,9 @@ public sealed class Program : IAsyncDisposable
     /// <remarks>
     /// <para>
     /// Send the program input and read its screen through this pane. Killing,
-    /// respawning or moving it takes the program away from this owner.
+    /// respawning or moving it takes the program away from this owner, which
+    /// then reports the pane as gone or as running another process and
+    /// leaves it alone.
     /// </para>
     /// <para>
     /// The pane has a pipe open that discards a copy of its output. Before
@@ -83,10 +101,18 @@ public sealed class Program : IAsyncDisposable
     /// collected its status, so one that leaves a child holding the terminal
     /// open is still running.
     /// </para>
+    /// <para>
+    /// From tmux 3.8 a pane whose process has ended does not say which
+    /// process that was. A pane respawned with another command is told apart
+    /// there all the same. One respawned with the same command is reported as
+    /// the program if it ends before this owner has read its own program's
+    /// exit and the system reused the name of the program's terminal.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The timeout is not positive, or is longer than 49 days.</exception>
     /// <exception cref="TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<ProgramResult> WaitAsync(
@@ -141,6 +167,7 @@ public sealed class Program : IAsyncDisposable
     /// last output are left out.
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<IReadOnlyList<string>> CaptureAsync(CancellationToken cancellationToken = default)
@@ -159,6 +186,7 @@ public sealed class Program : IAsyncDisposable
     /// that ignores it keeps running until the owner is disposed.
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
     /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task TerminateAsync(CancellationToken cancellationToken = default)
@@ -169,7 +197,9 @@ public sealed class Program : IAsyncDisposable
             return;
         }
 
-        await RunAsync(["run-shell", "-b", TerminationCommand(Pane.Id)], cancellationToken)
+        string processId = _processId
+            ?? throw new InvalidOperationException("The program has not been started.");
+        await RunAsync(["run-shell", "-b", TerminationCommand(Pane.Id, processId)], cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -179,14 +209,37 @@ public sealed class Program : IAsyncDisposable
     /// tmux closes the terminal of a program that is still running, which
     /// hangs it up. Sessions the caller did not get from this owner are left
     /// alone; a server with no other session exits with this one unless its
-    /// <c>exit-empty</c> option is off.
+    /// <c>exit-empty</c> option is off. A pane that was respawned keeps its
+    /// session and its process.
     /// </remarks>
+    /// <exception cref="TmuxPaneException">
+    /// The pane was respawned and runs a process this owner did not start;
+    /// the session is left in place, and this owner does not remove it later.
+    /// </exception>
     /// <exception cref="LibTmuxException">The session could not be removed.</exception>
     [UnsupportedOSPlatform("windows")]
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        Volatile.Write(ref _disposed, 1);
-        return _session.DisposeAsync();
+        if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0)
+        {
+            return;
+        }
+
+        using CancellationTokenSource cleanup = new(CleanupTimeout);
+        try
+        {
+            await ReadExitAsync(cleanup.Token).ConfigureAwait(false);
+        }
+        catch (Exception error) when (
+            error is (LibTmuxException or OperationCanceledException) and not TmuxPaneException)
+        {
+            // The pane or the server is gone, or tmux did not answer in time.
+            // Removing the session comes next and reports a server that
+            // cannot be reached. A pane that runs something else is not
+            // caught, so its session stays.
+        }
+
+        await _session.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <summary>Throws unless the release runs owned programs.</summary>
@@ -225,7 +278,20 @@ public sealed class Program : IAsyncDisposable
         // and the pipe is opened there too so every release takes one path.
         await RunAsync(["pipe-pane", "-O", "exec cat >/dev/null"], cancellationToken)
             .ConfigureAwait(false);
-        await RunAsync(BuildRespawnArguments(_options), cancellationToken).ConfigureAwait(false);
+
+        // What identifies the program is read in the invocation that starts
+        // it. tmux runs these commands with nothing in between, so the
+        // process id is the program's even when it exits or closes its
+        // terminal at once.
+        Interpret(
+            await RunAsync(
+                    [
+                        BuildRespawnArguments(_options),
+                        ["set-option", "-pF", StartOption, StartFormat],
+                        ["display-message", "-p", StateFormat],
+                    ],
+                    cancellationToken)
+                .ConfigureAwait(false));
     }
 
     internal static List<string> BuildRespawnArguments(ProgramOptions options)
@@ -256,17 +322,19 @@ public sealed class Program : IAsyncDisposable
         return arguments;
     }
 
-    // The kill runs inside tmux, which expands the process id only while the
-    // pane is this one and its program is unreaped, so the id cannot have
-    // passed to another process. With its target gone, run-shell reads the
-    // active pane of an attached client instead, which the comparison keeps
-    // from being signalled. The job prints nothing and succeeds either way:
-    // tmux shows a background job's output, or its failure, in the pane.
-    internal static string TerminationCommand(PaneId pane)
+    // The kill runs inside tmux, which names the process only while the pane
+    // is this one, still runs the process this owner started and tmux has not
+    // collected that process, so the id cannot have passed to another one.
+    // With its target gone, run-shell reads the active pane of an attached
+    // client instead, which the comparisons keep from being signalled. The
+    // job prints nothing and succeeds either way: tmux shows a background
+    // job's output, or its failure, in the pane.
+    internal static string TerminationCommand(PaneId pane, string processId)
     {
-        string unreaped = "#{&&:#{==:#{pane_id}," + pane
-            + "},#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}}";
-        return $"/bin/sh -c 'kill -TERM #{{?{unreaped},#{{pane_pid}},}} 2>/dev/null || :'";
+        string same = "#{==:#{pane_pid}," + processId + "}";
+        string uncollected = "#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}";
+        string own = "#{&&:#{==:#{pane_id}," + pane + "},#{&&:" + uncollected + "," + same + "}}";
+        return $"/bin/sh -c 'kill -TERM #{{?{own},{processId},}} 2>/dev/null || :'";
     }
 
     // POSIX fixes the numbers of these signals, so a number tmux prints where
@@ -288,12 +356,18 @@ public sealed class Program : IAsyncDisposable
 
     [UnsupportedOSPlatform("windows")]
     private async Task<(bool Exited, int? Status, string? Signal)> ReadExitAsync(
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        Interpret(
+            await RunAsync(["display-message", "-p", StateFormat], cancellationToken).ConfigureAwait(false));
+
+    private (bool Exited, int? Status, string? Signal) Interpret(TmuxCommandResult result)
     {
-        TmuxCommandResult result = await RunAsync(["display-message", "-p", ExitFormat], cancellationToken)
-            .ConfigureAwait(false);
         if (result.StandardOutputLines is not [string line]
-            || line.Split('|') is not [string pane, string dead, string status, string signal])
+            || line.Split('|') is not
+                [
+                    string pane, string processId, string sameStart,
+                    string dead, string status, string signal, string ended,
+                ])
         {
             throw new TmuxCommandException($"tmux did not report the state of pane {Pane.Id}.", result);
         }
@@ -304,10 +378,33 @@ public sealed class Program : IAsyncDisposable
                 $"tmux no longer has pane '{Pane.Id}'.", Pane.Id.ToString());
         }
 
+        string ending = $"{status}|{signal}|{ended}";
+        if (Volatile.Read(ref _processId) is not string started)
+        {
+            // The first read, sent with the start.
+            Volatile.Write(
+                ref _processId,
+                processId.Length > 0
+                    ? processId
+                    : throw new TmuxCommandException(
+                        $"tmux did not report the process in pane {Pane.Id}.", result));
+        }
+        else if (processId.Length > 0
+            ? processId != started
+            : sameStart != "1" || (Volatile.Read(ref _ending) is string known && known != ending))
+        {
+            throw new TmuxPaneException(
+                $"Pane {Pane.Id} is running a different process than the program this owner started: "
+                + "the pane was respawned.",
+                Pane.Id);
+        }
+
         if (dead != "1" || (status.Length == 0 && signal.Length == 0))
         {
             return (false, null, null);
         }
+
+        Volatile.Write(ref _ending, ending);
 
         if (signal.Length > 0)
         {
@@ -320,6 +417,8 @@ public sealed class Program : IAsyncDisposable
                 $"tmux reported the exit status '{status}' for pane {Pane.Id}.", result);
     }
 
+    // The state is read after the capture: a pane that still runs the program
+    // then ran it when it was captured, since a respawn is never undone.
     [UnsupportedOSPlatform("windows")]
     private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes)> CaptureBoundedAsync(
         CancellationToken cancellationToken)
@@ -348,6 +447,7 @@ public sealed class Program : IAsyncDisposable
             throw explained;
         }
 
+        await ReadExitAsync(cancellationToken).ConfigureAwait(false);
         int count = lines.Count;
         while (count > 0 && lines[count - 1].Length == 0)
         {
@@ -358,15 +458,21 @@ public sealed class Program : IAsyncDisposable
     }
 
     [UnsupportedOSPlatform("windows")]
+    private Task<TmuxCommandResult> RunAsync(List<string> arguments, CancellationToken cancellationToken) =>
+        RunAsync([arguments], cancellationToken);
+
+    // Several commands are sent in one tmux invocation.
+    [UnsupportedOSPlatform("windows")]
     private async Task<TmuxCommandResult> RunAsync(
-        List<string> arguments,
+        List<string>[] commands,
         CancellationToken cancellationToken)
     {
-        TmuxCommandResult result = await Pane.ExecuteCommandAsync(arguments, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+        TmuxCommandResult result = commands is [List<string> only]
+            ? await Pane.ExecuteCommandAsync(only, cancellationToken: cancellationToken).ConfigureAwait(false)
+            : await Pane.ExecuteCommandsAsync(commands, cancellationToken).ConfigureAwait(false);
         try
         {
-            TmuxCommandFailure.ThrowIfFailed(result, arguments[0]);
+            TmuxCommandFailure.ThrowIfFailed(result, commands[0][0]);
         }
         catch (TmuxCommandException error)
         {

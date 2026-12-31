@@ -30,4 +30,14 @@ public sealed partial class Pane
             targetOverride ?? _defaultTarget,
             cancellationToken);
     }
+
+    // The commands reach tmux in one invocation, so tmux runs them with no
+    // other client's command in between.
+    [UnsupportedOSPlatform("windows")]
+    internal Task<TmuxCommandResult> ExecuteCommandsAsync(
+        IReadOnlyList<IReadOnlyList<string>> commands,
+        CancellationToken cancellationToken) =>
+        _commandDispatcher.ExecuteGroupAsync(
+            [.. commands.Select(command => TargetedCommandArguments.Target(command, _defaultTarget))],
+            cancellationToken);
 }

@@ -846,6 +846,7 @@ module Program =
     /// </remarks>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="T:LibTmux.TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="T:LibTmux.TmuxPaneException">The pane was respawned and runs a process the owner did not start.</exception>
     val wait:
         cancellationToken: CancellationToken -> timeout: TimeSpan -> program: LibTmux.Program -> Task<ProgramResult>
 
