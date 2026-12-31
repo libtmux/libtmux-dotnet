@@ -42,7 +42,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxWaitTimeoutException` The program was still running when the time ran out.
 
-`TmuxVersionTooLowException` The server is older than the minimum supported tmux.
+`TmuxVersionTooLowException` tmux is older than 3.6.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L415)
 
@@ -64,7 +64,7 @@ The core&#39;s <code>Server.RunProgramAsync</code>. Dispose the owner to remove 
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Program&gt;</span></code>
 
-`TmuxVersionTooLowException` The server is older than the minimum supported tmux.
+`TmuxVersionTooLowException` tmux is older than 3.6.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L401)
 
@@ -117,6 +117,6 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Type parameters: 'T
 
-`TmuxVersionTooLowException` The server is older than the minimum supported tmux.
+`TmuxVersionTooLowException` tmux is older than 3.6.
 
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L407)

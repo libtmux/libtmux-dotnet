@@ -262,7 +262,7 @@ PowerShell, and a REPL.
 
 It starts a program in a session of its own, waits for its exit, and removes
 the session. No shell reads the arguments, and the `ProgramRun` case says
-whether the program exited or a signal ended it:
+whether the program exited or a signal ended it. It needs tmux 3.6 or newer:
 
 <!-- fsharp-snippet: RunProgramToExit run -->
 ```fsharp run
@@ -288,7 +288,7 @@ let programExitAsync (cancellationToken: CancellationToken) (server: Server) =
 Against the quick-start server it returns `Some 3`.
 
 `result.Output` can lack the end of what a program wrote just before it
-exited, on every tmux release tested (3.3a through 3.8) and more often before
+exited, on every tmux release measured (3.8 included) and more often before
 3.7. The exit status and signal are exact.
 
 `Program.spawn` gives the caller the owner to `use!`, and `Program.wait` awaits
@@ -328,7 +328,7 @@ raises.
 | Wait for a screen condition | [`Pane.waitUntil`][api-fs-pane-waituntil]` ct timeout condition pane` | `PaneWaitResult` |
 | Many waits on one session | `use! _ = `[`Session.holdWaitClient`][api-fs-session-holdwaitclient]` ct session` | `IAsyncDisposable`; each wait skips attaching a client, about 5 ms |
 | Run a command to its exit status | `Pane.run ct timeout command pane` | `PaneRunResult`; match `PaneRun` |
-| Run a program from its arguments | `Program.run ct timeout options server`; `Program.spawn`, `Program.withProgram` to keep it | `ProgramResult`; match `ProgramRun` |
+| Run a program from its arguments (tmux 3.6 or later) | `Program.run ct timeout options server`; `Program.spawn`, `Program.withProgram` to keep it | `ProgramResult`; match `ProgramRun` |
 | Read the screen | [`Pane.capture`][api-fs-pane-capture]` ct request pane`, `Pane.captureVisible ct pane` | `IReadOnlyList<string>` |
 | What a pane printed since last time | [`Pane.readSince`][api-fs-pane-readsince]` ct position pane` | `PaneOutputSince`; pass its `Position` next time |
 | Find text on one screen | [`Pane.findOnScreen`][api-fs-pane-findonscreen]` ct search pane` | row `int option` |

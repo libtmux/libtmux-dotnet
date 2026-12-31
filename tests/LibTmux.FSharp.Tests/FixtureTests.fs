@@ -65,6 +65,12 @@ type ShellTests(fixture: TmuxFixture) =
 // A program gets a session of its own on the fixture's server, so these
 // leave the fixture's pane and session as they found them.
 type ProgramTests(fixture: TmuxFixture) =
+    let supported () =
+        fixture.Pane.Server.Version.Value.IsAtLeast(TmuxVersion.Parse "3.6")
+
+    let requireProgram () =
+        Assert.SkipWhen(not (supported ()), "An owned program needs tmux 3.6.")
+
     let sessions cancellationToken =
         task {
             let! listed = fixture.Pane.Server |> Server.sessions |> Query.list cancellationToken
@@ -77,6 +83,7 @@ type ProgramTests(fixture: TmuxFixture) =
     member _.``a program run to its exit reports its status and leaves no session``() =
         task {
             let cancellationToken = TestContext.Current.CancellationToken
+            requireProgram ()
             let! before = sessions cancellationToken
 
             let! result =
@@ -99,6 +106,7 @@ type ProgramTests(fixture: TmuxFixture) =
     member _.``a spawned program is ended on request and its session goes with its owner``() =
         task {
             let cancellationToken = TestContext.Current.CancellationToken
+            requireProgram ()
             let! before = sessions cancellationToken
 
             let! result =
@@ -124,6 +132,7 @@ type ProgramTests(fixture: TmuxFixture) =
     member _.``work that fails still has its program removed``() =
         task {
             let cancellationToken = TestContext.Current.CancellationToken
+            requireProgram ()
             let! before = sessions cancellationToken
 
             let! failure =
@@ -135,5 +144,26 @@ type ProgramTests(fixture: TmuxFixture) =
 
             let! after = sessions cancellationToken
             Assert.Equal("the work failed", failure.Message)
+            Assert.Equal<SessionId list>(before, after)
+        }
+
+    [<Fact>]
+    member _.``a program is refused below tmux 3.6 and leaves no session``() =
+        task {
+            let cancellationToken = TestContext.Current.CancellationToken
+            Assert.SkipWhen(supported (), "An owned program is promised here.")
+            let! before = sessions cancellationToken
+
+            let! refusal =
+                Assert.ThrowsAsync<TmuxVersionTooLowException>(fun () ->
+                    fixture.Pane.Server
+                    |> Program.run
+                        cancellationToken
+                        (TimeSpan.FromSeconds 60.)
+                        (ProgramOptions("/bin/sh", [ "-c"; "exit 7" ]))
+                    :> Task)
+
+            let! after = sessions cancellationToken
+            Assert.Equal("program-owned", refusal.CapabilityId)
             Assert.Equal<SessionId list>(before, after)
         }

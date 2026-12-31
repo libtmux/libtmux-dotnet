@@ -515,11 +515,14 @@ let private runAsync () =
         else
             printfn "SKIP README run example: running a command in a pane needs tmux 3.4"
 
-        let! program = GuideSnippets.programExitAsync readmeToken readmeServer.Value
+        if scope.Server.Version.Value.IsAtLeast(TmuxVersion.Parse "3.6") then
+            let! program = GuideSnippets.programExitAsync readmeToken readmeServer.Value
 
-        match program with
-        | Some 3 -> ()
-        | unexpected -> failwithf "The README example did not run its program to exit status 3: %A" unexpected
+            match program with
+            | Some 3 -> ()
+            | unexpected -> failwithf "The README example did not run its program to exit status 3: %A" unexpected
+        else
+            printfn "SKIP README program example: running a program from its arguments needs tmux 3.6"
 
         printfn "PASS F# snapshot and portable query example"
     }

@@ -19,7 +19,9 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
   removes its session; `Program.spawn` returns the owning `LibTmux.Program`,
   `Program.wait` awaits its exit, and `Program.withProgram` removes the
   session when the work returns, raises or is cancelled. The `ProgramRun`
-  active pattern matches a `ProgramResult` as `Exited` or `Signaled`. (#174)
+  active pattern matches a `ProgramResult` as `Exited` or `Signaled`. A
+  program needs tmux 3.6 or newer, and an older server raises
+  `TmuxVersionTooLowException` before a session is created. (#174)
 
 ### Fixed
 
