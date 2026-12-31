@@ -548,6 +548,40 @@ public sealed class ProgramTests
         }
     }
 
+    [UnixFact]
+    public async Task A_program_tmux_cannot_execute_is_reported_as_an_exit_on_both_paths()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        // tmux executes a program with arguments itself; one without is
+        // started by /bin/sh, which says why it failed and tells a file that
+        // may not be executed from one that is not there.
+        string plain = Path.GetTempFileName();
+        try
+        {
+            foreach ((string executable, int status) in new[] { ("/nonexistent/lt-no-such-program", 127), (plain, 126) })
+            {
+                await using Program withArguments = await server.RunProgramAsync(
+                    new ProgramOptions(executable, ["x"]), token);
+                ProgramResult direct = await withArguments.WaitAsync(TestBudget.Settle, token);
+                await using Program alone = await server.RunProgramAsync(
+                    new ProgramOptions(executable) { Width = 200 }, token);
+                ProgramResult wrapped = await alone.WaitAsync(TestBudget.Settle, token);
+
+                Assert.Equal((1, null), (direct.ExitStatus, direct.Signal));
+                Assert.Empty(direct.Output);
+                Assert.Equal((status, null), (wrapped.ExitStatus, wrapped.Signal));
+            }
+        }
+        finally
+        {
+            File.Delete(plain);
+        }
+    }
+
     // The word after -e is a value, whatever it starts with.
     [UnixFact]
     public async Task An_environment_name_that_starts_with_a_dash_reaches_the_program()

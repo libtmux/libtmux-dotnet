@@ -99,10 +99,12 @@ public sealed class Program : IAsyncDisposable
     /// <see cref="ProgramResult" /> describes.
     /// </para>
     /// <para>
-    /// tmux reports a program it could not start as exit status 1 with no
-    /// output. A program has exited once tmux has both lost its terminal and
-    /// collected its status, so one that leaves a child holding the terminal
-    /// open is still running.
+    /// A program that cannot be executed is reported as an exit, not as a
+    /// failed start: exit status 1 with no output when it was given arguments,
+    /// and exit status 127 or 126 with a message from <c>/bin/sh</c> when it
+    /// was given none. A program has exited once tmux has both lost its
+    /// terminal and collected its status, so one that leaves a child holding
+    /// the terminal open is still running.
     /// </para>
     /// <para>
     /// When the exit was read and the output then could not be, the exception

@@ -169,8 +169,9 @@ key; it does not remove newlines already present in the text.
 [`Server.RunProgramAsync`][api-server-runprogramasync] gives the program a
 session of its own, and disposing the owner removes that session alone. A
 server with no other session exits with it unless its `exit-empty` option is
-off. tmux reports a program it could not start as exit status 1 with no
-output.
+off. A program that cannot be executed is reported as an exit, not as a
+failed start: exit status 1 with no output when it was given arguments, and
+exit status 127 or 126 with a message from `/bin/sh` when it was given none.
 
 A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
 `WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
