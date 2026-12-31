@@ -1,15 +1,16 @@
 using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.Internal;
+using LibTmux.Support;
 
 namespace LibTmux;
 
 /// <summary>Owns a program running in a pane, and the session created to hold it.</summary>
 /// <remarks>
 /// <para>
-/// <see cref="Server.RunProgramAsync" /> returns one. The program runs in a
-/// session of its own, so disposing the owner removes that session and
-/// nothing else on the server.
+/// <see cref="Server.RunProgramAsync" /> returns one, on tmux 3.6 or newer.
+/// The program runs in a session of its own, so disposing the owner removes
+/// that session and nothing else on the server.
 /// </para>
 /// <para>
 /// tmux keeps the pane after the program exits, which is what lets
@@ -186,6 +187,24 @@ public sealed class Program : IAsyncDisposable
     {
         Volatile.Write(ref _disposed, 1);
         return _session.DisposeAsync();
+    }
+
+    /// <summary>Throws unless the release runs owned programs.</summary>
+    /// <param name="version">The version the program's session would meet.</param>
+    /// <exception cref="TmuxVersionTooLowException">tmux is older than the registry's release.</exception>
+    internal static void Require(TmuxVersion version)
+    {
+        TmuxVersion required = Capabilities.SinceOf("program-owned");
+        if (version < required)
+        {
+            throw new TmuxVersionTooLowException(
+                $"Running an owned program needs tmux {required}: earlier releases can report a "
+                + $"program that has exited as still running; detected {version}.",
+                required,
+                version,
+                TmuxDispatchState.NotDispatched,
+                "program-owned");
+        }
     }
 
     // Retention is set before the program replaces the placeholder, so a
@@ -370,7 +389,7 @@ public sealed class Program : IAsyncDisposable
 /// <para>
 /// The end of what a program wrote can be missing from
 /// <see cref="Output" /> when the program exits right after writing. That
-/// happens on every tmux release tested, 3.3a through 3.8, and more often
+/// happens on every tmux release measured, 3.8 included, and more often
 /// before 3.7. Output that was on the screen before the program exited is
 /// kept, and the exit status and signal are exact.
 /// </para>

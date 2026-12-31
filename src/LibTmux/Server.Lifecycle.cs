@@ -427,9 +427,13 @@ public sealed partial class Server
     /// program has done anything. <see cref="Program.WaitAsync" /> reports its
     /// exit, including one that came before the wait began.
     /// </para>
+    /// <para>
+    /// A program needs tmux 3.6. An older server is refused before anything
+    /// is sent to it, so no session is created there.
+    /// </para>
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
-    /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
+    /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
     /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<Program> RunProgramAsync(
@@ -437,6 +441,7 @@ public sealed partial class Server
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        Program.Require(await ProgramVersionAsync(cancellationToken).ConfigureAwait(false));
         SessionCreationResult created = await CreateSessionWithReceiptAsync(
                 new NewSessionRequest
                 {
@@ -479,7 +484,7 @@ public sealed partial class Server
     /// </para>
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
-    /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
+    /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6; the work is not run.</exception>
     /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its session after the work.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<TResult> WithProgramAsync<TResult>(
@@ -502,6 +507,22 @@ public sealed partial class Server
 
         await program.DisposeAsync().ConfigureAwait(false);
         return result;
+    }
+
+    // With no daemon running the probe names the executable, which is the
+    // server the program's session would start.
+    [UnsupportedOSPlatform("windows")]
+    private async Task<TmuxVersion> ProgramVersionAsync(CancellationToken cancellationToken)
+    {
+        if (Version is TmuxVersion known)
+        {
+            return known;
+        }
+
+        return Connection is { } connection
+            && await connection.ReadIdentityAsync(cancellationToken).ConfigureAwait(false) is { } identity
+                ? identity.Version
+                : await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task DisposeAfterFailureAsync(IAsyncDisposable owner, Exception failure)

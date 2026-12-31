@@ -10,6 +10,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_that_exits_with_a_status_reports_that_status()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -24,6 +25,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_ended_by_a_signal_reports_the_signal()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -38,6 +40,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task Terminating_a_running_program_ends_it_with_the_termination_signal()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -59,6 +62,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_that_exits_before_the_first_read_is_still_observed()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -81,6 +85,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_running_program_has_a_pipe_open_on_its_pane()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -93,6 +98,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task Disposing_a_program_removes_its_pane_and_leaves_an_existing_session()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -129,6 +135,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_without_arguments_is_executed_rather_than_parsed_by_a_shell()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -157,6 +164,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_starts_in_its_directory_with_its_environment_and_terminal_size()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -193,6 +201,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task Output_is_bounded_to_the_newest_lines_and_bytes()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -217,6 +226,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_program_whose_pane_was_removed_is_reported_as_missing()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
@@ -237,6 +247,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task Ending_a_program_whose_pane_is_gone_signals_no_other_pane()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -271,6 +282,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task Scoped_work_gets_its_result_and_leaves_no_session_behind()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
@@ -296,6 +308,7 @@ public sealed class ProgramTests
     [UnixFact]
     public async Task A_start_tmux_refuses_removes_the_session_made_for_it()
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token, processTransport: true);
@@ -309,6 +322,7 @@ public sealed class ProgramTests
 
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
+        TmuxFeatureSupport.RequireProgram();
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token, processTransport);

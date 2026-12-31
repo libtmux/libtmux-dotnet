@@ -201,9 +201,10 @@ It prints nothing and throws if the status or the line is wrong.
 ### [`Server.RunProgramAsync`][api-server-runprogramasync]: a program from its arguments
 
 It starts a program in a session of its own and removes that session on
-disposal. No shell reads the arguments, and the program's pane takes its input:
+disposal. No shell reads the arguments, and the program's pane takes its
+input. It needs tmux 3.6 or newer:
 
-```csharp run
+```csharp run tmux-3.6
 await using var program = await server.RunProgramAsync(
     new ProgramOptions("sh", ["-c", "echo ready; read reply; exit 3"]), ct);
 await program.Pane.WaitForTextAsync("ready", TimeSpan.FromSeconds(10), ct);
@@ -222,7 +223,7 @@ a program, and [`Server.WithProgramAsync`][api-server-withprogramasync] removes
 the session when its work returns or throws.
 
 `Output` can lack the end of what a program wrote just before it exited, on
-every tmux release tested (3.3a through 3.8) and more often before 3.7. The
+every tmux release measured (3.8 included) and more often before 3.7. The
 exit status and signal are exact.
 [More on a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
 

@@ -186,7 +186,7 @@
       "id": "program-argv",
       "name": "Literal program arguments",
       "summary": "Start a program in a pane from an executable and literal arguments; no shell reads them.",
-      "since": "3.3a",
+      "since": "3.6",
       "handling": "refuse",
       "error": "LibTmux.TmuxVersionTooLowException",
       "apis": [
@@ -206,7 +206,7 @@
       "id": "program-owned",
       "name": "Owned program",
       "summary": "Run a program in a pane the library creates: wait for its exit, read its exit status or signal and a bounded amount of its output, end it on request, and remove only what the call created; the end of what a program writes just before it exits can be missing from that output.",
-      "since": "3.3a",
+      "since": "3.6",
       "handling": "refuse",
       "error": "LibTmux.TmuxVersionTooLowException",
       "apis": [

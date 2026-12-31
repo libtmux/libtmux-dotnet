@@ -337,25 +337,6 @@ public sealed class MinimumTmuxVersionTests
     }
 
     [Fact]
-    public async Task A_program_on_a_daemon_below_the_minimum_is_refused_before_a_pane_exists()
-    {
-        var daemon = new FakeDaemon("3.2a");
-
-        TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
-            () => daemon.Server.RunProgramAsync(
-                new ProgramOptions("true"), TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<TmuxVersionTooLowException>(
-            () => daemon.Server.WithProgramAsync(
-                new ProgramOptions("true"),
-                static (_, _) => Task.FromResult(0),
-                TestContext.Current.CancellationToken));
-
-        Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
-        Assert.Equal(LibTmuxInfo.MinimumTmuxVersion, refusal.RequiredVersion);
-        Assert.Empty(daemon.Commands);
-    }
-
-    [Fact]
     public async Task Stopping_a_server_below_the_minimum_is_refused()
     {
         var daemon = new FakeDaemon("3.2a");

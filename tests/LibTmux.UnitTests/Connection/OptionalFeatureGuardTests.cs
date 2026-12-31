@@ -339,6 +339,47 @@ public sealed class OptionalFeatureGuardTests
 
     [Theory]
     [InlineData("3.3a")]
+    [InlineData("3.5a")]
+    public async Task A_program_is_refused_below_3_6_before_a_session_exists(string version)
+    {
+        var daemon = new MinimumTmuxVersionTests.FakeDaemon(version);
+        Server connected = await daemon.Server.ConnectAsync(TestContext.Current.CancellationToken);
+        int before = daemon.Requests.Count;
+
+        TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => connected.RunProgramAsync(
+                new ProgramOptions("true"), TestContext.Current.CancellationToken));
+
+        // A handle that has asked the daemon nothing yet reads its version first.
+        await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => daemon.Server.WithProgramAsync(
+                new ProgramOptions("true"),
+                static (_, _) => Task.FromResult(0),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(TmuxVersion.Parse("3.6"), refusal.RequiredVersion);
+        Assert.Equal(TmuxVersion.Parse(version), refusal.ActualVersion);
+        Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
+        Assert.Equal("program-owned", refusal.CapabilityId);
+        Assert.Null(refusal.Command);
+        Assert.Equal("3.6 or newer", refusal.SafeReleases);
+        Assert.Equal(before, daemon.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("3.6")]
+    [InlineData("3.6b")]
+    [InlineData("3.8")]
+    public void A_program_is_allowed_from_3_6_and_both_entries_name_that_release(string version)
+    {
+        Program.Require(TmuxVersion.Parse(version));
+
+        Assert.Equal(TmuxVersion.Parse("3.6"), Capabilities.SinceOf("program-owned"));
+        Assert.Equal(Capabilities.SinceOf("program-owned"), Capabilities.SinceOf("program-argv"));
+    }
+
+    [Theory]
+    [InlineData("3.3a")]
     [InlineData("3.4")]
     public async Task Captured_shell_output_is_refused_where_tmux_shows_it_in_a_pane(string version)
     {

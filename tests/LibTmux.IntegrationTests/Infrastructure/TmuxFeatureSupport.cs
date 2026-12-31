@@ -30,6 +30,12 @@ internal static class TmuxFeatureSupport
             Version < TmuxVersion.Parse("3.4"),
             "Staging and cleaning up a named buffer need tmux 3.4.");
 
+    /// <summary>Skips unless an owned program is promised.</summary>
+    internal static void RequireProgram() =>
+        Assert.SkipWhen(
+            Version < TmuxVersion.Parse("3.6"),
+            "An owned program needs tmux 3.6.");
+
     /// <summary>Skips unless a foreground run-shell returns its output.</summary>
     internal static void RequireCapturedRunShell() =>
         Assert.SkipWhen(

@@ -231,7 +231,7 @@ internal static class Capabilities
             "program-argv",
             "Literal program arguments",
             "Start a program in a pane from an executable and literal arguments; no shell reads them.",
-            "3.3a",
+            "3.6",
             ClaimHandling.Refuse,
             "LibTmux.TmuxVersionTooLowException",
             ["LibTmux.Server.RunProgramAsync", "LibTmux.Server.WithProgramAsync"],
@@ -240,7 +240,7 @@ internal static class Capabilities
             "program-owned",
             "Owned program",
             "Run a program in a pane the library creates: wait for its exit, read its exit status or signal and a bounded amount of its output, end it on request, and remove only what the call created; the end of what a program writes just before it exits can be missing from that output.",
-            "3.3a",
+            "3.6",
             ClaimHandling.Refuse,
             "LibTmux.TmuxVersionTooLowException",
             [
