@@ -192,6 +192,17 @@ only on a pane with a pipe open, and
 library opens a pipe on the program's pane that discards what it is given.
 That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
 
+Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
+`TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target
+that is gone for
+[`display-message`](https://github.com/tmux/tmux/blob/3.3a/cmd-display-message.c#L46)
+and
+[`run-shell`](https://github.com/tmux/tmux/blob/3.3a/cmd-run-shell.c#L50):
+the first answers with empty fields, and the second
+[reads the active pane of an attached client](https://github.com/tmux/tmux/blob/3.3a/format.c#L4888-L4893).
+The library compares `#{pane_id}` in both, so it reads no status from another
+pane and sends it no signal.
+
 If removing the session fails after the start or the work already failed, the
 first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
 holds the second.

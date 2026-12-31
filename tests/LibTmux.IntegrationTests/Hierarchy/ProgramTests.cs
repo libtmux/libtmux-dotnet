@@ -212,17 +212,60 @@ public sealed class ProgramTests
         Assert.True(smallest.OmittedOutputBytes > 0);
     }
 
+    // With its target gone, display-message answers with empty fields and
+    // succeeds, whether or not another client is attached.
     [UnixFact]
     public async Task A_program_whose_pane_was_removed_is_reported_as_missing()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
         Server server = await ConnectAsync(raw, token);
         await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
 
         Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", program.Pane.Id.ToString()], token)).ExitCode);
 
         await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => program.WaitAsync(TestBudget.Settle, token));
+        await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => program.TerminateAsync(token));
+        await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => program.CaptureAsync(token));
+    }
+
+    // With its target gone, run-shell reads the active pane of an attached
+    // client. A program ended by TERM keeps that signal whatever is sent
+    // after it, so how the bystander ends shows whether the request reached
+    // it.
+    [UnixFact]
+    public async Task Ending_a_program_whose_pane_is_gone_signals_no_other_pane()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        string bystander = raw.SessionName + ":";
+        Assert.Equal(
+            0, (await raw.ExecuteAsync(["set-option", "-p", "-t", bystander, "remain-on-exit", "on"], token)).ExitCode);
+        Assert.Equal(
+            0, (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", bystander, "--", "sleep", "600"], token)).ExitCode);
+        await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
+        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string gone = program.Pane.Id.ToString();
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", gone], token)).ExitCode);
+
+        RawTmuxResult request = await raw.ExecuteAsync(
+            ["run-shell", "-t", gone, Program.TerminationCommand(program.Pane.Id)], token);
+        await raw.ExecuteAsync(["run-shell", "-t", bystander, "kill -KILL #{pane_pid} || :"], token);
+        string signal = string.Empty;
+        await TmuxWait.UntilAsync(
+            async probe =>
+            {
+                signal = await FormatAsync(raw, bystander, "#{pane_dead_signal}", probe);
+                return signal.Length > 0;
+            },
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+
+        Assert.Equal(0, request.ExitCode);
+        Assert.Equal("9", signal);
     }
 
     [UnixFact]
@@ -311,14 +354,20 @@ public sealed class ProgramTests
         return await program.WaitAsync(TestBudget.Settle, token);
     }
 
-    private static async Task<string> FormatAsync(
+    private static Task<string> FormatAsync(
         RawTmuxTestContext raw,
         Program program,
         string format,
+        CancellationToken token) =>
+        FormatAsync(raw, program.Pane.Id.ToString(), format, token);
+
+    private static async Task<string> FormatAsync(
+        RawTmuxTestContext raw,
+        string pane,
+        string format,
         CancellationToken token)
     {
-        RawTmuxResult result = await raw.ExecuteAsync(
-            ["display-message", "-p", "-t", program.Pane.Id.ToString(), format], token);
+        RawTmuxResult result = await raw.ExecuteAsync(["display-message", "-p", "-t", pane, format], token);
         Assert.Equal(0, result.ExitCode);
         return result.StandardOutputText.Trim();
     }

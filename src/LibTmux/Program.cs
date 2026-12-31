@@ -167,17 +167,7 @@ public sealed class Program : IAsyncDisposable
             return;
         }
 
-        // The kill runs inside tmux, which expands the id only while the pane
-        // is this one and its program is unreaped, so the id cannot have
-        // passed to another process; run-shell would otherwise read another
-        // pane when its target is gone. The job prints nothing and succeeds
-        // either way: tmux shows a background job's output, or its failure,
-        // in the pane.
-        string unreaped = "#{&&:#{==:#{pane_id}," + Pane.Id
-            + "},#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}}";
-        await RunAsync(
-                ["run-shell", "-b", $"/bin/sh -c 'kill -TERM #{{?{unreaped},#{{pane_pid}},}} 2>/dev/null || :'"],
-                cancellationToken)
+        await RunAsync(["run-shell", "-b", TerminationCommand(Pane.Id)], cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -246,6 +236,19 @@ public sealed class Program : IAsyncDisposable
         return arguments;
     }
 
+    // The kill runs inside tmux, which expands the process id only while the
+    // pane is this one and its program is unreaped, so the id cannot have
+    // passed to another process. With its target gone, run-shell reads the
+    // active pane of an attached client instead, which the comparison keeps
+    // from being signalled. The job prints nothing and succeeds either way:
+    // tmux shows a background job's output, or its failure, in the pane.
+    internal static string TerminationCommand(PaneId pane)
+    {
+        string unreaped = "#{&&:#{==:#{pane_id}," + pane
+            + "},#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}}";
+        return $"/bin/sh -c 'kill -TERM #{{?{unreaped},#{{pane_pid}},}} 2>/dev/null || :'";
+    }
+
     // POSIX fixes the numbers of these signals, so a number tmux prints where
     // the platform has no table of signal names still names one of them.
     internal static string SignalName(string reported) =>
@@ -301,14 +304,30 @@ public sealed class Program : IAsyncDisposable
     private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes)> CaptureBoundedAsync(
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<string> lines = await Pane.CaptureAsync(
-                new CapturePaneRequest
-                {
-                    StartLine = new CapturePanePosition(-_options.MaxOutputLines),
-                    JoinWrappedLines = true,
-                },
-                cancellationToken)
-            .ConfigureAwait(false);
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = await Pane.CaptureAsync(
+                    new CapturePaneRequest
+                    {
+                        StartLine = new CapturePanePosition(-_options.MaxOutputLines),
+                        JoinWrappedLines = true,
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (TmuxCommandException error)
+        {
+            Exception explained = await PaneReader.ExplainFailureAsync(Pane, error, cancellationToken)
+                .ConfigureAwait(false);
+            if (ReferenceEquals(explained, error))
+            {
+                throw;
+            }
+
+            throw explained;
+        }
+
         int count = lines.Count;
         while (count > 0 && lines[count - 1].Length == 0)
         {
