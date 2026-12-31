@@ -606,6 +606,23 @@ public sealed class ProgramTests
         Assert.Equal(0, (await program.WaitAsync(TestBudget.Settle, token)).ExitStatus);
     }
 
+    [UnixFact]
+    public async Task The_session_made_for_a_program_names_the_process_that_made_it()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+        RawTmuxResult marked = await raw.ExecuteAsync(
+            ["list-sessions", "-f", "#{@lt_owned_program}", "-F", "#{session_id} #{@lt_owned_program}"], token);
+
+        Assert.Equal(
+            [$"{await FormatAsync(raw, program, "#{session_id}", token)} {Environment.ProcessId}"],
+            marked.StandardOutputLines);
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();

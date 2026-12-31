@@ -224,6 +224,11 @@ if the system reuses the name of the program's terminal and the new process
 ends before the owner has read its own program's exit: the new exit is then
 reported as the program's.
 
+The session has the user option `@lt_owned_program`, set to the process ID of
+the caller that created it. A session whose owner ended without disposing it
+is listed by
+`tmux list-sessions -f '#{@lt_owned_program}' -F '#{session_id} #{@lt_owned_program}'`.
+
 Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
 `TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target
 that is gone for

@@ -29,6 +29,9 @@ public sealed class Program : IAsyncDisposable
     // it directly whatever the server's default shell is.
     internal static readonly IReadOnlyList<string> Placeholder = ["sleep", "2147483647"];
 
+    /// <summary>The session option that marks a session as created for a program.</summary>
+    internal const string OwnerOption = "@lt_owned_program";
+
     // A respawn gives the pane a new terminal and may give it a new command.
     // Both stay readable after the process has ended, so they are recorded at
     // the start to be compared where tmux no longer reports the process id.
@@ -308,6 +311,16 @@ public sealed class Program : IAsyncDisposable
         // and the pipe is opened there too so every release takes one path.
         await RunAsync(["pipe-pane", "-O", "exec cat >/dev/null"], cancellationToken)
             .ConfigureAwait(false);
+
+        // A session whose owner is gone can be found by this option. Its
+        // value is the process that created the session, as that process
+        // numbers itself.
+        string creator = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+        TmuxCommandFailure.ThrowIfFailed(
+            await _session.Value
+                .ExecuteCommandAsync(["set-option", OwnerOption, creator], cancellationToken: cancellationToken)
+                .ConfigureAwait(false),
+            "set-option");
 
         // What identifies the program is read in the invocation that starts
         // it. tmux runs these commands with nothing in between, so the
