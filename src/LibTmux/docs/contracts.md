@@ -199,6 +199,14 @@ only on a pane with a pipe open, and
 library opens a pipe on the program's pane that discards what it is given.
 That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
 
+`TerminateAsync` sends `SIGTERM` to the process tmux started and to no other.
+Disposal sends the same signal to a program that is still running and then
+removes the session, which closes the program's terminal and hangs up what
+still has it open. A program that closed its terminal and kept running is
+signalled like any other. Neither signal is forced: a program that ignores
+both outlives its owner, and so does a process it started that ignores the
+hangup or has left the terminal.
+
 The owner acts only on the process it started. It reads that process's ID in
 the invocation that starts the program and compares it on every read and
 inside the request that signals it. Once another client respawns the pane,

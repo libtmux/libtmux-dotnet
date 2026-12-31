@@ -260,7 +260,6 @@
         {
           "command": "run-shell",
           "flags": [
-            "-b",
             "-t"
           ]
         },

@@ -193,12 +193,21 @@ public sealed class Program : IAsyncDisposable
 
     /// <summary>Asks the program to stop by sending it <c>SIGTERM</c>.</summary>
     /// <param name="cancellationToken">Cancels the tmux command.</param>
-    /// <returns>A task that completes once tmux has accepted the request.</returns>
+    /// <returns>A task that completes once the signal has been sent.</returns>
     /// <remarks>
-    /// The signal goes to the process tmux started, and nothing is sent to a
-    /// program that has already exited. Wait afterwards for the exit: a
-    /// program that handles the signal reports the status it chose, and one
-    /// that ignores it keeps running until the owner is disposed.
+    /// <para>
+    /// The signal goes to the process tmux started and to no other, and
+    /// nothing is sent to a program that has already exited. A program that
+    /// closed its terminal and kept running is signalled too. Wait afterwards
+    /// for the exit: a program that handles the signal reports the status it
+    /// chose, and one that ignores it keeps running.
+    /// </para>
+    /// <para>
+    /// tmux sends the signal only while the pane still runs the process this
+    /// owner started. From tmux 3.8 a pane whose terminal is closed does not
+    /// report its process, so there tmux compares the terminal and the
+    /// command the pane was started with instead.
+    /// </para>
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
@@ -207,25 +216,26 @@ public sealed class Program : IAsyncDisposable
     public async Task TerminateAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        if ((await ReadExitAsync(cancellationToken).ConfigureAwait(false)).Exited)
-        {
-            return;
-        }
-
-        string processId = _processId
-            ?? throw new InvalidOperationException("The program has not been started.");
-        await RunAsync(["run-shell", "-b", TerminationCommand(Pane.Id, processId)], cancellationToken)
-            .ConfigureAwait(false);
+        await RequestStopAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Removes the session created for the program.</summary>
     /// <returns>A task that completes once the session is gone.</returns>
     /// <remarks>
-    /// tmux closes the terminal of a program that is still running, which
-    /// hangs it up. Sessions the caller did not get from this owner are left
-    /// alone; a server with no other session exits with this one unless its
+    /// <para>
+    /// A program that is still running is first sent <c>SIGTERM</c>, as
+    /// <see cref="TerminateAsync" /> sends it. Removing the session then
+    /// closes the program's terminal, which hangs up what still has it open.
+    /// Neither signal is forced: a program that ignores both outlives this
+    /// owner, and so does a process it started that ignores the hangup or
+    /// has left the terminal.
+    /// </para>
+    /// <para>
+    /// Sessions the caller did not get from this owner are left alone; a
+    /// server with no other session exits with this one unless its
     /// <c>exit-empty</c> option is off. A pane that was respawned keeps its
     /// session and its process.
+    /// </para>
     /// </remarks>
     /// <exception cref="TmuxPaneException">
     /// The pane was respawned and runs a process this owner did not start;
@@ -243,15 +253,15 @@ public sealed class Program : IAsyncDisposable
         using CancellationTokenSource cleanup = new(CleanupTimeout);
         try
         {
-            await ReadExitAsync(cleanup.Token).ConfigureAwait(false);
+            await RequestStopAsync(cleanup.Token).ConfigureAwait(false);
         }
         catch (Exception error) when (
             error is (LibTmuxException or OperationCanceledException) and not TmuxPaneException)
         {
-            // The pane or the server is gone, or tmux did not answer in time.
-            // Removing the session comes next and reports a server that
-            // cannot be reached. A pane that runs something else is not
-            // caught, so its session stays.
+            // The program could not be asked: its pane or the server is gone,
+            // or tmux did not answer in time. Removing the session comes next
+            // and reports a server that cannot be reached. A pane that runs
+            // something else is not caught, so its session stays.
         }
 
         await _session.DisposeAsync().ConfigureAwait(false);
@@ -339,15 +349,17 @@ public sealed class Program : IAsyncDisposable
 
     // The kill runs inside tmux, which names the process only while the pane
     // is this one, still runs the process this owner started and tmux has not
-    // collected that process, so the id cannot have passed to another one.
-    // With its target gone, run-shell reads the active pane of an attached
-    // client instead, which the comparisons keep from being signalled. The
-    // job prints nothing and succeeds either way: tmux shows a background
-    // job's output, or its failure, in the pane.
+    // collected that process, so the id cannot have passed to another one. A
+    // program that closed its terminal and kept running leaves the pane dead
+    // with no status, and is still signalled. From tmux 3.8 such a pane
+    // reports no process id, so the recorded start is compared there. With
+    // its target gone, run-shell reads the active pane of an attached client
+    // instead, which the comparisons keep from being signalled. The job
+    // succeeds either way, so a program that ends first is not an error.
     internal static string TerminationCommand(PaneId pane, string processId)
     {
-        string same = "#{==:#{pane_pid}," + processId + "}";
-        string uncollected = "#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}";
+        string same = "#{?#{pane_pid},#{==:#{pane_pid}," + processId + "}," + SameStart + "}";
+        string uncollected = "#{==:#{pane_dead_status}#{pane_dead_signal},}";
         string own = "#{&&:#{==:#{pane_id}," + pane + "},#{&&:" + uncollected + "," + same + "}}";
         return $"/bin/sh -c 'kill -TERM #{{?{own},{processId},}} 2>/dev/null || :'";
     }
@@ -368,6 +380,24 @@ public sealed class Program : IAsyncDisposable
                 _ => reported,
             }
             : reported.ToUpperInvariant();
+
+    // Sends the signal unless the program has ended. The read before it is
+    // what reports a pane that is gone or runs something else. run-shell
+    // waits for the kill: in the background it would race the removal of the
+    // session, and a server that exits with its last session ends its jobs.
+    [UnsupportedOSPlatform("windows")]
+    private async Task RequestStopAsync(CancellationToken cancellationToken)
+    {
+        if ((await ReadExitAsync(cancellationToken).ConfigureAwait(false)).Exited)
+        {
+            return;
+        }
+
+        string processId = _processId
+            ?? throw new InvalidOperationException("The program has not been started.");
+        await RunAsync(["run-shell", TerminationCommand(Pane.Id, processId)], cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     [UnsupportedOSPlatform("windows")]
     private async Task<(bool Exited, int? Status, string? Signal)> ReadExitAsync(

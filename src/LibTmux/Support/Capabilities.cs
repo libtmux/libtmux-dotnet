@@ -258,7 +258,7 @@ internal static class Capabilities
                 new("respawn-pane", "-k"),
                 new("display-message", "-p"),
                 new("capture-pane", "-p", "-J", "-S"),
-                new("run-shell", "-b", "-t"),
+                new("run-shell", "-t"),
                 new("kill-session"),
             ]),
     ];

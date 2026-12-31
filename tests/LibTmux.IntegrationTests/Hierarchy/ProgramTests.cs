@@ -482,6 +482,72 @@ public sealed class ProgramTests
         Assert.Empty(exit.Output);
     }
 
+    [UnixFact]
+    public async Task A_program_that_closed_its_terminal_is_still_ended_on_request()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        (Program started, _) = await RunWithoutTerminalAsync(server, raw, token);
+        await using Program program = started;
+
+        await program.TerminateAsync(token);
+        ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(15), token);
+
+        Assert.Equal((null, "TERM"), (result.ExitStatus, result.Signal));
+    }
+
+    [UnixFact]
+    public async Task Disposing_ends_a_program_that_closed_its_terminal()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        (Program program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
+        bool before = IsRunning(processId);
+
+        await program.DisposeAsync();
+        bool ended = await EndedAsync(processId, token);
+
+        Assert.True(before);
+        Assert.True(ended, $"Process {processId} outlived the disposal.");
+    }
+
+    // A server that exits with its last session ends the jobs it still has.
+    // tmux runs a job with the default shell, and this one is slow, so the
+    // job is still running if the removal of the session does not wait for it.
+    [UnixFact]
+    public async Task Disposing_the_last_session_still_ends_a_program_that_closed_its_terminal()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-program-");
+        try
+        {
+            string shell = Path.Combine(directory.FullName, "slow-sh");
+            await File.WriteAllTextAsync(shell, "#!/bin/sh\nsleep 0.5\nexec /bin/sh \"$@\"\n", token);
+            File.SetUnixFileMode(
+                shell,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            (Program program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "default-shell", shell], token)).ExitCode);
+            Assert.Equal(0, (await raw.ExecuteAsync(["kill-session", "-t", raw.SessionName], token)).ExitCode);
+
+            await program.DisposeAsync();
+            bool ended = await EndedAsync(processId, token);
+
+            Assert.True(ended, $"Process {processId} outlived the disposal.");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();
@@ -529,6 +595,41 @@ public sealed class ProgramTests
         return await program.WaitAsync(TestBudget.Settle, token);
     }
 
+    // The program ignores the hangup, gives up its terminal and stays as the
+    // pane's own process. It reports its process id once the terminal is
+    // closed, and this waits until tmux has seen that too: tmux 3.6 then reads
+    // the pane as dead with no status and tmux 3.8 stops reporting its
+    // process, while tmux 3.7 shows no change. The program ends by itself if
+    // a failing test leaves it behind.
+    private static async Task<(Program Program, int ProcessId)> RunWithoutTerminalAsync(
+        Server server,
+        RawTmuxTestContext raw,
+        CancellationToken token)
+    {
+        string report = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
+        Program program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh",
+                ["-c", "trap '' HUP; exec >/dev/null 2>&1 </dev/null; echo $$ > \"$1\"; exec sleep 120", "sh", report]),
+            token);
+        bool unchanged = TmuxFeatureSupport.Version >= TmuxVersion.Parse("3.7")
+            && TmuxFeatureSupport.Version < TmuxVersion.Parse("3.8");
+        string processId = string.Empty;
+        await TmuxWait.UntilAsync(
+            async probe =>
+            {
+                processId = File.Exists(report) ? (await File.ReadAllTextAsync(report, probe)).Trim() : string.Empty;
+                string state = await FormatAsync(
+                    raw, program, "#{pane_pid}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}", probe);
+                return processId.Length > 0 && (unchanged || state != $"{processId}|0||");
+            },
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        File.Delete(report);
+        return (program, int.Parse(processId, CultureInfo.InvariantCulture));
+    }
+
     private static Task<bool> WaitForStatusAsync(
         RawTmuxTestContext raw,
         string pane,
@@ -539,6 +640,27 @@ public sealed class ProgramTests
             TestBudget.Settle,
             TimeSpan.FromMilliseconds(20),
             cancellationToken: token);
+
+    private static Task<bool> EndedAsync(int processId, CancellationToken token) =>
+        TmuxWait.UntilAsync(
+            _ => Task.FromResult(!IsRunning(processId)),
+            TimeSpan.FromSeconds(15),
+            TimeSpan.FromMilliseconds(20),
+            throwOnTimeout: false,
+            cancellationToken: token);
+
+    private static bool IsRunning(int processId)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(processId);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 
     private static Task<string> FormatAsync(
         RawTmuxTestContext raw,

@@ -865,7 +865,7 @@ module Program =
             Task<'T>
 
     /// <summary>Runs a program to its exit and removes it; match <c>ProgramRun</c> on the result.</summary>
-    /// <remarks>A program still running when the time runs out is removed with its session.</remarks>
+    /// <remarks>A program still running when the time runs out is sent <c>SIGTERM</c> and its session is removed.</remarks>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val run:
