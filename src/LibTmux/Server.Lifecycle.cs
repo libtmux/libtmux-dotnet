@@ -427,6 +427,7 @@ public sealed partial class Server
     /// program has done anything. <see cref="Program.WaitAsync" /> reports its
     /// exit, including one that came before the wait began.
     /// </para>
+    /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
     /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
@@ -470,10 +471,13 @@ public sealed partial class Server
     /// <param name="cancellationToken">Cancels the start and is passed to the work.</param>
     /// <returns>What the work returned, once the program's session is gone.</returns>
     /// <remarks>
+    /// <para>
     /// The program's session is removed whether the work returns, fails or is
     /// cancelled. A failure of the work is the one raised; a failure to
     /// remove the session afterwards is kept in its
     /// <see cref="Exception.Data" /> under <c>LibTmux.CleanupFailure</c>.
+    /// </para>
+    /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
     /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its session after the work.</exception>

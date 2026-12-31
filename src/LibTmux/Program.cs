@@ -20,6 +20,7 @@ namespace LibTmux;
 /// <c>Program</c>, which hides this one there: declare the owner with
 /// <c>var</c> or as <c>LibTmux.Program</c>.
 /// </para>
+/// <para>versionadded: 0.6.0</para>
 /// </remarks>
 public sealed class Program : IAsyncDisposable
 {
@@ -366,11 +367,14 @@ public sealed class Program : IAsyncDisposable
 
 /// <summary>Describes how a program ended and the output it left.</summary>
 /// <remarks>
+/// <para>
 /// The end of what a program wrote can be missing from
 /// <see cref="Output" /> when the program exits right after writing. That
 /// happens on every tmux release tested, 3.3a through 3.8, and more often
 /// before 3.7. Output that was on the screen before the program exited is
 /// kept, and the exit status and signal are exact.
+/// </para>
+/// <para>versionadded: 0.6.0</para>
 /// </remarks>
 /// <param name="ExitStatus">The exit status, or null when a signal ended the program.</param>
 /// <param name="Signal">

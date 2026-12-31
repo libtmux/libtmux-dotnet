@@ -4,10 +4,13 @@ namespace LibTmux;
 
 /// <summary>Describes a program to run in a pane the library creates and owns.</summary>
 /// <remarks>
+/// <para>
 /// Every value is checked when it is set, so options that exist can be sent.
 /// The executable and its arguments reach the program as they are written:
 /// no shell reads them, so spaces, <c>$</c>, quotes and a trailing <c>;</c>
 /// need no escaping.
+/// </para>
+/// <para>versionadded: 0.6.0</para>
 /// </remarks>
 public sealed record ProgramOptions
 {
