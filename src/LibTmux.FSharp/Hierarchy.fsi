@@ -832,7 +832,7 @@ module Pane =
 module Program =
     /// <summary>Starts a program and gives the caller its owner.</summary>
     /// <remarks>The core's <c>Server.RunProgramAsync</c>. Dispose the owner to remove the program's session.</remarks>
-    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">tmux is older than 3.6.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val spawn:
         cancellationToken: CancellationToken ->
         options: ProgramOptions ->
@@ -855,7 +855,7 @@ module Program =
     /// failure is the one raised; a failure to remove the session afterwards is kept in that
     /// exception's <c>Data</c> under <c>LibTmux.CleanupFailure</c>.
     /// </remarks>
-    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">tmux is older than 3.6.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val withProgram:
         cancellationToken: CancellationToken ->
         options: ProgramOptions ->
@@ -866,7 +866,7 @@ module Program =
     /// <summary>Runs a program to its exit and removes it; match <c>ProgramRun</c> on the result.</summary>
     /// <remarks>A program still running when the time runs out is removed with its session.</remarks>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
-    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">tmux is older than 3.6.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val run:
         cancellationToken: CancellationToken ->
         timeout: TimeSpan ->
