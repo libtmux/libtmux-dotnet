@@ -425,8 +425,9 @@ public sealed class ProgramTests
         }
     }
 
-    // The same command again after an exit that was already reported. Its
-    // terminal may have the same name, so the second it ended in counts.
+    // The same command again after an exit that was already reported. The
+    // record is renewed because the system can give the new process the
+    // terminal name the program had; only the second it ended in differs then.
     [UnixFact]
     public async Task A_process_started_after_the_program_ended_is_not_reported_as_the_program()
     {
@@ -442,6 +443,11 @@ public sealed class ProgramTests
         Assert.Equal(
             0,
             (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", pane, "--", "/bin/sh", "-c", "exit 7"], token))
+                .ExitCode);
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(
+                ["set-option", "-pF", "-t", pane, "@lt_program_start", "#{pane_tty} #{pane_start_command}"], token))
                 .ExitCode);
         await WaitForStatusAsync(raw, pane, "7", token);
 
@@ -516,8 +522,8 @@ public sealed class ProgramTests
     }
 
     // A server that exits with its last session ends the jobs it still has.
-    // tmux runs a job with the default shell, and this one is slow, so the
-    // job is still running if the removal of the session does not wait for it.
+    // The alias delays the request, so it is still waiting to run if the
+    // removal of the session does not wait for it.
     [UnixFact]
     public async Task Disposing_the_last_session_still_ends_a_program_that_closed_its_terminal()
     {
@@ -525,27 +531,17 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-program-");
-        try
-        {
-            string shell = Path.Combine(directory.FullName, "slow-sh");
-            await File.WriteAllTextAsync(shell, "#!/bin/sh\nsleep 0.5\nexec /bin/sh \"$@\"\n", token);
-            File.SetUnixFileMode(
-                shell,
-                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            (OwnedProgram program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
-            Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "default-shell", shell], token)).ExitCode);
-            Assert.Equal(0, (await raw.ExecuteAsync(["kill-session", "-t", raw.SessionName], token)).ExitCode);
+        (OwnedProgram program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(
+                ["set-option", "-s", "command-alias[100]", "run-shell=run-shell -d 0.5"], token)).ExitCode);
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-session", "-t", raw.SessionName], token)).ExitCode);
 
-            await program.DisposeAsync();
-            bool ended = await EndedAsync(processId, token);
+        await program.DisposeAsync();
+        bool ended = await EndedAsync(processId, token);
 
-            Assert.True(ended, $"Process {processId} outlived the disposal.");
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
+        Assert.True(ended, $"Process {processId} outlived the disposal.");
     }
 
     [UnixFact]
