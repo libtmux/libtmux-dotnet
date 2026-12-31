@@ -1,0 +1,84 @@
+namespace LibTmux.UnitTests.Entities;
+
+public sealed class ProgramValidationTests
+{
+    [Fact]
+    public void Arguments_are_passed_to_tmux_word_for_word_after_the_option_terminator()
+    {
+        var options = new ProgramOptions("printf", ["%s\n", "two words", "$HOME", string.Empty, "ends;"])
+        {
+            StartDirectory = "/srv/work",
+            Environment = new Dictionary<string, string> { ["LT_NAME"] = "a value;" },
+        };
+
+        Assert.Equal(
+            [
+                "respawn-pane", "-k", "-c", "/srv/work", "-e", "LT_NAME=a value;", "--",
+                "printf", "%s\n", "two words", "$HOME", string.Empty, "ends;",
+            ],
+            Program.BuildRespawnArguments(options));
+    }
+
+    [Fact]
+    public void A_program_without_arguments_is_handed_to_exec_so_no_shell_parses_its_name()
+    {
+        Assert.Equal(
+            ["respawn-pane", "-k", "--", "/bin/sh", "-c", "exec \"$@\"", "sh", "/opt/my tool"],
+            Program.BuildRespawnArguments(new ProgramOptions("/opt/my tool")));
+    }
+
+    [Fact]
+    public void A_dash_named_program_without_arguments_is_refused_with_the_way_to_name_it()
+    {
+        ArgumentException refusal = Assert.Throws<ArgumentException>(() => new ProgramOptions("-tool"));
+
+        Assert.Contains("./-tool", refusal.Message, StringComparison.Ordinal);
+        Assert.Equal(["-tool", "now"], Program.BuildRespawnArguments(new ProgramOptions("-tool", ["now"])).Skip(3));
+    }
+
+    [Fact]
+    public void Options_are_checked_when_they_are_set()
+    {
+        var options = new ProgramOptions("true");
+
+        Assert.Throws<ArgumentException>(() => new ProgramOptions(" "));
+        Assert.Throws<ArgumentException>(() => new ProgramOptions("a\0b"));
+        Assert.Throws<ArgumentException>(() => new ProgramOptions("true", ["a\0b"]));
+        Assert.Throws<ArgumentNullException>(() => new ProgramOptions("true", [null!]));
+        Assert.Throws<ArgumentException>(() => options with { StartDirectory = string.Empty });
+        Assert.Throws<ArgumentException>(
+            () => options with { Environment = new Dictionary<string, string> { ["A=B"] = "c" } });
+        Assert.Throws<ArgumentException>(
+            () => options with { Environment = new Dictionary<string, string> { [string.Empty] = "c" } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => options with { Width = 0 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => options with { Height = 10_001 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => options with { MaxOutputLines = 1001 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => options with { MaxOutputBytes = 0 });
+        Assert.Equal((80, 24, 1000, 65_536), (options.Width, options.Height, options.MaxOutputLines, options.MaxOutputBytes));
+    }
+
+    [Fact]
+    public void Options_keep_their_own_copy_of_what_they_were_given()
+    {
+        string[] arguments = ["one"];
+        var environment = new Dictionary<string, string> { ["LT_NAME"] = "before" };
+        var options = new ProgramOptions("true", arguments) { Environment = environment };
+
+        arguments[0] = "changed";
+        environment["LT_NAME"] = "after";
+
+        Assert.Equal(["one"], options.Arguments);
+        Assert.Equal("before", options.Environment["LT_NAME"]);
+    }
+
+    [Theory]
+    [InlineData("15", "TERM")]
+    [InlineData("9", "KILL")]
+    [InlineData("1", "HUP")]
+    [InlineData("TERM", "TERM")]
+    [InlineData("term", "TERM")]
+    [InlineData("10", "10")]
+    [InlineData("USR1", "USR1")]
+    public void A_signal_is_named_whether_tmux_prints_its_number_or_its_name(string reported, string expected) =>
+        Assert.Equal(expected, Program.SignalName(reported));
+}

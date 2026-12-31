@@ -227,6 +227,40 @@ internal static class Capabilities
             ["LibTmux.TmuxKeys.GetAllAsync"],
             [new("list-keys", "-F")],
             Behaviour: "list_keys_format"),
+        new(
+            "program-argv",
+            "Literal program arguments",
+            "Start a program in a pane from an executable and literal arguments; no shell reads them.",
+            "3.3a",
+            ClaimHandling.Refuse,
+            "LibTmux.TmuxVersionTooLowException",
+            ["LibTmux.Server.RunProgramAsync", "LibTmux.Server.WithProgramAsync"],
+            [new("respawn-pane", "-k")]),
+        new(
+            "program-owned",
+            "Owned program",
+            "Run a program in a pane the library creates: wait for its exit, read its exit status or signal and a bounded amount of its output, end it on request, and remove only what the call created; the end of what a program writes just before it exits can be missing from that output.",
+            "3.3a",
+            ClaimHandling.Refuse,
+            "LibTmux.TmuxVersionTooLowException",
+            [
+                "LibTmux.Server.RunProgramAsync",
+                "LibTmux.Server.WithProgramAsync",
+                "LibTmux.Program.WaitAsync",
+                "LibTmux.Program.CaptureAsync",
+                "LibTmux.Program.TerminateAsync",
+                "LibTmux.Program.DisposeAsync",
+            ],
+            [
+                new("new-session", "-d"),
+                new("set-option", "-p"),
+                new("pipe-pane", "-O"),
+                new("respawn-pane", "-k"),
+                new("display-message", "-p"),
+                new("capture-pane", "-p", "-J", "-S"),
+                new("run-shell", "-b", "-t"),
+                new("kill-session"),
+            ]),
     ];
 
     /// <summary>Gets the release-specific defects, in manifest order.</summary>

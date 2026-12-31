@@ -1,0 +1,339 @@
+using System.Runtime.Versioning;
+using LibTmux.IntegrationTests.Infrastructure;
+using LibTmux.IntegrationTests.Transport;
+
+namespace LibTmux.IntegrationTests.Hierarchy;
+
+[UnsupportedOSPlatform("windows")]
+public sealed class ProgramTests
+{
+    [UnixFact]
+    public async Task A_program_that_exits_with_a_status_reports_that_status()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using Program program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
+        ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+
+        Assert.Equal((7, null, false), (result.ExitStatus, result.Signal, result.Succeeded));
+    }
+
+    [UnixFact]
+    public async Task A_program_ended_by_a_signal_reports_the_signal()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using Program killed = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "kill -KILL $$"]), token);
+        ProgramResult result = await killed.WaitAsync(TestBudget.Settle, token);
+
+        Assert.Equal((null, "KILL"), (result.ExitStatus, result.Signal));
+    }
+
+    [UnixFact]
+    public async Task Terminating_a_running_program_ends_it_with_the_termination_signal()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+        TmuxWaitTimeoutException running = await Assert.ThrowsAsync<TmuxWaitTimeoutException>(
+            () => program.WaitAsync(TimeSpan.FromMilliseconds(200), token));
+        await program.TerminateAsync(token);
+        ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+
+        Assert.Contains(program.Pane.Id.ToString(), running.Message, StringComparison.Ordinal);
+        Assert.Equal((null, "TERM"), (result.ExitStatus, result.Signal));
+
+        // Nothing is left to signal, and the request still succeeds.
+        await program.TerminateAsync(token);
+        Assert.Equal("0", await FormatAsync(raw, program, "#{pane_in_mode}", token));
+    }
+
+    [UnixFact]
+    public async Task A_program_that_exits_before_the_first_read_is_still_observed()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using Program program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "exit 3"]), token);
+        await TmuxWait.UntilAsync(
+            async probe => await FormatAsync(raw, program, "#{pane_dead}#{pane_dead_status}", probe) == "13",
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+
+        Assert.Equal(3, result.ExitStatus);
+        Assert.Empty(result.Output);
+    }
+
+    // Through tmux 3.6b an exit makes tmux look for output it has not read
+    // only when the pane has a pipe open.
+    [UnixFact]
+    public async Task A_running_program_has_a_pipe_open_on_its_pane()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+        Assert.Equal("1", await FormatAsync(raw, program, "#{pane_pipe}", token));
+    }
+
+    [UnixFact]
+    public async Task Disposing_a_program_removes_its_pane_and_leaves_an_existing_session()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        RawTmuxResult before = await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token);
+
+        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string pane = program.Pane.Id.ToString();
+        RawTmuxResult during = await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token);
+        await program.DisposeAsync();
+        await program.DisposeAsync();
+
+        RawTmuxResult panes = await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token);
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Contains(pane, during.StandardOutputLines);
+        Assert.DoesNotContain(pane, before.StandardOutputLines);
+        Assert.Equal(before.StandardOutputLines, panes.StandardOutputLines);
+        Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => program.WaitAsync(TestBudget.Settle, token));
+    }
+
+    // One process per command, so the arguments cross a real argv on every
+    // release; the control client carries them as a quoted line instead.
+    [UnixFact]
+    public Task Arguments_reach_the_program_unchanged() =>
+        AssertLiteralArgumentsAsync(processTransport: true);
+
+    [UnixFact]
+    public async Task Arguments_reach_the_program_unchanged_through_the_control_client()
+    {
+        TmuxFeatureSupport.RequireControl();
+        await AssertLiteralArgumentsAsync(processTransport: false);
+    }
+
+    [UnixFact]
+    public async Task A_program_without_arguments_is_executed_rather_than_parsed_by_a_shell()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-program-");
+        try
+        {
+            // A shell would split this name at the space and expand the rest.
+            string script = Path.Combine(directory.FullName, "one word $HOME;");
+            await File.WriteAllTextAsync(script, "#!/bin/sh\necho ran \"$#\"\nread reply\n", token);
+            File.SetUnixFileMode(
+                script,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            await using Program program = await server.RunProgramAsync(new ProgramOptions(script), token);
+            ProgramResult result = await ReleaseAsync(program, "ran 0", token);
+
+            Assert.Equal((0, null), (result.ExitStatus, result.Signal));
+            Assert.Equal(["ran 0"], result.Output);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [UnixFact]
+    public async Task A_program_starts_in_its_directory_with_its_environment_and_terminal_size()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-program-");
+        try
+        {
+            var options = new ProgramOptions(
+                "/bin/sh",
+                ["-c", "printf '%s\\n' \"$LT_SPACED\" \"$LT_ENDS\" \"$(pwd -P)\" \"$(stty size)\"; read reply"])
+            {
+                StartDirectory = directory.FullName,
+                Environment = new Dictionary<string, string>
+                {
+                    ["LT_SPACED"] = "two words $HOME",
+                    ["LT_ENDS"] = "ends;",
+                },
+                Width = 100,
+                Height = 30,
+            };
+
+            await using Program program = await server.RunProgramAsync(options, token);
+            ProgramResult result = await ReleaseAsync(program, "30 100", token);
+
+            Assert.Equal(
+                ["two words $HOME", "ends;", PhysicalPath.Resolve(directory.FullName), "30 100"],
+                result.Output);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [UnixFact]
+    public async Task Output_is_bounded_to_the_newest_lines_and_bytes()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        const string count = "i=1; while [ $i -le 60 ]; do echo line-$i; i=$((i+1)); done; read reply";
+
+        await using Program lines = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", count]) { MaxOutputLines = 3 }, token);
+        ProgramResult newest = await ReleaseAsync(lines, "line-60", token);
+        await using Program bytes = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", count]) { MaxOutputBytes = 12 }, token);
+        ProgramResult smallest = await ReleaseAsync(bytes, "line-60", token);
+
+        Assert.Equal(["line-58", "line-59", "line-60"], newest.Output);
+        Assert.True(newest.OmittedOutputLines > 0);
+        Assert.Equal(newest.Output, await lines.CaptureAsync(token));
+        Assert.Equal(["e-59", "line-60"], smallest.Output);
+        Assert.True(smallest.OmittedOutputBytes > 0);
+    }
+
+    [UnixFact]
+    public async Task A_program_whose_pane_was_removed_is_reported_as_missing()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+        Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", program.Pane.Id.ToString()], token)).ExitCode);
+
+        await Assert.ThrowsAsync<TmuxObjectNotFoundException>(() => program.WaitAsync(TestBudget.Settle, token));
+    }
+
+    [UnixFact]
+    public async Task Scoped_work_gets_its_result_and_leaves_no_session_behind()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        ProgramResult result = await server.WithProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "exit 5"]),
+            (program, work) => program.WaitAsync(TestBudget.Settle, work),
+            token);
+        InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => server.WithProgramAsync<int>(
+                new ProgramOptions("sleep", ["600"]),
+                (_, _) => throw new InvalidOperationException("the work failed"),
+                token));
+
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal(5, result.ExitStatus);
+        Assert.Equal("the work failed", failure.Message);
+        Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+    }
+
+    // One process per command: tmux refuses a command longer than one of its
+    // messages there, which fails the start after the session exists.
+    [UnixFact]
+    public async Task A_start_tmux_refuses_removes_the_session_made_for_it()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token, processTransport: true);
+
+        await Assert.ThrowsAnyAsync<LibTmuxException>(() => server.RunProgramAsync(
+            new ProgramOptions("printf", [new string('x', 20_000)]), token));
+
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+    }
+
+    private static async Task AssertLiteralArgumentsAsync(bool processTransport)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token, processTransport);
+        string[] arguments =
+        [
+            "two words",
+            "$HOME",
+            string.Empty,
+            "ends;",
+
+            // Read as a command of its own, this word would be refused on
+            // tmux 3.3a and 3.4.
+            "run-shell",
+            ";",
+            "escaped\\;",
+            "#{pane_id}",
+            "it's \"quoted\"",
+            "na\u00efve \u2603",
+            "-t",
+        ];
+
+        // The shell is the program here, and prints the arguments it was given.
+        await using Program program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "printf '[%s]\\n' \"$@\"; read reply", "sh", .. arguments]),
+            token);
+        ProgramResult result = await ReleaseAsync(program, $"[{arguments[^1]}]", token);
+
+        Assert.Equal(0, result.ExitStatus);
+        Assert.Equal([.. arguments.Select(static argument => $"[{argument}]")], result.Output);
+    }
+
+    // The end of what a program writes can be missing from the pane when it
+    // exits right after writing, so a program whose output is asserted reads a
+    // line before it exits, and is sent one once that output is on the screen.
+    private static async Task<ProgramResult> ReleaseAsync(Program program, string shown, CancellationToken token)
+    {
+        await TmuxWait.UntilAsync(
+            async probe => (await program.CaptureAsync(probe)).Contains(shown),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        await program.Pane.SendEnterAsync(token);
+        return await program.WaitAsync(TestBudget.Settle, token);
+    }
+
+    private static async Task<string> FormatAsync(
+        RawTmuxTestContext raw,
+        Program program,
+        string format,
+        CancellationToken token)
+    {
+        RawTmuxResult result = await raw.ExecuteAsync(
+            ["display-message", "-p", "-t", program.Pane.Id.ToString(), format], token);
+        Assert.Equal(0, result.ExitCode);
+        return result.StandardOutputText.Trim();
+    }
+
+    private static Task<Server> ConnectAsync(
+        RawTmuxTestContext raw,
+        CancellationToken token,
+        bool processTransport = false) =>
+        Server.ConnectAsync(
+            new ServerConnectionOptions
+            {
+                TmuxBinaryPath = raw.TmuxBinaryPath,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+                TransportMode = processTransport ? TmuxTransportMode.Process : TmuxTransportMode.Automatic,
+            },
+            token);
+}

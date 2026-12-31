@@ -69,6 +69,9 @@ modes differ.
 | `LibTmux.PasteBufferRequest` | Describes one paste-buffer invocation. |
 | `LibTmux.PipePaneRequest` | Describes one pipe-pane invocation. |
 | `LibTmux.PopupCloseMode` | Names when a popup closes on its own. |
+| `LibTmux.Program` | Owns a program running in a pane, and the session created to hold it. |
+| `LibTmux.ProgramOptions` | Describes a program to run in a pane the library creates and owns. |
+| `LibTmux.ProgramResult` | Describes how a program ended and the output it left. |
 | `LibTmux.PromptType` | What a command prompt is asking for. |
 | `LibTmux.Query.QueryDocument` | One translated query predicate and its wire schema. |
 | `LibTmux.Query.QueryEdgeParser` | Parses the one legacy lookup spelling this port still carries. |
@@ -326,6 +329,12 @@ modes differ.
 | `LibTmux.PaneWaitResult.#ctor(LibTmux.PaneWaitOutcome,System.String,System.TimeSpan)` | Describes how a wait on a pane's rendered output ended. |
 | `LibTmux.PasteBufferRequest.ToCommand(LibTmux.Pane)` | Returns a paste request as one tmux command. |
 | `LibTmux.PipePaneRequest.ToCommand(LibTmux.Pane)` | Returns a pane-piping request as one tmux command. |
+| `LibTmux.Program.CaptureAsync(System.Threading.CancellationToken)` | Reads the most recent output the pane holds. |
+| `LibTmux.Program.DisposeAsync` | Removes the session created for the program. |
+| `LibTmux.Program.TerminateAsync(System.Threading.CancellationToken)` | Asks the program to stop by sending it SIGTERM. |
+| `LibTmux.Program.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)` | Waits for the program to exit and reports how it ended. |
+| `LibTmux.ProgramOptions.#ctor(System.String,System.Collections.Generic.IEnumerable{System.String})` | Initializes options for one program. |
+| `LibTmux.ProgramResult.#ctor(System.Nullable{System.Int32},System.String,System.Collections.Generic.IReadOnlyList{System.String})` | Describes how a program ended and the output it left. |
 | `LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget,System.String)` | Parses a name__contains lookup into a query document. |
 | `LibTmux.Query.QueryExtensions.CompileClient(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a client query document without reflection. |
 | `LibTmux.Query.QueryExtensions.CompilePane(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Compiles a pane query document without reflection. |
@@ -420,6 +429,7 @@ modes differ.
 | `LibTmux.Server.QueryWindowsAsync(LibTmux.Query.QueryDocument,System.Threading.CancellationToken)` | Queries live windows across all sessions using a portable query document narrowed by tmux when possible. |
 | `LibTmux.Server.QueryWindowsAsync(System.Linq.Expressions.Expression{System.Func{LibTmux.Window,System.Boolean}},System.Threading.CancellationToken)` | Queries live windows across all sessions using a portable predicate narrowed by tmux when possible. |
 | `LibTmux.Server.RefreshClientAsync(System.String,System.Boolean,System.Threading.CancellationToken)` | Redraws one client. |
+| `LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions,System.Threading.CancellationToken)` | Starts a program in a session created for it and takes ownership of both. |
 | `LibTmux.Server.RunShellAsync(LibTmux.RunShellRequest,System.Threading.CancellationToken)` | Runs a shell command and reports what it printed. |
 | `LibTmux.Server.SearchClientsAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over every attached client. |
 | `LibTmux.Server.SearchPanesAsync(LibTmux.UnsafeTmuxFilter,System.Threading.CancellationToken)` | Runs a tmux-side filter over every pane. |
@@ -434,6 +444,7 @@ modes differ.
 | `LibTmux.Server.ThrowIfDeadAsync(System.Threading.CancellationToken)` | Throws unless a tmux server is answering. |
 | `LibTmux.Server.ValidateLayoutsAsync(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.Int32}},System.Threading.CancellationToken)` | Checks layouts before a workspace changes the server. |
 | `LibTmux.Server.WaitForAsync(LibTmux.WaitForRequest,System.Threading.CancellationToken)` | Waits on, signals, locks, or unlocks a tmux channel. |
+| ```LibTmux.Server.WithProgramAsync``1(LibTmux.ProgramOptions,System.Func{LibTmux.Program,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)``` | Runs work against a program and removes the program before returning. |
 | `LibTmux.Server.Within(System.TimeSpan)` | Returns this server with every command bounded by a timeout of the caller's choosing. |
 | `LibTmux.Server.op_Equality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach the same server endpoint. |
 | `LibTmux.Server.op_Inequality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach different server endpoints. |
@@ -1012,6 +1023,21 @@ modes differ.
 | `LibTmux.PipePaneRequest.InputOnly` | Gets whether only pane input is piped. |
 | `LibTmux.PipePaneRequest.OutputOnly` | Gets whether only pane output is piped. |
 | `LibTmux.PipePaneRequest.Toggle` | Gets whether an identical existing pipe is stopped instead. |
+| `LibTmux.Program.Pane` | Gets the pane the program runs in. |
+| `LibTmux.ProgramOptions.Arguments` | Gets the arguments after the executable. |
+| `LibTmux.ProgramOptions.Environment` | Gets the environment entries added for the program. |
+| `LibTmux.ProgramOptions.Executable` | Gets the program to execute. |
+| `LibTmux.ProgramOptions.Height` | Gets the terminal height in cells. |
+| `LibTmux.ProgramOptions.MaxOutputBytes` | Gets the maximum UTF-8 bytes of rendered output a capture returns. |
+| `LibTmux.ProgramOptions.MaxOutputLines` | Gets the most recent rendered output lines a capture returns. |
+| `LibTmux.ProgramOptions.StartDirectory` | Gets the directory the program starts in, or null for the one tmux chooses. |
+| `LibTmux.ProgramOptions.Width` | Gets the terminal width in cells. |
+| `LibTmux.ProgramResult.ExitStatus` | The exit status, or null when a signal ended the program. |
+| `LibTmux.ProgramResult.OmittedOutputBytes` | Gets the number of UTF-8 bytes of captured output left out by the output limits. |
+| `LibTmux.ProgramResult.OmittedOutputLines` | Gets the number of captured lines left out by the output limits. |
+| `LibTmux.ProgramResult.Output` | Bounded rendered lines the pane held when the program ended, newest last. |
+| `LibTmux.ProgramResult.Signal` | The signal that ended the program, or null when it exited: a name without the SIG prefix, such as TERM, for the signals whose numbers POSIX fixes and wherever tmux reports names, and otherwise the number tmux reports. |
+| `LibTmux.ProgramResult.Succeeded` | Gets whether the program exited with status 0. |
 | `LibTmux.Query.QueryDocument.RequiredSnapshotDepth` | Gets the snapshot depth this predicate needs to evaluate. |
 | `LibTmux.Query.QueryDocument.Schema` | Gets the wire schema identifier. |
 | `LibTmux.Query.QueryDocument.Target` | Gets the object the predicate selects. |

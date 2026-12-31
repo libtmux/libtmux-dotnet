@@ -212,9 +212,18 @@ public sealed partial class Server
     /// to the session. A failed readback publishes no receipt or cleanup ownership.
     /// </remarks>
     [UnsupportedOSPlatform("windows")]
-    public async Task<SessionCreationResult> CreateSessionWithReceiptAsync(
+    public Task<SessionCreationResult> CreateSessionWithReceiptAsync(
         NewSessionRequest? request = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CreateSessionWithReceiptAsync(request, [], cancellationToken);
+
+    // A request carries its command as one word, which tmux hands to a shell.
+    // Words given here follow the request and are executed as they are.
+    [UnsupportedOSPlatform("windows")]
+    private async Task<SessionCreationResult> CreateSessionWithReceiptAsync(
+        NewSessionRequest? request,
+        IReadOnlyList<string> literalCommand,
+        CancellationToken cancellationToken)
     {
         NewSessionRequest options = request ?? new NewSessionRequest();
         options.ValidateGenerationBinding();
@@ -235,7 +244,13 @@ public sealed partial class Server
         }
 
         TmuxCommandResult result = await sequence.MutateAsync(
-                () => Dispatch([.. BuildNewSessionArguments(options, TmuxCreationReceipt.Format)], cancellationToken, options.ExpectedGeneration),
+                () => Dispatch(
+                    [
+                        .. BuildNewSessionArguments(options, TmuxCreationReceipt.Format),
+                        .. literalCommand.Count == 0 ? [] : (IEnumerable<string>)["--", .. literalCommand],
+                    ],
+                    cancellationToken,
+                    options.ExpectedGeneration),
                 value =>
                 {
                     if (value.ExitCode != 0
@@ -394,6 +409,109 @@ public sealed partial class Server
             .MutateAsync(() => CreateSessionAsync(request, cancellationToken))
             .ConfigureAwait(false);
         return sequence.Observe(() => new OwnedSessionScope(created));
+    }
+
+    /// <summary>Starts a program in a session created for it and takes ownership of both.</summary>
+    /// <param name="options">The program, its terminal and its output limits.</param>
+    /// <param name="cancellationToken">Cancels the start; a session already created for it is removed.</param>
+    /// <returns>An owner that removes the program's session when disposed.</returns>
+    /// <remarks>
+    /// <para>
+    /// The executable and its arguments are passed to tmux as separate words
+    /// and no shell reads them. The program gets a detached session of its
+    /// own, so nothing the caller already had on the server is touched, and
+    /// disposing the owner removes that session only.
+    /// </para>
+    /// <para>
+    /// The start returns once tmux has accepted the program, not once the
+    /// program has done anything. <see cref="Program.WaitAsync" /> reports its
+    /// exit, including one that came before the wait began.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
+    /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<Program> RunProgramAsync(
+        ProgramOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        SessionCreationResult created = await CreateSessionWithReceiptAsync(
+                new NewSessionRequest
+                {
+                    Width = options.Width.ToString(CultureInfo.InvariantCulture),
+                    Height = options.Height.ToString(CultureInfo.InvariantCulture),
+                },
+                Program.Placeholder,
+                cancellationToken)
+            .ConfigureAwait(false);
+        var session = new OwnedSessionScope(created.Session);
+        try
+        {
+            Pane pane = await created.Session.Server
+                .GetPaneAsync(created.InitialPaneId, cancellationToken)
+                .ConfigureAwait(false);
+            var program = new Program(session, pane, options);
+            await program.StartAsync(cancellationToken).ConfigureAwait(false);
+            return program;
+        }
+        catch (Exception failure)
+        {
+            // No owner reaches the caller to remove a session this call created.
+            await DisposeAfterFailureAsync(session, failure).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Runs work against a program and removes the program before returning.</summary>
+    /// <typeparam name="TResult">What the work returns.</typeparam>
+    /// <param name="options">The program, its terminal and its output limits.</param>
+    /// <param name="work">What to do while the program is owned.</param>
+    /// <param name="cancellationToken">Cancels the start and is passed to the work.</param>
+    /// <returns>What the work returned, once the program's session is gone.</returns>
+    /// <remarks>
+    /// The program's session is removed whether the work returns, fails or is
+    /// cancelled. A failure of the work is the one raised; a failure to
+    /// remove the session afterwards is kept in its
+    /// <see cref="Exception.Data" /> under <c>LibTmux.CleanupFailure</c>.
+    /// </remarks>
+    /// <exception cref="TmuxVersionTooLowException">The server is older than the minimum supported tmux.</exception>
+    /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its session after the work.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<TResult> WithProgramAsync<TResult>(
+        ProgramOptions options,
+        Func<Program, CancellationToken, Task<TResult>> work,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        Program program = await RunProgramAsync(options, cancellationToken).ConfigureAwait(false);
+        TResult result;
+        try
+        {
+            result = await work(program, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure)
+        {
+            await DisposeAfterFailureAsync(program, failure).ConfigureAwait(false);
+            throw;
+        }
+
+        await program.DisposeAsync().ConfigureAwait(false);
+        return result;
+    }
+
+    private static async Task DisposeAfterFailureAsync(IAsyncDisposable owner, Exception failure)
+    {
+        try
+        {
+            await owner.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception cleanupFailure) when (
+            cleanupFailure is LibTmuxException or OperationCanceledException or StaleServerGenerationException)
+        {
+            // The caller needs the failure that ended the work, not this one.
+            failure.Data["LibTmux.CleanupFailure"] = cleanupFailure;
+        }
     }
 
     /// <summary>Attaches a client to a session on this server.</summary>

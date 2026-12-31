@@ -226,6 +226,37 @@ It prints nothing and throws if the status or the line is wrong.
 - A second run in the same pane is refused until the first can be authenticated
   as complete.
 
+### [`Server.RunProgramAsync`][api-server-runprogramasync]: a program from its arguments
+
+It starts a program in a session of its own and removes that session on
+disposal. No shell reads the arguments, and the program's pane takes its input:
+
+```csharp run
+await using var program = await server.RunProgramAsync(
+    new ProgramOptions("sh", ["-c", "echo ready; read reply; exit 3"]), ct);
+await program.Pane.WaitForTextAsync("ready", TimeSpan.FromSeconds(10), ct);
+await program.Pane.SendEnterAsync(ct);
+ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(10), ct);
+if (result.ExitStatus != 3 || !result.Output.Contains("ready"))
+{
+    throw new InvalidOperationException(
+        "Expected exit status 3 and the line the program printed.");
+}
+```
+
+It prints nothing and throws if the status or the line is wrong.
+
+- [`ProgramResult.Signal`][api-programresult-signal] names the signal that
+  ended a program, and `ExitStatus` is null then.
+- `Output` can lack the end of what a program wrote just before it exited, on
+  every tmux release tested (3.3a through 3.8) and more often before 3.7. The
+  exit status and signal are exact.
+- More: [a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
+- [`Program.WaitAsync`][api-program-waitasync] only observes: a timeout throws
+  and the program keeps running until the owner is disposed.
+- [`Server.WithProgramAsync`][api-server-withprogramasync] removes the session
+  when its work returns or throws.
+
 ### [`Pane.SendTextAndWaitAsync`][api-pane-sendtextandwaitasync]: type and wait for output
 
 Type a line, press Enter once, and wait for output printed after the send:
@@ -747,8 +778,8 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 ## Documentation
 
 - [The full contracts](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md):
-  connect order, snapshot rules, run cleanup, query planning, retries, and
-  thread safety
+  connect order, snapshot rules, run cleanup, program output, query planning,
+  retries, and thread safety
 - [API reference][api-reference] and [guides][api-guide-getting-started] on
   libtmux.org
 - [Source, docs and issues](https://github.com/libtmux/libtmux-dotnet) and the
@@ -781,6 +812,8 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-panerunresult-anchorlost]: https://libtmux.org/csharp/reference/libtmux-panerunresult-anchorlost/
 [api-panerunresult-linesmissed]: https://libtmux.org/csharp/reference/libtmux-panerunresult-linesmissed/
 [api-panerunresult-output]: https://libtmux.org/csharp/reference/libtmux-panerunresult-output/
+[api-program-waitasync]: https://libtmux.org/csharp/reference/libtmux-program-waitasync/
+[api-programresult-signal]: https://libtmux.org/csharp/reference/libtmux-programresult-signal/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
 [api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/
 [api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
@@ -804,6 +837,8 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-server-inspectasync]: https://libtmux.org/csharp/reference/libtmux-server-inspectasync/
 [api-server-isaliveasync]: https://libtmux.org/csharp/reference/libtmux-server-isaliveasync/
 [api-server-open]: https://libtmux.org/csharp/reference/libtmux-server-open/
+[api-server-runprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-runprogramasync/
+[api-server-withprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-withprogramasync/
 [api-serverconnectionoptions]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions/
 [api-serverconnectionoptions-interceptor]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions-interceptor/
 [api-serverconnectionoptions-logger]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions-logger/

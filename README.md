@@ -198,6 +198,34 @@ if (result.ExitStatus != 3 || !result.Output.Contains("hello"))
 
 It prints nothing and throws if the status or the line is wrong.
 
+### [`Server.RunProgramAsync`][api-server-runprogramasync]: a program from its arguments
+
+It starts a program in a session of its own and removes that session on
+disposal. No shell reads the arguments, and the program's pane takes its input:
+
+```csharp run
+await using var program = await server.RunProgramAsync(
+    new ProgramOptions("sh", ["-c", "echo ready; read reply; exit 3"]), ct);
+await program.Pane.WaitForTextAsync("ready", TimeSpan.FromSeconds(10), ct);
+await program.Pane.SendEnterAsync(ct);
+ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(10), ct);
+if (result.ExitStatus != 3 || !result.Output.Contains("ready"))
+{
+    throw new InvalidOperationException(
+        "Expected exit status 3 and the line the program printed.");
+}
+```
+
+It prints nothing and throws if the status or the line is wrong.
+[`ProgramResult.Signal`][api-programresult-signal] names the signal that ended
+a program, and [`Server.WithProgramAsync`][api-server-withprogramasync] removes
+the session when its work returns or throws.
+
+`Output` can lack the end of what a program wrote just before it exited, on
+every tmux release tested (3.3a through 3.8) and more often before 3.7. The
+exit status and signal are exact.
+[More on a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
+
 ### [`Pane.SendTextAndWaitAsync`][api-pane-sendtextandwaitasync]: type and wait for output
 
 Type a line, press Enter once, and wait for output that appears after the send
@@ -770,6 +798,7 @@ See the [AI policy](https://libtmux.org/meta/ai-policy/), also kept as
 [api-pane-sendtextandwaitasync]: https://libtmux.org/csharp/reference/libtmux-pane-sendtextandwaitasync/
 [api-pane-sendtextasync]: https://libtmux.org/csharp/reference/libtmux-pane-sendtextasync/
 [api-pane-splitasync]: https://libtmux.org/csharp/reference/libtmux-pane-splitasync/
+[api-programresult-signal]: https://libtmux.org/csharp/reference/libtmux-programresult-signal/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
 [api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/
 [api-query-queryextensions-compile]: https://libtmux.org/csharp/reference/libtmux-query-queryextensions-compile/
@@ -787,6 +816,8 @@ See the [AI policy](https://libtmux.org/meta/ai-policy/), also kept as
 [api-server-entercontrolmodeasync]: https://libtmux.org/csharp/reference/libtmux-server-entercontrolmodeasync/
 [api-server-inspectasync]: https://libtmux.org/csharp/reference/libtmux-server-inspectasync/
 [api-server-killasync]: https://libtmux.org/csharp/reference/libtmux-server-killasync/
+[api-server-runprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-runprogramasync/
+[api-server-withprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-withprogramasync/
 [api-serverconnectionoptions]: https://libtmux.org/csharp/reference/libtmux-serverconnectionoptions/
 [api-session]: https://libtmux.org/csharp/reference/libtmux-session/
 [api-session-createwindowasync]: https://libtmux.org/csharp/reference/libtmux-session-createwindowasync/

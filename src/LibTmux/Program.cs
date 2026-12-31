@@ -1,0 +1,375 @@
+using System.Globalization;
+using System.Runtime.Versioning;
+using LibTmux.Internal;
+
+namespace LibTmux;
+
+/// <summary>Owns a program running in a pane, and the session created to hold it.</summary>
+/// <remarks>
+/// <para>
+/// <see cref="Server.RunProgramAsync" /> returns one. The program runs in a
+/// session of its own, so disposing the owner removes that session and
+/// nothing else on the server.
+/// </para>
+/// <para>
+/// tmux keeps the pane after the program exits, which is what lets
+/// <see cref="WaitAsync" /> report an exit that happened before anyone asked.
+/// </para>
+/// <para>
+/// A file of top-level statements has a class of its own named
+/// <c>Program</c>, which hides this one there: declare the owner with
+/// <c>var</c> or as <c>LibTmux.Program</c>.
+/// </para>
+/// </remarks>
+public sealed class Program : IAsyncDisposable
+{
+    // A lone word goes to a shell, so the placeholder is two: tmux executes
+    // it directly whatever the server's default shell is.
+    internal static readonly IReadOnlyList<string> Placeholder = ["sleep", "2147483647"];
+
+    // display-message answers for some other pane when its target is gone, so
+    // the pane names itself. tmux fills in the status once it has reaped the
+    // program, which can come after the pane reads as dead.
+    private const string ExitFormat = "#{pane_id}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}";
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
+    private readonly OwnedSessionScope _session;
+    private readonly ProgramOptions _options;
+    private int _disposed;
+
+    internal Program(OwnedSessionScope session, Pane pane, ProgramOptions options)
+    {
+        _session = session;
+        _options = options;
+        Pane = pane;
+    }
+
+    /// <summary>Gets the pane the program runs in.</summary>
+    /// <remarks>
+    /// <para>
+    /// Send the program input and read its screen through this pane. Killing,
+    /// respawning or moving it takes the program away from this owner.
+    /// </para>
+    /// <para>
+    /// The pane has a pipe open that discards a copy of its output. Before
+    /// tmux 3.7 a pipe makes it rarer for the end of a program's output to
+    /// be missing, as <see cref="ProgramResult" /> describes; piping the pane
+    /// elsewhere replaces this pipe with that one.
+    /// </para>
+    /// </remarks>
+    public Pane Pane { get; }
+
+    /// <summary>Waits for the program to exit and reports how it ended.</summary>
+    /// <param name="timeout">How long to wait.</param>
+    /// <param name="cancellationToken">Stops the wait; the program keeps running.</param>
+    /// <returns>The exit status or signal, and the output the pane still held.</returns>
+    /// <remarks>
+    /// <para>
+    /// The wait only observes: running out of time or being cancelled leaves
+    /// the program running and this owner usable. A program that has already
+    /// exited is reported at once, however long ago it exited.
+    /// </para>
+    /// <para>
+    /// The exit status and signal are exact. The output can lack the end of
+    /// what a program wrote just before it exited, as
+    /// <see cref="ProgramResult" /> describes.
+    /// </para>
+    /// <para>
+    /// tmux reports a program it could not start as exit status 1 with no
+    /// output. A program has exited once tmux has both lost its terminal and
+    /// collected its status, so one that leaves a child holding the terminal
+    /// open is still running.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The timeout is not positive, or is longer than 49 days.</exception>
+    /// <exception cref="TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
+    /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<ProgramResult> WaitAsync(
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        if (timeout <= TimeSpan.Zero || timeout > MaximumWait)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(timeout), timeout, "The wait must be positive and at most 49 days.");
+        }
+
+        (bool Exited, int? Status, string? Signal) exit;
+        try
+        {
+            exit = await TmuxWait.UntilAsync(
+                    ReadExitAsync,
+                    static reading => reading.Exited,
+                    timeout,
+                    PollInterval,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (TmuxWaitTimeoutException error)
+        {
+            throw new TmuxWaitTimeoutException(
+                $"The program in pane {Pane.Id} was still running after {timeout}.",
+                timeout,
+                error);
+        }
+
+        (IReadOnlyList<string> output, int omittedLines, int omittedBytes) =
+            await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
+        return new ProgramResult(exit.Status, exit.Signal, output)
+        {
+            OmittedOutputLines = omittedLines,
+            OmittedOutputBytes = omittedBytes,
+        };
+    }
+
+    /// <summary>Reads the most recent output the pane holds.</summary>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>
+    /// Rendered lines, newest last, within
+    /// <see cref="ProgramOptions.MaxOutputLines" /> and
+    /// <see cref="ProgramOptions.MaxOutputBytes" />.
+    /// </returns>
+    /// <remarks>
+    /// The lines are what the terminal shows, not the bytes the program
+    /// wrote: a line the pane wrapped is one line, and blank lines below the
+    /// last output are left out.
+    /// </remarks>
+    /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<IReadOnlyList<string>> CaptureAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        return (await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false)).Lines;
+    }
+
+    /// <summary>Asks the program to stop by sending it <c>SIGTERM</c>.</summary>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>A task that completes once tmux has accepted the request.</returns>
+    /// <remarks>
+    /// The signal goes to the process tmux started, and nothing is sent to a
+    /// program that has already exited. Wait afterwards for the exit: a
+    /// program that handles the signal reports the status it chose, and one
+    /// that ignores it keeps running until the owner is disposed.
+    /// </remarks>
+    /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="ObjectDisposedException">The owner has been disposed.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task TerminateAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        if ((await ReadExitAsync(cancellationToken).ConfigureAwait(false)).Exited)
+        {
+            return;
+        }
+
+        // The kill runs inside tmux, which expands the id only while the pane
+        // is this one and its program is unreaped, so the id cannot have
+        // passed to another process; run-shell would otherwise read another
+        // pane when its target is gone. The job prints nothing and succeeds
+        // either way: tmux shows a background job's output, or its failure,
+        // in the pane.
+        string unreaped = "#{&&:#{==:#{pane_id}," + Pane.Id
+            + "},#{==:#{pane_dead}#{pane_dead_status}#{pane_dead_signal},0}}";
+        await RunAsync(
+                ["run-shell", "-b", $"/bin/sh -c 'kill -TERM #{{?{unreaped},#{{pane_pid}},}} 2>/dev/null || :'"],
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Removes the session created for the program.</summary>
+    /// <returns>A task that completes once the session is gone.</returns>
+    /// <remarks>
+    /// tmux closes the terminal of a program that is still running, which
+    /// hangs it up. Sessions the caller did not get from this owner are left
+    /// alone; a server with no other session exits with this one unless its
+    /// <c>exit-empty</c> option is off.
+    /// </remarks>
+    /// <exception cref="LibTmuxException">The session could not be removed.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public ValueTask DisposeAsync()
+    {
+        Volatile.Write(ref _disposed, 1);
+        return _session.DisposeAsync();
+    }
+
+    // Retention is set before the program replaces the placeholder, so a
+    // program that exits at once still leaves its status behind. The empty
+    // format keeps tmux's own "Pane is dead" line out of the output.
+    [UnsupportedOSPlatform("windows")]
+    internal async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await RunAsync(["set-option", "-p", "remain-on-exit", "on"], cancellationToken)
+            .ConfigureAwait(false);
+        await RunAsync(["set-option", "-p", "remain-on-exit-format", string.Empty], cancellationToken)
+            .ConfigureAwait(false);
+
+        // Through tmux 3.6b an exit makes tmux look for output it has not
+        // read only when the pane has a pipe open, so one is opened that
+        // discards what it is given. That makes a missing end of output
+        // rarer there and does not end it; tmux 3.7 looks for every pane,
+        // and the pipe is opened there too so every release takes one path.
+        await RunAsync(["pipe-pane", "-O", "exec cat >/dev/null"], cancellationToken)
+            .ConfigureAwait(false);
+        await RunAsync(BuildRespawnArguments(_options), cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static List<string> BuildRespawnArguments(ProgramOptions options)
+    {
+        List<string> arguments = ["respawn-pane", "-k"];
+        if (StartDirectory.Resolve(options.StartDirectory) is string directory)
+        {
+            arguments.Add("-c");
+            arguments.Add(directory);
+        }
+
+        foreach ((string name, string value) in options.Environment)
+        {
+            arguments.Add("-e");
+            arguments.Add($"{name}={value}");
+        }
+
+        arguments.Add("--");
+        if (options.Arguments.Count == 0)
+        {
+            // tmux executes two or more words itself and hands a lone word to
+            // the default shell to parse.
+            arguments.AddRange(["/bin/sh", "-c", "exec \"$@\"", "sh"]);
+        }
+
+        arguments.Add(options.Executable);
+        arguments.AddRange(options.Arguments);
+        return arguments;
+    }
+
+    // POSIX fixes the numbers of these signals, so a number tmux prints where
+    // the platform has no table of signal names still names one of them.
+    internal static string SignalName(string reported) =>
+        int.TryParse(reported, NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+            ? number switch
+            {
+                1 => "HUP",
+                2 => "INT",
+                3 => "QUIT",
+                6 => "ABRT",
+                9 => "KILL",
+                14 => "ALRM",
+                15 => "TERM",
+                _ => reported,
+            }
+            : reported.ToUpperInvariant();
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<(bool Exited, int? Status, string? Signal)> ReadExitAsync(
+        CancellationToken cancellationToken)
+    {
+        TmuxCommandResult result = await RunAsync(["display-message", "-p", ExitFormat], cancellationToken)
+            .ConfigureAwait(false);
+        if (result.StandardOutputLines is not [string line]
+            || line.Split('|') is not [string pane, string dead, string status, string signal])
+        {
+            throw new TmuxCommandException($"tmux did not report the state of pane {Pane.Id}.", result);
+        }
+
+        if (pane != Pane.Id.ToString())
+        {
+            throw new TmuxObjectNotFoundException(
+                $"tmux no longer has pane '{Pane.Id}'.", Pane.Id.ToString());
+        }
+
+        if (dead != "1" || (status.Length == 0 && signal.Length == 0))
+        {
+            return (false, null, null);
+        }
+
+        if (signal.Length > 0)
+        {
+            return (true, null, SignalName(signal));
+        }
+
+        return int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out int code)
+            ? (true, code, null)
+            : throw new TmuxCommandException(
+                $"tmux reported the exit status '{status}' for pane {Pane.Id}.", result);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes)> CaptureBoundedAsync(
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> lines = await Pane.CaptureAsync(
+                new CapturePaneRequest
+                {
+                    StartLine = new CapturePanePosition(-_options.MaxOutputLines),
+                    JoinWrappedLines = true,
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        int count = lines.Count;
+        while (count > 0 && lines[count - 1].Length == 0)
+        {
+            count--;
+        }
+
+        return Pane.BoundOutput([.. lines.Take(count)], _options.MaxOutputLines, _options.MaxOutputBytes);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<TmuxCommandResult> RunAsync(
+        List<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        TmuxCommandResult result = await Pane.ExecuteCommandAsync(arguments, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        try
+        {
+            TmuxCommandFailure.ThrowIfFailed(result, arguments[0]);
+        }
+        catch (TmuxCommandException error)
+        {
+            Exception explained = await PaneReader.ExplainFailureAsync(Pane, error, cancellationToken)
+                .ConfigureAwait(false);
+            if (ReferenceEquals(explained, error))
+            {
+                throw;
+            }
+
+            throw explained;
+        }
+
+        return result;
+    }
+}
+
+/// <summary>Describes how a program ended and the output it left.</summary>
+/// <remarks>
+/// The end of what a program wrote can be missing from
+/// <see cref="Output" /> when the program exits right after writing. That
+/// happens on every tmux release tested, 3.3a through 3.8, and more often
+/// before 3.7. Output that was on the screen before the program exited is
+/// kept, and the exit status and signal are exact.
+/// </remarks>
+/// <param name="ExitStatus">The exit status, or null when a signal ended the program.</param>
+/// <param name="Signal">
+/// The signal that ended the program, or null when it exited: a name without
+/// the <c>SIG</c> prefix, such as <c>TERM</c>, for the signals whose numbers
+/// POSIX fixes and wherever tmux reports names, and otherwise the number tmux
+/// reports.
+/// </param>
+/// <param name="Output">Bounded rendered lines the pane held when the program ended, newest last.</param>
+public sealed record ProgramResult(int? ExitStatus, string? Signal, IReadOnlyList<string> Output)
+{
+    /// <summary>Gets the number of captured lines left out by the output limits.</summary>
+    /// <remarks>Lines that had already left the pane's history are not counted.</remarks>
+    public int OmittedOutputLines { get; init; }
+
+    /// <summary>Gets the number of UTF-8 bytes of captured output left out by the output limits.</summary>
+    public int OmittedOutputBytes { get; init; }
+
+    /// <summary>Gets whether the program exited with status 0.</summary>
+    public bool Succeeded => ExitStatus == 0;
+}

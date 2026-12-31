@@ -17,6 +17,15 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `Server.RunProgramAsync` starts a program from a `ProgramOptions`
+  executable and literal arguments, with no shell reading them, in a session
+  of its own, and returns the `Program` that owns it. `Program.WaitAsync`
+  returns a `ProgramResult` with the exit status or signal and bounded
+  rendered output, `Program.TerminateAsync` sends `SIGTERM`, and disposal
+  removes only that session. `Server.WithProgramAsync` removes it when a
+  delegate returns or throws. The output can lack the end of what a program
+  wrote just before it exited; the status and signal are exact. (#174)
+
 ### Fixed
 
 - `Pane.ExecuteCommandAsync` and the other commands sent through a

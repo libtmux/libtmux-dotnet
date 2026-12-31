@@ -164,6 +164,38 @@ similarly preserves the original error and names the owned buffer in
 is rejected before dispatch. Setting `enter: false` omits the extra Enter
 key; it does not remove newlines already present in the text.
 
+## Running a program
+
+[`Server.RunProgramAsync`][api-server-runprogramasync] gives the program a
+session of its own, and disposing the owner removes that session alone. A
+server with no other session exits with it unless its `exit-empty` option is
+off. tmux reports a program it could not start as exit status 1 with no
+output.
+
+`ProgramResult.Output` is the pane's rendered text within the line and byte
+limits of `ProgramOptions`, newest last. The end of what a program writes can
+be missing from it when the program exits right after writing, on every tmux
+release tested (3.3a through 3.8) and more often before 3.7. Output that was
+on the screen before the exit is kept, and the exit status and signal are
+exact. A caller that needs the last lines has the program stay until they are
+on the screen, as the README example does by reading a line.
+
+tmux
+[closes a pane's terminal](https://github.com/tmux/tmux/blob/3.3a/server-fn.c#L319-L327)
+once it
+[collects the program](https://github.com/tmux/tmux/blob/3.3a/server.c#L481-L502).
+Through 3.6b it
+[waits for unread output](https://github.com/tmux/tmux/blob/3.6b/window.c#L370-L384)
+only on a pane with a pipe open, and
+[3.7 waits on every pane](https://github.com/tmux/tmux/blob/3.7/window.c#L372-L384)
+([`CHANGES`](https://github.com/tmux/tmux/blob/3.7/CHANGES?plain=1#L50)). The
+library opens a pipe on the program's pane that discards what it is given.
+That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
+
+If removing the session fails after the start or the work already failed, the
+first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
+holds the second.
+
 ## Filtering
 
 `Auto` evaluates an exact leading predicate in tmux and the remainder locally.
@@ -271,6 +303,7 @@ them.
 [api-server-getsessionasync]: https://libtmux.org/csharp/reference/libtmux-server-getsessionasync/
 [api-server-isaliveasync]: https://libtmux.org/csharp/reference/libtmux-server-isaliveasync/
 [api-server-open]: https://libtmux.org/csharp/reference/libtmux-server-open/
+[api-server-runprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-runprogramasync/
 [api-session]: https://libtmux.org/csharp/reference/libtmux-session/
 [api-session-activepane]: https://libtmux.org/csharp/reference/libtmux-session-activepane/
 [api-session-activewindow]: https://libtmux.org/csharp/reference/libtmux-session-activewindow/
