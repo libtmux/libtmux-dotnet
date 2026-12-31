@@ -172,18 +172,22 @@ server with no other session exits with it unless its `exit-empty` option is
 off. tmux reports a program it could not start as exit status 1 with no
 output.
 
+A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
+`WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
+`program-owned` before anything is sent, so no session is created.
+
 `ProgramResult.Output` is the pane's rendered text within the line and byte
 limits of `ProgramOptions`, newest last. The end of what a program writes can
 be missing from it when the program exits right after writing, on every tmux
-release tested (3.3a through 3.8) and more often before 3.7. Output that was
+release measured (3.8 included) and more often before 3.7. Output that was
 on the screen before the exit is kept, and the exit status and signal are
 exact. A caller that needs the last lines has the program stay until they are
 on the screen, as the README example does by reading a line.
 
 tmux
-[closes a pane's terminal](https://github.com/tmux/tmux/blob/3.3a/server-fn.c#L319-L327)
+[closes a pane's terminal](https://github.com/tmux/tmux/blob/3.6/server-fn.c#L320-L329)
 once it
-[collects the program](https://github.com/tmux/tmux/blob/3.3a/server.c#L481-L502).
+[collects the program](https://github.com/tmux/tmux/blob/3.6/server.c#L486-L507).
 Through 3.6b it
 [waits for unread output](https://github.com/tmux/tmux/blob/3.6b/window.c#L370-L384)
 only on a pane with a pipe open, and
@@ -195,11 +199,11 @@ That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
 Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
 `TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target
 that is gone for
-[`display-message`](https://github.com/tmux/tmux/blob/3.3a/cmd-display-message.c#L46)
+[`display-message`](https://github.com/tmux/tmux/blob/3.6/cmd-display-message.c#L46)
 and
-[`run-shell`](https://github.com/tmux/tmux/blob/3.3a/cmd-run-shell.c#L50):
+[`run-shell`](https://github.com/tmux/tmux/blob/3.6/cmd-run-shell.c#L51):
 the first answers with empty fields, and the second
-[reads the active pane of an attached client](https://github.com/tmux/tmux/blob/3.3a/format.c#L4888-L4893).
+[reads the active pane of an attached client](https://github.com/tmux/tmux/blob/3.6/format.c#L5791-L5796).
 The library compares `#{pane_id}` in both, so it reads no status from another
 pane and sends it no signal.
 

@@ -24,7 +24,10 @@ changes under each shipped in the release after.
   rendered output, `Program.TerminateAsync` sends `SIGTERM`, and disposal
   removes only that session. `Server.WithProgramAsync` removes it when a
   delegate returns or throws. The output can lack the end of what a program
-  wrote just before it exited; the status and signal are exact. (#174)
+  wrote just before it exited; the status and signal are exact. A program
+  needs tmux 3.6 or newer: on an older server both calls throw
+  `TmuxVersionTooLowException` with the `CapabilityId` `program-owned`
+  before a session is created. (#174)
 
 ### Fixed
 
