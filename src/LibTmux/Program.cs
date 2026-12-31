@@ -102,6 +102,11 @@ public sealed class Program : IAsyncDisposable
     /// open is still running.
     /// </para>
     /// <para>
+    /// When the exit was read and the output then could not be, the exception
+    /// has a <see cref="ProgramResult" /> with the exit and no output in its
+    /// <see cref="Exception.Data" /> under <c>LibTmux.ProgramResult</c>.
+    /// </para>
+    /// <para>
     /// From tmux 3.8 a pane whose process has ended does not say which
     /// process that was. A pane respawned with another command is told apart
     /// there all the same. One respawned with the same command is reported as
@@ -145,13 +150,23 @@ public sealed class Program : IAsyncDisposable
                 error);
         }
 
-        (IReadOnlyList<string> output, int omittedLines, int omittedBytes) =
-            await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
-        return new ProgramResult(exit.Status, exit.Signal, output)
+        try
         {
-            OmittedOutputLines = omittedLines,
-            OmittedOutputBytes = omittedBytes,
-        };
+            (IReadOnlyList<string> output, int omittedLines, int omittedBytes) =
+                await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
+            return new ProgramResult(exit.Status, exit.Signal, output)
+            {
+                OmittedOutputLines = omittedLines,
+                OmittedOutputBytes = omittedBytes,
+            };
+        }
+        catch (Exception error) when (error is LibTmuxException or StaleServerGenerationException)
+        {
+            // The pane or its server is gone, so no later wait can report the
+            // exit this one read.
+            error.Data["LibTmux.ProgramResult"] = new ProgramResult(exit.Status, exit.Signal, []);
+            throw;
+        }
     }
 
     /// <summary>Reads the most recent output the pane holds.</summary>

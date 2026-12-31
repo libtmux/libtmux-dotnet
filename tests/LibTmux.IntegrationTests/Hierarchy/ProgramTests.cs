@@ -453,6 +453,35 @@ public sealed class ProgramTests
         Assert.Equal(2, sessions.StandardOutputLines.Count);
     }
 
+    // The hook acts between the read that finds the exit, which asks when the
+    // pane died, and the capture.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("kill-pane -t {0}", typeof(TmuxObjectNotFoundException))]
+    [InlineData("respawn-pane -k -t {0} -- sleep 601", typeof(TmuxPaneException))]
+    public async Task An_exit_already_read_is_kept_when_the_output_is_gone(string change, Type reported)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Program program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
+        string pane = program.Pane.Id.ToString();
+        await WaitForStatusAsync(raw, pane, "7", token);
+        const string Found = "#{&&:#{pane_dead_status},#{m:*pane_dead_time*,#{hook_arguments}}}";
+        string then = $"if-shell -F -t {pane} '{Found}' '{string.Format(CultureInfo.InvariantCulture, change, pane)}'";
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", then], token)).ExitCode);
+
+        Exception? failure = await Record.ExceptionAsync(() => program.WaitAsync(TestBudget.Settle, token));
+
+        Assert.IsType(reported, failure);
+        ProgramResult exit = Assert.IsType<ProgramResult>(failure.Data["LibTmux.ProgramResult"]);
+        Assert.Equal((7, null), (exit.ExitStatus, exit.Signal));
+        Assert.Empty(exit.Output);
+    }
+
     private static async Task AssertLiteralArgumentsAsync(bool processTransport)
     {
         TmuxFeatureSupport.RequireProgram();

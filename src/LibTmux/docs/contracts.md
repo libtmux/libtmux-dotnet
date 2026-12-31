@@ -182,7 +182,10 @@ be missing from it when the program exits right after writing, on every tmux
 release measured (3.8 included) and more often before 3.7. Output that was
 on the screen before the exit is kept, and the exit status and signal are
 exact. A caller that needs the last lines has the program stay until they are
-on the screen, as the README example does by reading a line.
+on the screen, as the README example does by reading a line. When the exit
+was read and the pane or the server is gone before the output is,
+`WaitAsync` throws, and the exception's `Data["LibTmux.ProgramResult"]` holds
+a `ProgramResult` with the exit and no output.
 
 tmux
 [closes a pane's terminal](https://github.com/tmux/tmux/blob/3.6/server-fn.c#L320-L329)
