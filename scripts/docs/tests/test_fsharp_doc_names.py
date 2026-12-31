@@ -24,9 +24,6 @@ EXAMPLE_ROOTS = (
 CALL = re.compile(r"`([A-Z][A-Za-z]*)\.([a-z][A-Za-z]*)\b")
 FENCE = re.compile(r"```.*?```", re.DOTALL)
 
-# A console project's source file, which shares its name with the Program
-# module and is not a call on it.
-FILE_NAMES = frozenset({"Program.fs"})
 URL = re.compile(r"https?://[^\s)>]+")
 SECTION = re.compile(r"^## ([A-Za-z][A-Za-z0-9]*)$", re.MULTILINE)
 ACTIVE_PATTERN = re.compile(r"^\(\|(.+?)\|\)$")
@@ -275,9 +272,7 @@ def test_guides_name_only_declared_facade_functions():
         f"{document.relative_to(ROOT)}: {module}.{function}"
         for document in DOCUMENTS
         for module, function in CALL.findall(FENCE.sub("", document.read_text(encoding="utf-8")))
-        if module in modules
-        and f"{module}.{function}" not in calls
-        and f"{module}.{function}" not in FILE_NAMES
+        if module in modules and f"{module}.{function}" not in calls
     )
     assert unknown == []
 

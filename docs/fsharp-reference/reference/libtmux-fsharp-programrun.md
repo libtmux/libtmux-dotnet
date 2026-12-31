@@ -4,7 +4,7 @@ Namespace: [LibTmux.FSharp](../reference/libtmux-fsharp.md)
 
 Assembly: LibTmux.FSharp.dll
 
-Recognises how a program run with <code>Program.run</code> or awaited with <code>Program.wait</code> ended.
+Recognises how a program run with <code>OwnedProgram.run</code> or awaited with <code>OwnedProgram.wait</code> ended.
 
 versionadded: 0.6.0
 

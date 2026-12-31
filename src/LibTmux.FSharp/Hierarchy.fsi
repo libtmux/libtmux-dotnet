@@ -823,13 +823,13 @@ module Pane =
 /// <c>run</c> and <c>withProgram</c> remove that session before they return,
 /// whether the work finished, failed or was cancelled. <c>spawn</c> hands the
 /// owner to the caller, who disposes it, as with <c>use</c> in a task. The
-/// rest of an owner is on the core <c>LibTmux.Program</c>: its <c>Pane</c> for
-/// input, <c>CaptureAsync</c> and <c>TerminateAsync</c>.
+/// rest of an owner is on the core <c>LibTmux.OwnedProgram</c>: its <c>Pane</c>
+/// for input, <c>CaptureAsync</c> and <c>TerminateAsync</c>.
 /// </para>
 /// <para>versionadded: 0.6.0</para>
 /// </remarks>
 [<RequireQualifiedAccess>]
-module Program =
+module OwnedProgram =
     /// <summary>Starts a program and gives the caller its owner.</summary>
     /// <remarks>The core's <c>Server.RunProgramAsync</c>. Dispose the owner to remove the program's session.</remarks>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
@@ -837,18 +837,21 @@ module Program =
         cancellationToken: CancellationToken ->
         options: ProgramOptions ->
         server: LibTmux.Server ->
-            Task<LibTmux.Program>
+            Task<LibTmux.OwnedProgram>
 
     /// <summary>Waits for a program to exit and reports how it ended; match <c>ProgramRun</c> on the result.</summary>
     /// <remarks>
-    /// The core's <c>Program.WaitAsync</c>. The wait only observes: running out of time or being
+    /// The core's <c>OwnedProgram.WaitAsync</c>. The wait only observes: running out of time or being
     /// cancelled leaves the program running and its owner usable.
     /// </remarks>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="T:LibTmux.TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="T:LibTmux.TmuxPaneException">The pane was respawned and runs a process the owner did not start.</exception>
     val wait:
-        cancellationToken: CancellationToken -> timeout: TimeSpan -> program: LibTmux.Program -> Task<ProgramResult>
+        cancellationToken: CancellationToken ->
+        timeout: TimeSpan ->
+        program: LibTmux.OwnedProgram ->
+            Task<ProgramResult>
 
     /// <summary>Runs work against a program and removes the program before returning.</summary>
     /// <remarks>
@@ -860,7 +863,7 @@ module Program =
     val withProgram:
         cancellationToken: CancellationToken ->
         options: ProgramOptions ->
-        work: (CancellationToken -> LibTmux.Program -> Task<'T>) ->
+        work: (CancellationToken -> LibTmux.OwnedProgram -> Task<'T>) ->
         server: LibTmux.Server ->
             Task<'T>
 

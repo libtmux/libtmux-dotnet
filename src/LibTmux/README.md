@@ -255,8 +255,8 @@ It prints nothing and throws if the status or the line is wrong.
   every tmux release measured (3.8 included) and more often before 3.7. The
   exit status and signal are exact.
 - More: [a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
-- [`Program.WaitAsync`][api-program-waitasync] only observes: a timeout throws
-  and leaves the program running.
+- [`OwnedProgram.WaitAsync`][api-ownedprogram-waitasync] only observes: a
+  timeout throws and leaves the program running.
 - [`Server.WithProgramAsync`][api-server-withprogramasync] removes the session
   when its work returns or throws.
 
@@ -805,6 +805,7 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-libtmuxexception-dispatch]: https://libtmux.org/csharp/reference/libtmux-libtmuxexception-dispatch/
 [api-mcp-guide]: https://libtmux.org/csharp/mcp/
 [api-mcp-tools]: https://libtmux.org/csharp/mcp/tools/
+[api-ownedprogram-waitasync]: https://libtmux.org/csharp/reference/libtmux-ownedprogram-waitasync/
 [api-pane]: https://libtmux.org/csharp/reference/libtmux-pane/
 [api-pane-refreshasync]: https://libtmux.org/csharp/reference/libtmux-pane-refreshasync/
 [api-pane-runasync]: https://libtmux.org/csharp/reference/libtmux-pane-runasync/
@@ -815,7 +816,6 @@ Changelog: [`CHANGELOG.md`](https://github.com/libtmux/libtmux-dotnet/blob/maste
 [api-panerunresult-anchorlost]: https://libtmux.org/csharp/reference/libtmux-panerunresult-anchorlost/
 [api-panerunresult-linesmissed]: https://libtmux.org/csharp/reference/libtmux-panerunresult-linesmissed/
 [api-panerunresult-output]: https://libtmux.org/csharp/reference/libtmux-panerunresult-output/
-[api-program-waitasync]: https://libtmux.org/csharp/reference/libtmux-program-waitasync/
 [api-programresult-signal]: https://libtmux.org/csharp/reference/libtmux-programresult-signal/
 [api-psmuxserver]: https://github.com/libtmux/libtmux-dotnet/blob/master/docs/psmux.md
 [api-query-json-queryjson]: https://libtmux.org/csharp/reference/libtmux-query-json-queryjson/

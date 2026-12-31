@@ -372,7 +372,7 @@ public sealed class OptionalFeatureGuardTests
     [InlineData("3.8")]
     public void A_program_is_allowed_from_3_6_and_both_entries_name_that_release(string version)
     {
-        Program.Require(TmuxVersion.Parse(version));
+        OwnedProgram.Require(TmuxVersion.Parse(version));
 
         Assert.Equal(TmuxVersion.Parse("3.6"), Capabilities.SinceOf("program-owned"));
         Assert.Equal(Capabilities.SinceOf("program-owned"), Capabilities.SinceOf("program-argv"));

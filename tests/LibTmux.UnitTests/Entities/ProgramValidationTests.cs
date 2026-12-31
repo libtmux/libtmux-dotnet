@@ -16,7 +16,7 @@ public sealed class ProgramValidationTests
                 "respawn-pane", "-k", "-c", "/srv/work", "-e", "LT_NAME=a value;", "--",
                 "printf", "%s\n", "two words", "$HOME", string.Empty, "ends;",
             ],
-            Program.BuildRespawnArguments(options));
+            OwnedProgram.BuildRespawnArguments(options));
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public sealed class ProgramValidationTests
     {
         Assert.Equal(
             ["respawn-pane", "-k", "--", "/bin/sh", "-c", "exec \"$@\"", "sh", "/opt/my tool"],
-            Program.BuildRespawnArguments(new ProgramOptions("/opt/my tool")));
+            OwnedProgram.BuildRespawnArguments(new ProgramOptions("/opt/my tool")));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class ProgramValidationTests
         ArgumentException refusal = Assert.Throws<ArgumentException>(() => new ProgramOptions("-tool"));
 
         Assert.Contains("./-tool", refusal.Message, StringComparison.Ordinal);
-        Assert.Equal(["-tool", "now"], Program.BuildRespawnArguments(new ProgramOptions("-tool", ["now"])).Skip(3));
+        Assert.Equal(["-tool", "now"], OwnedProgram.BuildRespawnArguments(new ProgramOptions("-tool", ["now"])).Skip(3));
     }
 
     [Fact]
@@ -98,5 +98,5 @@ public sealed class ProgramValidationTests
     [InlineData("10", "10")]
     [InlineData("USR1", "USR1")]
     public void A_signal_is_named_whether_tmux_prints_its_number_or_its_name(string reported, string expected) =>
-        Assert.Equal(expected, Program.SignalName(reported));
+        Assert.Equal(expected, OwnedProgram.SignalName(reported));
 }

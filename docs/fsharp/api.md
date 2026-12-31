@@ -25,7 +25,7 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | Describe sessions, windows and splits | [`Server.newSession`](#server), [`Server.newOwnedSession`](#server), [`SessionSpec.named`](#sessionspec), [`WindowSpec.named`](#windowspec), [`WindowSpec.running`](#windowspec), [`SplitSpec.empty`](#splitspec) | [SessionSpec](#sessionspec), [WindowSpec](#windowspec), [SplitSpec](#splitspec), [PaneSize](#panesize) |
 | Split panes and find the active one | [`Pane.split`](#pane), [`Session.activePane`](#session), [`Window.activePane`](#window), [`Window.setLayout`](#window) | [Session](#session), [Window](#window), [WindowPlacementKey](#windowplacementkey), [Layout](#layout) |
 | Type into a pane | [`Pane.sendLine`](#pane), [`Pane.sendKeys`](#pane), [`Pane.pressKey`](#pane) | [Pane](#pane), [Chain](#chain), [Key](#key) |
-| Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane), [`Program.run`](#program) | [PaneWait](#panewait), [PaneRun](#panerun), [Program](#program), [ProgramRun](#programrun) |
+| Wait, run and read results | [`Pane.sendAndWait`](#pane), [`Pane.waitForText`](#pane), [`Pane.run`](#pane), [`Pane.capture`](#pane), [`OwnedProgram.run`](#ownedprogram) | [PaneWait](#panewait), [PaneRun](#panerun), [OwnedProgram](#ownedprogram), [ProgramRun](#programrun) |
 | Stream events | [`Control.withSession`](#control), [`Control.watchPane`](#control), [`Control.watchPanes`](#control), [`Control.foldWhile`](#control) | [Control](#control), [StreamStep](#streamstep), [PaneWatch](#panewatch) |
 | Live state and snapshots | [`Mirror.start`](#mirror), [`Mirror.tryWaitUntil`](#mirror), [`Server.capture`](#server) | [Mirror](#mirror), [Snapshot](#snapshot), [CaptureState](#capturestate) |
 | Failures and retries | [`Retry.ifNotSent`](#retry), [`Retry.ifNotSentAfter`](#retry), [`Retry.ifNotSentUnit`](#retry), [`Retry.ifNotSentUnitAfter`](#retry) | [TmuxFailure](#tmuxfailure), [Retry](#retry) |
@@ -192,6 +192,16 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `val tryGetRaw: cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task<TmuxOption option>` | Reads one option from this scope by name, returning None when unset here. |
 | `val unset: cancellationToken: CancellationToken -> name: string -> options: TmuxOptions -> Task` | Unsets one option in this scope by name. |
 
+## OwnedProgram
+
+| Signature | Summary |
+|---|---|
+| `module OwnedProgram` | Runs programs in panes the library creates and owns. |
+| `val run: cancellationToken: CancellationToken -> timeout: TimeSpan -> options: ProgramOptions -> server: LibTmux.Server -> Task<ProgramResult>` | Runs a program to its exit and removes it; match ProgramRun on the result. |
+| `val spawn: cancellationToken: CancellationToken -> options: ProgramOptions -> server: LibTmux.Server -> Task<LibTmux.OwnedProgram>` | Starts a program and gives the caller its owner. |
+| `val wait: cancellationToken: CancellationToken -> timeout: TimeSpan -> program: LibTmux.OwnedProgram -> Task<ProgramResult>` | Waits for a program to exit and reports how it ended; match ProgramRun on the result. |
+| `val withProgram: cancellationToken: CancellationToken -> options: ProgramOptions -> work: (CancellationToken -> LibTmux.OwnedProgram -> Task<'T>) -> server: LibTmux.Server -> Task<'T>` | Runs work against a program and removes the program before returning. |
+
 ## Pane
 
 | Signature | Summary |
@@ -283,21 +293,11 @@ with a module here, such as `LibTmux.Pane`, keeps its prefix.
 | `module PaneWatch` | Recognises what a pane watch yields. |
 | `val (|Output|Paused|Continued|Dropped|Gone|Exited|) : event: TmuxEvent -> Choice<TmuxOutputEvent,PaneId,PaneId,TmuxEventsDroppedEvent,PaneId,string option>` | Tells what Control.watchPane or Control.watchPanes yielded, one case per kind of event, so a match that leaves one out draws a warning. |
 
-## Program
-
-| Signature | Summary |
-|---|---|
-| `module Program` | Runs programs in panes the library creates and owns. |
-| `val run: cancellationToken: CancellationToken -> timeout: TimeSpan -> options: ProgramOptions -> server: LibTmux.Server -> Task<ProgramResult>` | Runs a program to its exit and removes it; match ProgramRun on the result. |
-| `val spawn: cancellationToken: CancellationToken -> options: ProgramOptions -> server: LibTmux.Server -> Task<LibTmux.Program>` | Starts a program and gives the caller its owner. |
-| `val wait: cancellationToken: CancellationToken -> timeout: TimeSpan -> program: LibTmux.Program -> Task<ProgramResult>` | Waits for a program to exit and reports how it ended; match ProgramRun on the result. |
-| `val withProgram: cancellationToken: CancellationToken -> options: ProgramOptions -> work: (CancellationToken -> LibTmux.Program -> Task<'T>) -> server: LibTmux.Server -> Task<'T>` | Runs work against a program and removes the program before returning. |
-
 ## ProgramRun
 
 | Signature | Summary |
 |---|---|
-| `module ProgramRun` | Recognises how a program run with Program.run or awaited with Program.wait ended. |
+| `module ProgramRun` | Recognises how a program run with OwnedProgram.run or awaited with OwnedProgram.wait ended. |
 | `val (|Exited|Signaled|) : result: ProgramResult -> Choice<int,string>` | Tells how a program ended, one case per kind of ending, so a match that leaves one out draws a warning. |
 
 ## Query

@@ -246,10 +246,10 @@ internal static class Capabilities
             [
                 "LibTmux.Server.RunProgramAsync",
                 "LibTmux.Server.WithProgramAsync",
-                "LibTmux.Program.WaitAsync",
-                "LibTmux.Program.CaptureAsync",
-                "LibTmux.Program.TerminateAsync",
-                "LibTmux.Program.DisposeAsync",
+                "LibTmux.OwnedProgram.WaitAsync",
+                "LibTmux.OwnedProgram.CaptureAsync",
+                "LibTmux.OwnedProgram.TerminateAsync",
+                "LibTmux.OwnedProgram.DisposeAsync",
             ],
             [
                 new("new-session", "-d"),

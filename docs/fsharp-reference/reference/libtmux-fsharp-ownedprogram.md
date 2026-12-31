@@ -1,4 +1,4 @@
-## Program module
+## OwnedProgram module
 
 Namespace: [LibTmux.FSharp](../reference/libtmux-fsharp.md)
 
@@ -14,19 +14,19 @@ Runs programs in panes the library creates and owns.
  </p><p class='fsdocs-para'><code>run</code> and <code>withProgram</code> remove that session before they return,
  whether the work finished, failed or was cancelled. <code>spawn</code> hands the
  owner to the caller, who disposes it, as with <code>use</code> in a task. The
- rest of an owner is on the core <code>LibTmux.Program</code>: its <code>Pane</code> for
- input, <code>CaptureAsync</code> and <code>TerminateAsync</code>.
+ rest of an owner is on the core <code>LibTmux.OwnedProgram</code>: its <code>Pane</code>
+ for input, <code>CaptureAsync</code> and <code>TerminateAsync</code>.
  </p><p class='fsdocs-para'>versionadded: 0.6.0</p>
 
 ### Functions and values
 
 <a name="run"></a>
 
-#### <code><span>Program.run&#32;<span>cancellationToken&#32;timeout&#32;options&#32;server</span></span></code>
+#### <code><span>OwnedProgram.run&#32;<span>cancellationToken&#32;timeout&#32;options&#32;server</span></span></code>
 
 Runs a program to its exit and removes it; match <code>ProgramRun</code> on the result.
 
-A program still running when the time runs out is removed with its session.
+A program still running when the time runs out is sent <code>SIGTERM</code> and its session is removed.
 
 **Parameters:**
 
@@ -48,7 +48,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 <a name="spawn"></a>
 
-#### <code><span>Program.spawn&#32;<span>cancellationToken&#32;options&#32;server</span></span></code>
+#### <code><span>OwnedProgram.spawn&#32;<span>cancellationToken&#32;options&#32;server</span></span></code>
 
 Starts a program and gives the caller its owner.
 
@@ -62,7 +62,7 @@ The core&#39;s <code>Server.RunProgramAsync</code>. Dispose the owner to remove 
 
 **server**: <code>Server</code>
 
-Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;Program&gt;</span></code>
+Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;OwnedProgram&gt;</span></code>
 
 `TmuxVersionTooLowException` The server is older than tmux 3.6.
 
@@ -70,11 +70,11 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 <a name="wait"></a>
 
-#### <code><span>Program.wait&#32;<span>cancellationToken&#32;timeout&#32;program</span></span></code>
+#### <code><span>OwnedProgram.wait&#32;<span>cancellationToken&#32;timeout&#32;program</span></span></code>
 
 Waits for a program to exit and reports how it ended; match <code>ProgramRun</code> on the result.
 
-The core&#39;s <code>Program.WaitAsync</code>. The wait only observes: running out of time or being
+The core&#39;s <code>OwnedProgram.WaitAsync</code>. The wait only observes: running out of time or being
  cancelled leaves the program running and its owner usable.
 
 **Parameters:**
@@ -83,7 +83,7 @@ The core&#39;s <code>Program.WaitAsync</code>. The wait only observes: running o
 
 **timeout**: <code><a href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></code>
 
-**program**: <code>Program</code>
+**program**: <code>OwnedProgram</code>
 
 Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;ProgramResult&gt;</span></code>
 
@@ -91,11 +91,13 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 `TmuxObjectNotFoundException`tmux no longer has the program&#39;s pane.
 
+`TmuxPaneException` The pane was respawned and runs a process the owner did not start.
+
 [Source](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux.FSharp/Hierarchy.fs#L404)
 
 <a name="withProgram"></a>
 
-#### <code><span>Program.withProgram&#32;<span>cancellationToken&#32;options&#32;work&#32;server</span></span></code>
+#### <code><span>OwnedProgram.withProgram&#32;<span>cancellationToken&#32;options&#32;work&#32;server</span></span></code>
 
 Runs work against a program and removes the program before returning.
 
@@ -109,7 +111,7 @@ The core&#39;s <code>Server.WithProgramAsync</code>. The work receives the same 
 
 **options**: <code>ProgramOptions</code>
 
-**work**: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>&#32;->&#32;Program&#32;->&#32;<span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;'T&gt;</span></span></code>
+**work**: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>&#32;->&#32;OwnedProgram&#32;->&#32;<span><a href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;'T&gt;</span></span></code>
 
 **server**: <code>Server</code>
 

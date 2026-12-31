@@ -49,6 +49,7 @@ modes differ.
 | `LibTmux.NewSessionRequest` | Describes one new-session invocation. |
 | `LibTmux.NewWindowRequest` | Describes one new-window invocation. |
 | `LibTmux.OptionScope` | Defines tmux option scopes. |
+| `LibTmux.OwnedProgram` | Owns a program running in a pane, and the session created to hold it. |
 | `LibTmux.OwnedServerScope` | Owns a server and stops it when disposed. |
 | `LibTmux.OwnedSessionScope` | Owns a session and stops it when disposed. |
 | `LibTmux.OwnedWindowScope` | Owns a window and stops it when disposed. |
@@ -69,7 +70,6 @@ modes differ.
 | `LibTmux.PasteBufferRequest` | Describes one paste-buffer invocation. |
 | `LibTmux.PipePaneRequest` | Describes one pipe-pane invocation. |
 | `LibTmux.PopupCloseMode` | Names when a popup closes on its own. |
-| `LibTmux.Program` | Owns a program running in a pane, and the session created to hold it. |
 | `LibTmux.ProgramOptions` | Describes a program to run in a pane the library creates and owns. |
 | `LibTmux.ProgramResult` | Describes how a program ended and the output it left. |
 | `LibTmux.PromptType` | What a command prompt is asking for. |
@@ -254,6 +254,10 @@ modes differ.
 | `LibTmux.NewPaneRequest.ToCommand(LibTmux.Pane)` | Returns a floating-pane request as one tmux command. |
 | `LibTmux.NewSessionRequest.ToCommand` | Returns a session request as one tmux command. |
 | `LibTmux.NewWindowRequest.ToCommand(LibTmux.Session)` | Returns a window request as one tmux command. |
+| `LibTmux.OwnedProgram.CaptureAsync(System.Threading.CancellationToken)` | Reads the most recent output the pane holds. |
+| `LibTmux.OwnedProgram.DisposeAsync` | Removes the session created for the program. |
+| `LibTmux.OwnedProgram.TerminateAsync(System.Threading.CancellationToken)` | Asks the program to stop by sending it SIGTERM. |
+| `LibTmux.OwnedProgram.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)` | Waits for the program to exit and reports how it ended. |
 | `LibTmux.OwnedServerScope.DisposeAsync` | Stops the owned server. |
 | `LibTmux.OwnedSessionScope.DisposeAsync` | Stops the owned session. |
 | `LibTmux.OwnedWindowScope.DisposeAsync` | Stops the owned window. |
@@ -329,10 +333,6 @@ modes differ.
 | `LibTmux.PaneWaitResult.#ctor(LibTmux.PaneWaitOutcome,System.String,System.TimeSpan)` | Describes how a wait on a pane's rendered output ended. |
 | `LibTmux.PasteBufferRequest.ToCommand(LibTmux.Pane)` | Returns a paste request as one tmux command. |
 | `LibTmux.PipePaneRequest.ToCommand(LibTmux.Pane)` | Returns a pane-piping request as one tmux command. |
-| `LibTmux.Program.CaptureAsync(System.Threading.CancellationToken)` | Reads the most recent output the pane holds. |
-| `LibTmux.Program.DisposeAsync` | Removes the session created for the program. |
-| `LibTmux.Program.TerminateAsync(System.Threading.CancellationToken)` | Asks the program to stop by sending it SIGTERM. |
-| `LibTmux.Program.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)` | Waits for the program to exit and reports how it ended. |
 | `LibTmux.ProgramOptions.#ctor(System.String,System.Collections.Generic.IEnumerable{System.String})` | Initializes options for one program. |
 | `LibTmux.ProgramResult.#ctor(System.Nullable{System.Int32},System.String,System.Collections.Generic.IReadOnlyList{System.String})` | Describes how a program ended and the output it left. |
 | `LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget,System.String)` | Parses a name__contains lookup into a query document. |
@@ -444,7 +444,7 @@ modes differ.
 | `LibTmux.Server.ThrowIfDeadAsync(System.Threading.CancellationToken)` | Throws unless a tmux server is answering. |
 | `LibTmux.Server.ValidateLayoutsAsync(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.Int32}},System.Threading.CancellationToken)` | Checks layouts before a workspace changes the server. |
 | `LibTmux.Server.WaitForAsync(LibTmux.WaitForRequest,System.Threading.CancellationToken)` | Waits on, signals, locks, or unlocks a tmux channel. |
-| ```LibTmux.Server.WithProgramAsync``1(LibTmux.ProgramOptions,System.Func{LibTmux.Program,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)``` | Runs work against a program and removes the program before returning. |
+| ```LibTmux.Server.WithProgramAsync``1(LibTmux.ProgramOptions,System.Func{LibTmux.OwnedProgram,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)``` | Runs work against a program and removes the program before returning. |
 | `LibTmux.Server.Within(System.TimeSpan)` | Returns this server with every command bounded by a timeout of the caller's choosing. |
 | `LibTmux.Server.op_Equality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach the same server endpoint. |
 | `LibTmux.Server.op_Inequality(LibTmux.Server,LibTmux.Server)` | Reports whether two handles reach different server endpoints. |
@@ -939,6 +939,7 @@ modes differ.
 | `LibTmux.NewWindowRequest.SelectExisting` | Gets whether an existing window is selected instead. |
 | `LibTmux.NewWindowRequest.StartDirectory` | Gets the working directory for the first pane. |
 | `LibTmux.NewWindowRequest.TargetWindow` | Gets the window to insert relative to. |
+| `LibTmux.OwnedProgram.Pane` | Gets the pane the program runs in. |
 | `LibTmux.OwnedServerScope.Value` | Gets the owned server. |
 | `LibTmux.OwnedSessionScope.Value` | Gets the owned session. |
 | `LibTmux.OwnedWindowScope.Value` | Gets the owned window. |
@@ -1023,7 +1024,6 @@ modes differ.
 | `LibTmux.PipePaneRequest.InputOnly` | Gets whether only pane input is piped. |
 | `LibTmux.PipePaneRequest.OutputOnly` | Gets whether only pane output is piped. |
 | `LibTmux.PipePaneRequest.Toggle` | Gets whether an identical existing pipe is stopped instead. |
-| `LibTmux.Program.Pane` | Gets the pane the program runs in. |
 | `LibTmux.ProgramOptions.Arguments` | Gets the arguments after the executable. |
 | `LibTmux.ProgramOptions.Environment` | Gets the environment entries added for the program. |
 | `LibTmux.ProgramOptions.Executable` | Gets the program to execute. |

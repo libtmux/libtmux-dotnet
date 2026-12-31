@@ -104,7 +104,7 @@ module PaneRun =
     /// <exception cref="T:System.ArgumentOutOfRangeException">The result has none of these endings.</exception>
     val (|Exited|Ended|NotStarted|TimedOut|): result: PaneRunResult -> Choice<int, unit, unit, unit>
 
-/// <summary>Recognises how a program run with <c>Program.run</c> or awaited with <c>Program.wait</c> ended.</summary>
+/// <summary>Recognises how a program run with <c>OwnedProgram.run</c> or awaited with <c>OwnedProgram.wait</c> ended.</summary>
 /// <remarks>versionadded: 0.6.0</remarks>
 [<RequireQualifiedAccess>]
 module ProgramRun =

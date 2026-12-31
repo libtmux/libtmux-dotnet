@@ -15,13 +15,14 @@ CI, tests and release tooling, are in the [main changelog](../../CHANGELOG.md).
 
 ### Added
 
-- `Program.run` runs a program from a core `ProgramOptions` to its exit and
-  removes its session; `Program.spawn` returns the owning `LibTmux.Program`,
-  `Program.wait` awaits its exit, and `Program.withProgram` removes the
-  session when the work returns, raises or is cancelled. The `ProgramRun`
-  active pattern matches a `ProgramResult` as `Exited` or `Signaled`. A
-  program needs tmux 3.6 or newer, and an older server raises
-  `TmuxVersionTooLowException` before a session is created. (#174)
+- `OwnedProgram.run` runs a program from a core `ProgramOptions` to its exit
+  and removes its session; `OwnedProgram.spawn` returns the owning
+  `LibTmux.OwnedProgram`, `OwnedProgram.wait` awaits its exit, and
+  `OwnedProgram.withProgram` removes the session when the work returns, raises
+  or is cancelled. The `ProgramRun` active pattern matches a `ProgramResult`
+  as `Exited` or `Signaled`. A program needs tmux 3.6 or newer, and an older
+  server raises `TmuxVersionTooLowException` before a session is created.
+  (#174)
 
 ### Fixed
 

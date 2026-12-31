@@ -88,7 +88,7 @@ type ProgramTests(fixture: TmuxFixture) =
 
             let! result =
                 fixture.Pane.Server
-                |> Program.run
+                |> OwnedProgram.run
                     cancellationToken
                     (TimeSpan.FromSeconds 60.)
                     (ProgramOptions("/bin/sh", [ "-c"; "exit 7" ]))
@@ -113,10 +113,10 @@ type ProgramTests(fixture: TmuxFixture) =
                 task {
                     use! program =
                         fixture.Pane.Server
-                        |> Program.spawn cancellationToken (ProgramOptions("sleep", [ "600" ]))
+                        |> OwnedProgram.spawn cancellationToken (ProgramOptions("sleep", [ "600" ]))
 
                     do! program.TerminateAsync cancellationToken
-                    return! program |> Program.wait cancellationToken (TimeSpan.FromSeconds 60.)
+                    return! program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 60.)
                 }
 
             let! after = sessions cancellationToken
@@ -138,7 +138,7 @@ type ProgramTests(fixture: TmuxFixture) =
             let! failure =
                 Assert.ThrowsAsync<InvalidOperationException>(fun () ->
                     fixture.Pane.Server
-                    |> Program.withProgram cancellationToken (ProgramOptions("sleep", [ "600" ])) (fun _ _ ->
+                    |> OwnedProgram.withProgram cancellationToken (ProgramOptions("sleep", [ "600" ])) (fun _ _ ->
                         Task.FromException<int>(InvalidOperationException "the work failed"))
                     :> Task)
 
@@ -157,7 +157,7 @@ type ProgramTests(fixture: TmuxFixture) =
             let! refusal =
                 Assert.ThrowsAsync<TmuxVersionTooLowException>(fun () ->
                     fixture.Pane.Server
-                    |> Program.run
+                    |> OwnedProgram.run
                         cancellationToken
                         (TimeSpan.FromSeconds 60.)
                         (ProgramOptions("/bin/sh", [ "-c"; "exit 7" ]))

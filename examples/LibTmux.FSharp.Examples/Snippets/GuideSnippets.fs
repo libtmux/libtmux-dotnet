@@ -92,7 +92,7 @@ module internal GuideSnippets =
             // Run a program from its arguments; no shell reads them.
             let options = ProgramOptions("sh", [ "-c"; "exit 3" ])
             let timeout = TimeSpan.FromSeconds 10.
-            let! result = server |> Program.run cancellationToken timeout options
+            let! result = server |> OwnedProgram.run cancellationToken timeout options
 
             match result with
             | ProgramRun.Exited status -> return Some status

@@ -16,7 +16,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
 
-        await using Program program = await server.RunProgramAsync(
+        await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
         ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
 
@@ -31,7 +31,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
 
-        await using Program killed = await server.RunProgramAsync(
+        await using OwnedProgram killed = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "kill -KILL $$"]), token);
         ProgramResult result = await killed.WaitAsync(TestBudget.Settle, token);
 
@@ -45,7 +45,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
 
         TmuxWaitTimeoutException running = await Assert.ThrowsAsync<TmuxWaitTimeoutException>(
             () => program.WaitAsync(TimeSpan.FromMilliseconds(200), token));
@@ -68,7 +68,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
 
-        await using Program program = await server.RunProgramAsync(
+        await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "exit 3"]), token);
         await TmuxWait.UntilAsync(
             async probe => await FormatAsync(raw, program, "#{pane_dead}#{pane_dead_status}", probe) == "13",
@@ -91,7 +91,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
 
-        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
 
         Assert.Equal("1", await FormatAsync(raw, program, "#{pane_pipe}", token));
     }
@@ -105,7 +105,7 @@ public sealed class ProgramTests
         Server server = await ConnectAsync(raw, token);
         RawTmuxResult before = await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token);
 
-        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         string pane = program.Pane.Id.ToString();
         RawTmuxResult during = await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token);
         await program.DisposeAsync();
@@ -150,7 +150,7 @@ public sealed class ProgramTests
                 script,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-            await using Program program = await server.RunProgramAsync(new ProgramOptions(script), token);
+            await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions(script), token);
             ProgramResult result = await ReleaseAsync(program, "ran 0", token);
 
             Assert.Equal((0, null), (result.ExitStatus, result.Signal));
@@ -186,7 +186,7 @@ public sealed class ProgramTests
                 Height = 30,
             };
 
-            await using Program program = await server.RunProgramAsync(options, token);
+            await using OwnedProgram program = await server.RunProgramAsync(options, token);
             ProgramResult result = await ReleaseAsync(program, "30 100", token);
 
             Assert.Equal(
@@ -208,10 +208,10 @@ public sealed class ProgramTests
         Server server = await ConnectAsync(raw, token);
         const string count = "i=1; while [ $i -le 60 ]; do echo line-$i; i=$((i+1)); done; read reply";
 
-        await using Program lines = await server.RunProgramAsync(
+        await using OwnedProgram lines = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", count]) { MaxOutputLines = 3 }, token);
         ProgramResult newest = await ReleaseAsync(lines, "line-60", token);
-        await using Program bytes = await server.RunProgramAsync(
+        await using OwnedProgram bytes = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", count]) { MaxOutputBytes = 12 }, token);
         ProgramResult smallest = await ReleaseAsync(bytes, "line-60", token);
 
@@ -232,7 +232,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
         Server server = await ConnectAsync(raw, token);
-        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
 
         Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", program.Pane.Id.ToString()], token)).ExitCode);
 
@@ -258,13 +258,13 @@ public sealed class ProgramTests
         Assert.Equal(
             0, (await raw.ExecuteAsync(["respawn-pane", "-k", "-t", bystander, "--", "sleep", "600"], token)).ExitCode);
         await using ControlModeClientScope attached = await ControlModeClientScope.StartAsync(raw, token);
-        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         string gone = program.Pane.Id.ToString();
         string processId = await FormatAsync(raw, gone, "#{pane_pid}", token);
         Assert.Equal(0, (await raw.ExecuteAsync(["kill-pane", "-t", gone], token)).ExitCode);
 
         RawTmuxResult request = await raw.ExecuteAsync(
-            ["run-shell", "-t", gone, Program.TerminationCommand(program.Pane.Id, processId)], token);
+            ["run-shell", "-t", gone, OwnedProgram.TerminationCommand(program.Pane.Id, processId)], token);
         await raw.ExecuteAsync(["run-shell", "-t", bystander, "kill -KILL #{pane_pid} || :"], token);
         string signal = string.Empty;
         await TmuxWait.UntilAsync(
@@ -330,7 +330,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         string pane = program.Pane.Id.ToString();
         string own = await FormatAsync(raw, pane, "#{pane_pid}", token);
 
@@ -351,7 +351,7 @@ public sealed class ProgramTests
         // refused by tmux for any other.
         Assert.Equal(
             0,
-            (await raw.ExecuteAsync(["run-shell", "-t", pane, Program.TerminationCommand(program.Pane.Id, own)], token))
+            (await raw.ExecuteAsync(["run-shell", "-t", pane, OwnedProgram.TerminationCommand(program.Pane.Id, own)], token))
                 .ExitCode);
         await Task.Delay(TimeSpan.FromMilliseconds(300), token);
 
@@ -370,7 +370,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         string pane = program.Pane.Id.ToString();
         Assert.Equal(
             0,
@@ -397,7 +397,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
         string first = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
-        Program program = await server.RunProgramAsync(
+        OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions(
                 "/bin/sh",
                 ["-c", "trap '' HUP; mkdir \"$1\" 2>/dev/null && exec sleep 120; exit 5", "sh", first]),
@@ -434,7 +434,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        Program program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
         string pane = program.Pane.Id.ToString();
         Assert.Equal(7, (await program.WaitAsync(TestBudget.Settle, token)).ExitStatus);
 
@@ -467,7 +467,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        Program program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "exit 7"]), token);
         string pane = program.Pane.Id.ToString();
         await WaitForStatusAsync(raw, pane, "7", token);
         const string Found = "#{&&:#{pane_dead_status},#{m:*pane_dead_time*,#{hook_arguments}}}";
@@ -489,8 +489,8 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        (Program started, _) = await RunWithoutTerminalAsync(server, raw, token);
-        await using Program program = started;
+        (OwnedProgram started, _) = await RunWithoutTerminalAsync(server, raw, token);
+        await using OwnedProgram program = started;
 
         await program.TerminateAsync(token);
         ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(15), token);
@@ -505,7 +505,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        (Program program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
+        (OwnedProgram program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
         bool before = IsRunning(processId);
 
         await program.DisposeAsync();
@@ -533,7 +533,7 @@ public sealed class ProgramTests
             File.SetUnixFileMode(
                 shell,
                 UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            (Program program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
+            (OwnedProgram program, int processId) = await RunWithoutTerminalAsync(server, raw, token);
             Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "default-shell", shell], token)).ExitCode);
             Assert.Equal(0, (await raw.ExecuteAsync(["kill-session", "-t", raw.SessionName], token)).ExitCode);
 
@@ -564,10 +564,10 @@ public sealed class ProgramTests
         {
             foreach ((string executable, int status) in new[] { ("/nonexistent/lt-no-such-program", 127), (plain, 126) })
             {
-                await using Program withArguments = await server.RunProgramAsync(
+                await using OwnedProgram withArguments = await server.RunProgramAsync(
                     new ProgramOptions(executable, ["x"]), token);
                 ProgramResult direct = await withArguments.WaitAsync(TestBudget.Settle, token);
-                await using Program alone = await server.RunProgramAsync(
+                await using OwnedProgram alone = await server.RunProgramAsync(
                     new ProgramOptions(executable) { Width = 200 }, token);
                 ProgramResult wrapped = await alone.WaitAsync(TestBudget.Settle, token);
 
@@ -591,7 +591,7 @@ public sealed class ProgramTests
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
 
-        await using Program program = await server.RunProgramAsync(
+        await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("env", ["-u", "LT_NOT_SET"])
             {
                 Environment = new Dictionary<string, string> { ["-trace"] = "on" },
@@ -613,7 +613,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        await using Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
 
         RawTmuxResult marked = await raw.ExecuteAsync(
             ["list-sessions", "-f", "#{@lt_owned_program}", "-F", "#{session_id} #{@lt_owned_program}"], token);
@@ -632,7 +632,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        Program program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
         await raw.ExecuteAsync(["kill-server"], token);
         await TmuxWait.UntilAsync(
             async probe => (await raw.ExecuteAsync(["list-sessions"], probe)).StandardErrorLines
@@ -671,7 +671,7 @@ public sealed class ProgramTests
         ];
 
         // The shell is the program here, and prints the arguments it was given.
-        await using Program program = await server.RunProgramAsync(
+        await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "printf '[%s]\\n' \"$@\"; read reply", "sh", .. arguments]),
             token);
         ProgramResult result = await ReleaseAsync(program, $"[{arguments[^1]}]", token);
@@ -683,7 +683,7 @@ public sealed class ProgramTests
     // The end of what a program writes can be missing from the pane when it
     // exits right after writing, so a program whose output is asserted reads a
     // line before it exits, and is sent one once that output is on the screen.
-    private static async Task<ProgramResult> ReleaseAsync(Program program, string shown, CancellationToken token)
+    private static async Task<ProgramResult> ReleaseAsync(OwnedProgram program, string shown, CancellationToken token)
     {
         await TmuxWait.UntilAsync(
             async probe => (await program.CaptureAsync(probe)).Contains(shown),
@@ -700,13 +700,13 @@ public sealed class ProgramTests
     // the pane as dead with no status and tmux 3.8 stops reporting its
     // process, while tmux 3.7 shows no change. The program ends by itself if
     // a failing test leaves it behind.
-    private static async Task<(Program Program, int ProcessId)> RunWithoutTerminalAsync(
+    private static async Task<(OwnedProgram OwnedProgram, int ProcessId)> RunWithoutTerminalAsync(
         Server server,
         RawTmuxTestContext raw,
         CancellationToken token)
     {
         string report = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
-        Program program = await server.RunProgramAsync(
+        OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions(
                 "/bin/sh",
                 ["-c", "trap '' HUP; exec >/dev/null 2>&1 </dev/null; echo $$ > \"$1\"; exec sleep 120", "sh", report]),
@@ -763,7 +763,7 @@ public sealed class ProgramTests
 
     private static Task<string> FormatAsync(
         RawTmuxTestContext raw,
-        Program program,
+        OwnedProgram program,
         string format,
         CancellationToken token) =>
         FormatAsync(raw, program.Pane.Id.ToString(), format, token);

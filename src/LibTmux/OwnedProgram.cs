@@ -16,14 +16,9 @@ namespace LibTmux;
 /// tmux keeps the pane after the program exits, which is what lets
 /// <see cref="WaitAsync" /> report an exit that happened before anyone asked.
 /// </para>
-/// <para>
-/// A file of top-level statements has a class of its own named
-/// <c>Program</c>, which hides this one there: declare the owner with
-/// <c>var</c> or as <c>LibTmux.Program</c>.
-/// </para>
 /// <para>versionadded: 0.6.0</para>
 /// </remarks>
-public sealed class Program : IAsyncDisposable
+public sealed class OwnedProgram : IAsyncDisposable
 {
     // A lone word goes to a shell, so the placeholder is two: tmux executes
     // it directly whatever the server's default shell is.
@@ -62,7 +57,7 @@ public sealed class Program : IAsyncDisposable
     private string? _ending;
     private int _disposed;
 
-    internal Program(OwnedSessionScope session, Pane pane, ProgramOptions options)
+    internal OwnedProgram(OwnedSessionScope session, Pane pane, ProgramOptions options)
     {
         _session = session;
         _options = options;

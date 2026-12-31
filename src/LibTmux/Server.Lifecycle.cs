@@ -424,7 +424,7 @@ public sealed partial class Server
     /// </para>
     /// <para>
     /// The start returns once tmux has accepted the program, not once the
-    /// program has done anything. <see cref="Program.WaitAsync" /> reports its
+    /// program has done anything. <see cref="OwnedProgram.WaitAsync" /> reports its
     /// exit, including one that came before the wait began.
     /// </para>
     /// <para>
@@ -436,19 +436,19 @@ public sealed partial class Server
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
     /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
     [UnsupportedOSPlatform("windows")]
-    public async Task<Program> RunProgramAsync(
+    public async Task<OwnedProgram> RunProgramAsync(
         ProgramOptions options,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
-        Program.Require(await ProgramVersionAsync(cancellationToken).ConfigureAwait(false));
+        OwnedProgram.Require(await ProgramVersionAsync(cancellationToken).ConfigureAwait(false));
         SessionCreationResult created = await CreateSessionWithReceiptAsync(
                 new NewSessionRequest
                 {
                     Width = options.Width.ToString(CultureInfo.InvariantCulture),
                     Height = options.Height.ToString(CultureInfo.InvariantCulture),
                 },
-                Program.Placeholder,
+                OwnedProgram.Placeholder,
                 cancellationToken)
             .ConfigureAwait(false);
         var session = new OwnedSessionScope(created.Session);
@@ -457,7 +457,7 @@ public sealed partial class Server
             Pane pane = await created.Session.Server
                 .GetPaneAsync(created.InitialPaneId, cancellationToken)
                 .ConfigureAwait(false);
-            var program = new Program(session, pane, options);
+            var program = new OwnedProgram(session, pane, options);
             await program.StartAsync(cancellationToken).ConfigureAwait(false);
             return program;
         }
@@ -489,11 +489,11 @@ public sealed partial class Server
     [UnsupportedOSPlatform("windows")]
     public async Task<TResult> WithProgramAsync<TResult>(
         ProgramOptions options,
-        Func<Program, CancellationToken, Task<TResult>> work,
+        Func<OwnedProgram, CancellationToken, Task<TResult>> work,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(work);
-        Program program = await RunProgramAsync(options, cancellationToken).ConfigureAwait(false);
+        OwnedProgram program = await RunProgramAsync(options, cancellationToken).ConfigureAwait(false);
         TResult result;
         try
         {
