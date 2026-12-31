@@ -510,6 +510,19 @@ public sealed class OptionalFeatureGuardTests
     }
 
     [Fact]
+    public void A_word_ending_in_a_semicolon_is_an_argument_in_a_group_sent_word_for_word()
+    {
+        TmuxVersion version = TmuxVersion.Parse("3.3a");
+        string[] program = ["respawn-pane", "-k", "--", "printf", "ends;", "run-shell", "text"];
+
+        TmuxFeatureGuard.CheckGroup(version, [program]);
+
+        Assert.Throws<TmuxVersionTooLowException>(() => TmuxFeatureGuard.Check(version, [program]));
+        Assert.Throws<TmuxVersionTooLowException>(
+            () => TmuxFeatureGuard.CheckGroup(version, [program, ["run-shell", "text"]]));
+    }
+
+    [Fact]
     public void A_word_that_is_ambiguous_or_unknown_runs_nothing_and_is_not_refused()
     {
         TmuxFeatureGuard.Check(V33a, [["r", "-b", "echo hi"]]);

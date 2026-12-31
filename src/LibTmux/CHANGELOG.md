@@ -19,6 +19,12 @@ changes under each shipped in the release after.
 
 ### Fixed
 
+- `Pane.ExecuteCommandAsync` and the other commands sent through a
+  `Session`, `Window` or `Pane` handle no longer read an argument ending in
+  `;` as the end of a command when checking the running tmux release, so
+  text such as `done;` followed by a word naming a tmux command is not
+  refused. (#174)
+
 ### Changed
 
 ### Removed
