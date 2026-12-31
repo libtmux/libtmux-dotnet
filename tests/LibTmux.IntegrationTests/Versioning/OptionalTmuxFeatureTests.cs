@@ -204,6 +204,23 @@ public sealed class OptionalTmuxFeatureTests
         Assert.Equal("alone", broken.Name);
     }
 
+    // A pane's command reaches tmux with every word escaped, so the word
+    // after one that ends in ';' is an argument and not a run-shell.
+    [UnixFact]
+    public async Task A_word_after_one_ending_in_a_semicolon_reaches_a_pane_as_an_argument()
+    {
+        Assert.SkipWhen(Version >= TmuxVersion.Parse("3.5"), "A foreground run-shell is sent here.");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Pane pane = (await server.GetPanesAsync(token))[0];
+
+        TmuxCommandResult sent = await pane.ExecuteCommandAsync(
+            ["send-keys", "-l", "ends;", "run-shell"], cancellationToken: token);
+
+        Assert.Equal(0, sent.ExitCode);
+    }
+
     [UnixFact]
     public async Task A_program_is_refused_below_3_6_and_nothing_is_created()
     {

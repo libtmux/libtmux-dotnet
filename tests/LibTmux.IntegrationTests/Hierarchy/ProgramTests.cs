@@ -333,8 +333,7 @@ public sealed class ProgramTests
             string.Empty,
             "ends;",
 
-            // Read as a command of its own, this word would be refused on
-            // tmux 3.3a and 3.4.
+            // After a word that ends in ';', this one names a tmux command.
             "run-shell",
             ";",
             "escaped\\;",
