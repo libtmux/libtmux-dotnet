@@ -826,6 +826,7 @@ module Pane =
 /// rest of an owner is on the core <c>LibTmux.Program</c>: its <c>Pane</c> for
 /// input, <c>CaptureAsync</c> and <c>TerminateAsync</c>.
 /// </para>
+/// <para>versionadded: 0.6.0</para>
 /// </remarks>
 [<RequireQualifiedAccess>]
 module Program =

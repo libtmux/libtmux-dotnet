@@ -16,7 +16,7 @@ Runs programs in panes the library creates and owns.
  owner to the caller, who disposes it, as with <code>use</code> in a task. The
  rest of an owner is on the core <code>LibTmux.Program</code>: its <code>Pane</code> for
  input, <code>CaptureAsync</code> and <code>TerminateAsync</code>.
- </p>
+ </p><p class='fsdocs-para'>versionadded: 0.6.0</p>
 
 ### Functions and values
 

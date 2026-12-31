@@ -6,6 +6,8 @@ Assembly: LibTmux.FSharp.dll
 
 Recognises how a program run with <code>Program.run</code> or awaited with <code>Program.wait</code> ended.
 
+versionadded: 0.6.0
+
 ### Active patterns
 
 <a name="(%7cExited%7cSignaled%7c)"></a>

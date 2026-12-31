@@ -105,6 +105,7 @@ module PaneRun =
     val (|Exited|Ended|NotStarted|TimedOut|): result: PaneRunResult -> Choice<int, unit, unit, unit>
 
 /// <summary>Recognises how a program run with <c>Program.run</c> or awaited with <c>Program.wait</c> ended.</summary>
+/// <remarks>versionadded: 0.6.0</remarks>
 [<RequireQualifiedAccess>]
 module ProgramRun =
     /// <summary>Tells how a program ended, one case per kind of ending, so a match that leaves one out draws a warning.</summary>
