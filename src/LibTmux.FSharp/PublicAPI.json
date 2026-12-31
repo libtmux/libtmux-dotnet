@@ -3643,6 +3643,221 @@
       "returnType": "Microsoft.FSharp.Core.Choice<LibTmux.TmuxOutputEvent,LibTmux.PaneId,LibTmux.PaneId,LibTmux.TmuxEventsDroppedEvent,LibTmux.PaneId,Microsoft.FSharp.Core.string Microsoft.FSharp.Core.option>"
     },
     {
+      "id": "M:LibTmux.FSharp.Program.run(System.Threading.CancellationToken,System.TimeSpan,LibTmux.ProgramOptions,LibTmux.Server)",
+      "package": "LibTmux.FSharp",
+      "name": "run",
+      "declaringType": "T:LibTmux.FSharp.Program",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val run: cancellationToken: System.Threading.CancellationToken -> timeout: System.TimeSpan -> options: LibTmux.ProgramOptions -> server: LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.ProgramResult>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> System.TimeSpan -> LibTmux.ProgramOptions -> LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.ProgramResult>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "timeout",
+          "optional": false,
+          "type": "System.TimeSpan"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.ProgramOptions"
+        },
+        {
+          "name": "server",
+          "optional": false,
+          "type": "LibTmux.Server"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiledName": "run",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.ProgramResult>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Program.spawn(System.Threading.CancellationToken,LibTmux.ProgramOptions,LibTmux.Server)",
+      "package": "LibTmux.FSharp",
+      "name": "spawn",
+      "declaringType": "T:LibTmux.FSharp.Program",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val spawn: cancellationToken: System.Threading.CancellationToken -> options: LibTmux.ProgramOptions -> server: LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.Program>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.ProgramOptions -> LibTmux.Server -> System.Threading.Tasks.Task<LibTmux.Program>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.ProgramOptions"
+        },
+        {
+          "name": "server",
+          "optional": false,
+          "type": "LibTmux.Server"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "spawn",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.Program>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Program.wait(System.Threading.CancellationToken,System.TimeSpan,LibTmux.Program)",
+      "package": "LibTmux.FSharp",
+      "name": "wait",
+      "declaringType": "T:LibTmux.FSharp.Program",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val wait: cancellationToken: System.Threading.CancellationToken -> timeout: System.TimeSpan -> program: LibTmux.Program -> System.Threading.Tasks.Task<LibTmux.ProgramResult>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> System.TimeSpan -> LibTmux.Program -> System.Threading.Tasks.Task<LibTmux.ProgramResult>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "timeout",
+          "optional": false,
+          "type": "System.TimeSpan"
+        },
+        {
+          "name": "program",
+          "optional": false,
+          "type": "LibTmux.Program"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1
+      ],
+      "compiledName": "wait",
+      "genericParameters": [],
+      "returnType": "System.Threading.Tasks.Task<LibTmux.ProgramResult>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.Program.withProgram``1(System.Threading.CancellationToken,LibTmux.ProgramOptions,Microsoft.FSharp.Core.FSharpFunc{System.Threading.CancellationToken,Microsoft.FSharp.Core.FSharpFunc{LibTmux.Program,System.Threading.Tasks.Task{``0}}},LibTmux.Server)",
+      "package": "LibTmux.FSharp",
+      "name": "withProgram",
+      "declaringType": "T:LibTmux.FSharp.Program",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val withProgram: cancellationToken: System.Threading.CancellationToken -> options: LibTmux.ProgramOptions -> work: (System.Threading.CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>) -> server: LibTmux.Server -> System.Threading.Tasks.Task<'T>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "System.Threading.CancellationToken -> LibTmux.ProgramOptions -> (System.Threading.CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>) -> LibTmux.Server -> System.Threading.Tasks.Task<'T>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "cancellationToken",
+          "optional": false,
+          "type": "System.Threading.CancellationToken"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "LibTmux.ProgramOptions"
+        },
+        {
+          "name": "work",
+          "optional": false,
+          "type": "System.Threading.CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>"
+        },
+        {
+          "name": "server",
+          "optional": false,
+          "type": "LibTmux.Server"
+        }
+      ],
+      "argumentGroups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "compiledName": "withProgram",
+      "genericParameters": [
+        {
+          "constraints": [],
+          "name": "T"
+        }
+      ],
+      "returnType": "System.Threading.Tasks.Task<'T>"
+    },
+    {
+      "id": "M:LibTmux.FSharp.ProgramRun.|Exited|Signaled|(LibTmux.ProgramResult)",
+      "package": "LibTmux.FSharp",
+      "name": "(|Exited|Signaled|)",
+      "declaringType": "T:LibTmux.FSharp.ProgramRun",
+      "visibility": "public",
+      "kind": "member",
+      "signature": "val (|Exited|Signaled|) : result: LibTmux.ProgramResult -> Microsoft.FSharp.Core.Choice<Microsoft.FSharp.Core.int,Microsoft.FSharp.Core.string>",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "LibTmux.ProgramResult -> Microsoft.FSharp.Core.Choice<Microsoft.FSharp.Core.int,Microsoft.FSharp.Core.string>"
+      ],
+      "attributes": [],
+      "parameters": [
+        {
+          "name": "result",
+          "optional": false,
+          "type": "LibTmux.ProgramResult"
+        }
+      ],
+      "argumentGroups": [
+        1
+      ],
+      "compiledName": "|Exited|Signaled|",
+      "genericParameters": [],
+      "returnType": "Microsoft.FSharp.Core.Choice<Microsoft.FSharp.Core.int,Microsoft.FSharp.Core.string>"
+    },
+    {
       "id": "M:LibTmux.FSharp.Query.atMostOne``1(System.Threading.CancellationToken,LibTmux.FSharp.Query{``0})",
       "package": "LibTmux.FSharp",
       "name": "atMostOne",
@@ -8406,6 +8621,60 @@
       "interfaces": [],
       "exposedTypes": [
         "LibTmux.FSharp.PaneWatch"
+      ],
+      "attributes": [
+        {
+          "arguments": [],
+          "signature": "[<Microsoft.FSharp.Core.RequireQualifiedAccess>]",
+          "type": "Microsoft.FSharp.Core.RequireQualifiedAccessAttribute"
+        }
+      ],
+      "parameters": [],
+      "argumentGroups": [],
+      "genericParameters": [],
+      "publicRepresentation": true
+    },
+    {
+      "id": "T:LibTmux.FSharp.Program",
+      "package": "LibTmux.FSharp",
+      "name": "Program",
+      "declaringType": "",
+      "visibility": "public",
+      "kind": "module",
+      "signature": "LibTmux.FSharp.Program",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "LibTmux.FSharp.Program"
+      ],
+      "attributes": [
+        {
+          "arguments": [],
+          "signature": "[<Microsoft.FSharp.Core.RequireQualifiedAccess>]",
+          "type": "Microsoft.FSharp.Core.RequireQualifiedAccessAttribute"
+        }
+      ],
+      "parameters": [],
+      "argumentGroups": [],
+      "genericParameters": [],
+      "publicRepresentation": true
+    },
+    {
+      "id": "T:LibTmux.FSharp.ProgramRun",
+      "package": "LibTmux.FSharp",
+      "name": "ProgramRun",
+      "declaringType": "",
+      "visibility": "public",
+      "kind": "module",
+      "signature": "LibTmux.FSharp.ProgramRun",
+      "language": "F#",
+      "implicitDeclaration": false,
+      "accessor": false,
+      "interfaces": [],
+      "exposedTypes": [
+        "LibTmux.FSharp.ProgramRun"
       ],
       "attributes": [
         {

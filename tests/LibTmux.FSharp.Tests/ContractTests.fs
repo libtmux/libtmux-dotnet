@@ -636,6 +636,21 @@ module PaneRunTests =
         Assert.Throws<ArgumentOutOfRangeException>(fun () -> describe (run (Nullable()) false true) |> ignore)
         |> ignore
 
+module ProgramRunTests =
+    let private describe result =
+        match result with
+        | ProgramRun.Exited status -> "exited " + string status
+        | ProgramRun.Signaled signal -> "signaled " + signal
+
+    [<Fact>]
+    let ``programs are told apart by how they ended`` () =
+        Assert.Equal("exited 7", describe (ProgramResult(Nullable 7, null, [])))
+        Assert.Equal("exited 0", describe (ProgramResult(Nullable 0, null, [])))
+        Assert.Equal("signaled TERM", describe (ProgramResult(Nullable(), "TERM", [])))
+
+        Assert.Throws<ArgumentOutOfRangeException>(fun () -> describe (ProgramResult(Nullable(), null, [])) |> ignore)
+        |> ignore
+
 module PaneWaitTests =
     let private describe result =
         match result with

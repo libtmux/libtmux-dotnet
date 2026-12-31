@@ -61,3 +61,79 @@ type ShellTests(fixture: TmuxFixture) =
             Assert.Equal<string list>([ "hello" ], List.ofSeq result.Output)
         }
 // endfsharp-snippet
+
+// A program gets a session of its own on the fixture's server, so these
+// leave the fixture's pane and session as they found them.
+type ProgramTests(fixture: TmuxFixture) =
+    let sessions cancellationToken =
+        task {
+            let! listed = fixture.Pane.Server |> Server.sessions |> Query.list cancellationToken
+            return listed |> Seq.map (fun session -> session.Id) |> List.ofSeq
+        }
+
+    interface IClassFixture<TmuxFixture>
+
+    [<Fact>]
+    member _.``a program run to its exit reports its status and leaves no session``() =
+        task {
+            let cancellationToken = TestContext.Current.CancellationToken
+            let! before = sessions cancellationToken
+
+            let! result =
+                fixture.Pane.Server
+                |> Program.run
+                    cancellationToken
+                    (TimeSpan.FromSeconds 60.)
+                    (ProgramOptions("/bin/sh", [ "-c"; "exit 7" ]))
+
+            let! after = sessions cancellationToken
+
+            match result with
+            | ProgramRun.Exited status -> Assert.Equal(7, status)
+            | ProgramRun.Signaled signal -> Assert.Fail("The program was ended by " + signal + ".")
+
+            Assert.Equal<SessionId list>(before, after)
+        }
+
+    [<Fact>]
+    member _.``a spawned program is ended on request and its session goes with its owner``() =
+        task {
+            let cancellationToken = TestContext.Current.CancellationToken
+            let! before = sessions cancellationToken
+
+            let! result =
+                task {
+                    use! program =
+                        fixture.Pane.Server
+                        |> Program.spawn cancellationToken (ProgramOptions("sleep", [ "600" ]))
+
+                    do! program.TerminateAsync cancellationToken
+                    return! program |> Program.wait cancellationToken (TimeSpan.FromSeconds 60.)
+                }
+
+            let! after = sessions cancellationToken
+
+            match result with
+            | ProgramRun.Signaled signal -> Assert.Equal("TERM", signal)
+            | ProgramRun.Exited status -> Assert.Fail("The program exited with " + string status + ".")
+
+            Assert.Equal<SessionId list>(before, after)
+        }
+
+    [<Fact>]
+    member _.``work that fails still has its program removed``() =
+        task {
+            let cancellationToken = TestContext.Current.CancellationToken
+            let! before = sessions cancellationToken
+
+            let! failure =
+                Assert.ThrowsAsync<InvalidOperationException>(fun () ->
+                    fixture.Pane.Server
+                    |> Program.withProgram cancellationToken (ProgramOptions("sleep", [ "600" ])) (fun _ _ ->
+                        Task.FromException<int>(InvalidOperationException "the work failed"))
+                    :> Task)
+
+            let! after = sessions cancellationToken
+            Assert.Equal("the work failed", failure.Message)
+            Assert.Equal<SessionId list>(before, after)
+        }

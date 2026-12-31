@@ -397,6 +397,25 @@ module Pane =
         pane.ClearHistoryAsync(cancellationToken = cancellationToken)
 
 [<RequireQualifiedAccess>]
+module Program =
+    let spawn (cancellationToken: CancellationToken) (options: ProgramOptions) (server: LibTmux.Server) =
+        server.RunProgramAsync(options, cancellationToken)
+
+    let wait (cancellationToken: CancellationToken) (timeout: TimeSpan) (program: LibTmux.Program) =
+        program.WaitAsync(timeout, cancellationToken)
+
+    let withProgram
+        (cancellationToken: CancellationToken)
+        (options: ProgramOptions)
+        (work: CancellationToken -> LibTmux.Program -> System.Threading.Tasks.Task<'T>)
+        (server: LibTmux.Server)
+        =
+        server.WithProgramAsync(options, Func<_, _, _>(fun program token -> work token program), cancellationToken)
+
+    let run (cancellationToken: CancellationToken) (timeout: TimeSpan) (options: ProgramOptions) server =
+        withProgram cancellationToken options (fun token program -> wait token timeout program) server
+
+[<RequireQualifiedAccess>]
 module Options =
     let get (cancellationToken: CancellationToken) (key: TmuxOptionKey<'T>) (options: TmuxOptions) =
         options.GetAsync(key, cancellationToken)

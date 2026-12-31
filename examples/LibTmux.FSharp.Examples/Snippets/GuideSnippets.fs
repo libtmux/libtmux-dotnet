@@ -81,6 +81,25 @@ module internal GuideSnippets =
         }
     // endfsharp-snippet
 
+    // fsharp-snippet: RunProgramToExit
+    open System
+    open System.Threading
+    open LibTmux
+    open LibTmux.FSharp
+
+    let programExitAsync (cancellationToken: CancellationToken) (server: Server) =
+        task {
+            // Run a program from its arguments; no shell reads them.
+            let options = ProgramOptions("sh", [ "-c"; "exit 3" ])
+            let timeout = TimeSpan.FromSeconds 10.
+            let! result = server |> Program.run cancellationToken timeout options
+
+            match result with
+            | ProgramRun.Exited status -> return Some status
+            | ProgramRun.Signaled _ -> return None
+        }
+    // endfsharp-snippet
+
     // fsharp-snippet: ListShellPanes
     open System.Threading
     open LibTmux

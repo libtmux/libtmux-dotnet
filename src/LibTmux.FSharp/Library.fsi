@@ -104,6 +104,17 @@ module PaneRun =
     /// <exception cref="T:System.ArgumentOutOfRangeException">The result has none of these endings.</exception>
     val (|Exited|Ended|NotStarted|TimedOut|): result: PaneRunResult -> Choice<int, unit, unit, unit>
 
+/// <summary>Recognises how a program run with <c>Program.run</c> or awaited with <c>Program.wait</c> ended.</summary>
+[<RequireQualifiedAccess>]
+module ProgramRun =
+    /// <summary>Tells how a program ended, one case per kind of ending, so a match that leaves one out draws a warning.</summary>
+    /// <remarks>
+    /// <c>Exited</c>: the program exited, carried as its exit status.
+    /// <c>Signaled</c>: a signal ended the program, carried as the core's <c>ProgramResult.Signal</c> names it.
+    /// </remarks>
+    /// <exception cref="T:System.ArgumentOutOfRangeException">The result has neither an exit status nor a signal.</exception>
+    val (|Exited|Signaled|): result: ProgramResult -> Choice<int, string>
+
 /// <summary>Recognises how a wait on a pane's output ended.</summary>
 [<RequireQualifiedAccess>]
 module PaneWait =

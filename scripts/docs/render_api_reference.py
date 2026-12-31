@@ -200,8 +200,8 @@ FSHARP_TASKS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ),
     (
         "Wait, run and read results",
-        ("Pane.sendAndWait", "Pane.waitForText", "Pane.run", "Pane.capture"),
-        ("PaneWait", "PaneRun"),
+        ("Pane.sendAndWait", "Pane.waitForText", "Pane.run", "Pane.capture", "Program.run"),
+        ("PaneWait", "PaneRun", "Program", "ProgramRun"),
     ),
     (
         "Stream events",

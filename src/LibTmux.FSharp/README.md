@@ -258,6 +258,43 @@ Against the quick-start server it returns `Some (3, ["ok"])`.
 [`Pane.run`][api-fs-pane-run] needs a POSIX shell prompt and refuses fish,
 PowerShell, and a REPL.
 
+### [`Program.run`][api-fs-program-run]: a program from its arguments
+
+It starts a program in a session of its own, waits for its exit, and removes
+the session. No shell reads the arguments, and the `ProgramRun` case says
+whether the program exited or a signal ended it:
+
+<!-- fsharp-snippet: RunProgramToExit run -->
+```fsharp run
+open System
+open System.Threading
+open LibTmux
+open LibTmux.FSharp
+
+let programExitAsync (cancellationToken: CancellationToken) (server: Server) =
+    task {
+        // Run a program from its arguments; no shell reads them.
+        let options = ProgramOptions("sh", [ "-c"; "exit 3" ])
+        let timeout = TimeSpan.FromSeconds 10.
+        let! result = server |> Program.run cancellationToken timeout options
+
+        match result with
+        | ProgramRun.Exited status -> return Some status
+        | ProgramRun.Signaled _ -> return None
+    }
+```
+<!-- endfsharp-snippet -->
+
+Against the quick-start server it returns `Some 3`.
+
+`result.Output` can lack the end of what a program wrote just before it
+exited, on every tmux release tested (3.3a through 3.8) and more often before
+3.7. The exit status and signal are exact.
+
+`Program.spawn` gives the caller the owner to `use!`, and `Program.wait` awaits
+its exit. `Program.withProgram` removes the session when its work returns or
+raises.
+
 ## Choose a call
 
 ### Connect
@@ -291,6 +328,7 @@ PowerShell, and a REPL.
 | Wait for a screen condition | [`Pane.waitUntil`][api-fs-pane-waituntil]` ct timeout condition pane` | `PaneWaitResult` |
 | Many waits on one session | `use! _ = `[`Session.holdWaitClient`][api-fs-session-holdwaitclient]` ct session` | `IAsyncDisposable`; each wait skips attaching a client, about 5 ms |
 | Run a command to its exit status | `Pane.run ct timeout command pane` | `PaneRunResult`; match `PaneRun` |
+| Run a program from its arguments | `Program.run ct timeout options server`; `Program.spawn`, `Program.withProgram` to keep it | `ProgramResult`; match `ProgramRun` |
 | Read the screen | [`Pane.capture`][api-fs-pane-capture]` ct request pane`, `Pane.captureVisible ct pane` | `IReadOnlyList<string>` |
 | What a pane printed since last time | [`Pane.readSince`][api-fs-pane-readsince]` ct position pane` | `PaneOutputSince`; pass its `Position` next time |
 | Find text on one screen | [`Pane.findOnScreen`][api-fs-pane-findonscreen]` ct search pane` | row `int option` |
@@ -457,6 +495,7 @@ gives the order. Code running inside a tmux pane can use
 [api-fs-pane-waitfor]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waitfor/
 [api-fs-pane-waitfortext]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waitfortext/
 [api-fs-pane-waituntil]: https://libtmux.org/fsharp/reference/libtmux-fsharp-pane-waituntil/
+[api-fs-program-run]: https://libtmux.org/fsharp/reference/libtmux-fsharp-program-run/
 [api-fs-query-atmostone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-atmostone/
 [api-fs-query-exactlyone]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-exactlyone/
 [api-fs-query-list]: https://libtmux.org/fsharp/reference/libtmux-fsharp-query-list/
