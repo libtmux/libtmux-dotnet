@@ -27,23 +27,27 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// <summary>The session option that marks a session as created for a program.</summary>
     internal const string OwnerOption = "@lt_owned_program";
 
-    // A respawn gives the pane a new terminal and may give it a new command.
+    // A respawn gives the pane a new terminal, or none from tmux 3.8a when it
+    // empties the pane, and may give it a new command.
     // Both stay readable after the process has ended, so they are recorded at
     // the start to be compared where tmux no longer reports the process id.
     private const string StartOption = "@lt_program_start";
     private const string StartFormat = "#{pane_tty} #{pane_start_command}";
-    private const string SameStart = "#{==:#{" + StartOption + "}," + StartFormat + "}";
+
+    // Set on the pane by tmux 3.8 when somebody respawns it. That comes from
+    // a hook, which another hook can hold up, so it only adds to the record.
+    private const string RespawnedOption = "@lt_respawned";
+    private const string SameStart =
+        "#{&&:#{==:#{" + StartOption + "}," + StartFormat + "},#{==:#{" + RespawnedOption + "},}}";
 
     // display-message answers for some other pane when its target is gone, so
     // the pane names itself, and a respawn keeps the pane id, so the process
     // id says whether the pane still runs what this owner started. From tmux
-    // 3.8 a pane whose terminal is closed reports no process id; the recorded
-    // start and the time of the exit stand in for it. tmux fills in the
-    // status once it has collected the program, which can come after the pane
-    // reads as dead.
+    // 3.8 a pane whose terminal is closed reports no process id, and the
+    // recorded start stands in for it. tmux fills in the status once it has
+    // collected the program, which can come after the pane reads as dead.
     private const string StateFormat =
-        "#{pane_id}|#{pane_pid}|" + SameStart
-        + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}|#{pane_dead_time}";
+        "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}";
 
     // The options of respawn-pane that take a value.
     private const string RespawnValueFlags = "ce";
@@ -54,7 +58,6 @@ public sealed class OwnedProgram : IAsyncDisposable
     private readonly OwnedSessionScope _session;
     private readonly ProgramOptions _options;
     private string? _processId;
-    private string? _ending;
     private int _disposed;
 
     internal OwnedProgram(OwnedSessionScope session, Pane pane, ProgramOptions options)
@@ -108,13 +111,6 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// When the exit was read and the output then could not be, the exception
     /// has a <see cref="ProgramResult" /> with the exit and no output in its
     /// <see cref="Exception.Data" /> under <c>LibTmux.ProgramResult</c>.
-    /// </para>
-    /// <para>
-    /// From tmux 3.8 a pane whose process has ended does not say which
-    /// process that was. A pane respawned with another command is told apart
-    /// there all the same. One respawned with the same command is reported as
-    /// the program if it ends before this owner has read its own program's
-    /// exit and the system reused the name of the program's terminal.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The timeout is not positive, or is longer than 49 days.</exception>
@@ -211,7 +207,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// tmux sends the signal only while the pane still runs the process this
     /// owner started. From tmux 3.8 a pane whose terminal is closed does not
     /// report its process, so there tmux compares the terminal and the
-    /// command the pane was started with instead.
+    /// command the pane was started with, and the signal is sent only to a
+    /// process that is still a child of the tmux server.
     /// </para>
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
@@ -323,12 +320,14 @@ public sealed class OwnedProgram : IAsyncDisposable
         // What identifies the program is read in the invocation that starts
         // it. tmux runs these commands with nothing in between, so the
         // process id is the program's even when it exits or closes its
-        // terminal at once.
+        // terminal at once. The hook is set after the respawn, so it never
+        // runs for that one; -q lets the releases without it pass it over.
         Interpret(
             await RunAsync(
                     [
                         BuildRespawnArguments(_options),
                         ["set-option", "-pF", StartOption, StartFormat],
+                        ["set-option", "-pq", "pane-created", $"set-option -p -t {Pane.Id} {RespawnedOption} 1"],
                         ["display-message", "-p", StateFormat],
                     ],
                     cancellationToken)
@@ -364,21 +363,30 @@ public sealed class OwnedProgram : IAsyncDisposable
     }
 
     // The kill runs inside tmux, which names the process only while the pane
-    // is this one, still runs the process this owner started and tmux has not
-    // collected that process, so the id cannot have passed to another one. A
+    // is this one, still runs what this owner started and has no exit. A
     // program that closed its terminal and kept running leaves the pane dead
-    // with no status, and is still signalled. From tmux 3.8 such a pane
-    // reports no process id, so the recorded start is compared there. With
-    // its target gone, run-shell reads the active pane of an attached client
-    // instead, which the comparisons keep from being signalled. The job
-    // succeeds either way, so a program that ends first is not an error.
+    // with no status, and is still signalled. With its target gone, run-shell
+    // reads the active pane of an attached client instead, which the
+    // comparisons keep from being signalled.
+    //
+    // A pane without an exit is not proof that the program runs. tmux 3.8
+    // also forgets the exit when somebody respawns the pane and no process
+    // comes of it, and the process id may have passed to another process by
+    // then. So the job signals only a child of the tmux server. It succeeds
+    // either way: a program that ends first is not an error.
     internal static string TerminationCommand(PaneId pane, string processId)
     {
-        string same = "#{?#{pane_pid},#{==:#{pane_pid}," + processId + "}," + SameStart + "}";
         string uncollected = "#{==:#{pane_dead_status}#{pane_dead_signal},}";
-        string own = "#{&&:#{==:#{pane_id}," + pane + "},#{&&:" + uncollected + "," + same + "}}";
-        return $"/bin/sh -c 'kill -TERM #{{?{own},{processId},}} 2>/dev/null || :'";
+        string own = "#{&&:" + uncollected + "," + IsOwn(pane, processId) + "}";
+        string parent = $"$(grep ^PPid: /proc/{processId}/status || ps -o ppid= -p {processId})";
+        string kill = $"case {parent} in *[!0-9]#{{pid}}|#{{pid}}) kill -TERM {processId};; esac";
+        return $"/bin/sh -c '{{ #{{?{own},{kill},:}}; }} 2>/dev/null || :'";
     }
+
+    // Whether the target is this pane and still the program's.
+    private static string IsOwn(PaneId pane, string processId) =>
+        "#{&&:#{==:#{pane_id}," + pane + "},#{&&:" + SameStart
+        + ",#{?#{pane_pid},#{==:#{pane_pid}," + processId + "},1}}}";
 
     // POSIX fixes the numbers of these signals, so a number tmux prints where
     // the platform has no table of signal names still names one of them.
@@ -427,7 +435,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             || line.Split('|') is not
                 [
                     string pane, string processId, string sameStart,
-                    string dead, string status, string signal, string ended,
+                    string dead, string status, string signal,
                 ])
         {
             throw new TmuxCommandException($"tmux did not report the state of pane {Pane.Id}.", result);
@@ -439,7 +447,6 @@ public sealed class OwnedProgram : IAsyncDisposable
                 $"tmux no longer has pane '{Pane.Id}'.", Pane.Id.ToString());
         }
 
-        string ending = $"{status}|{signal}|{ended}";
         if (Volatile.Read(ref _processId) is not string started)
         {
             // The first read, sent with the start.
@@ -450,9 +457,7 @@ public sealed class OwnedProgram : IAsyncDisposable
                     : throw new TmuxCommandException(
                         $"tmux did not report the process in pane {Pane.Id}.", result));
         }
-        else if (processId.Length > 0
-            ? processId != started
-            : sameStart != "1" || (Volatile.Read(ref _ending) is string known && known != ending))
+        else if (sameStart != "1" || (processId.Length > 0 && processId != started))
         {
             throw new TmuxPaneException(
                 $"Pane {Pane.Id} is running a different process than the program this owner started: "
@@ -464,8 +469,6 @@ public sealed class OwnedProgram : IAsyncDisposable
         {
             return (false, null, null);
         }
-
-        Volatile.Write(ref _ending, ending);
 
         if (signal.Length > 0)
         {

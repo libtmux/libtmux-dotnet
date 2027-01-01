@@ -36,6 +36,15 @@ internal static class TmuxFeatureSupport
             Version < TmuxVersion.Parse("3.6"),
             "An owned program needs tmux 3.6.");
 
+    /// <summary>Skips unless a pane can be respawned without a process.</summary>
+    /// <param name="clearsTerminal">Whether that must also clear the pane's terminal name.</param>
+    internal static void RequireRespawnEmpty(bool clearsTerminal) =>
+        Assert.SkipWhen(
+            Version < TmuxVersion.Parse(clearsTerminal ? "3.8a" : "3.8"),
+            clearsTerminal
+                ? "An emptied pane keeps its terminal name before tmux 3.8a."
+                : "Emptying a pane with respawn-pane -E needs tmux 3.8.");
+
     /// <summary>Skips unless a foreground run-shell returns its output.</summary>
     internal static void RequireCapturedRunShell() =>
         Assert.SkipWhen(

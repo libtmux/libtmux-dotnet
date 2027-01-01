@@ -220,13 +220,23 @@ inside the request that signals it. Once another client respawns the pane,
 
 From tmux 3.8 a pane
 [reports no process ID](https://github.com/tmux/tmux/blob/3.8/format.c#L2580-L2585)
-once its terminal is closed. The library then compares the pane's command and
-the name of its terminal with those recorded at the start, and the exit with
-one it has already read. That tells apart a pane respawned with another
-command. It misses one respawned with the same command, or with none named,
-if the system reuses the name of the program's terminal and the new process
-ends before the owner has read its own program's exit: the new exit is then
-reported as the program's.
+once its terminal is closed. The library also compares the pane's command and
+the name of its terminal with those recorded at the start. Before it sends a
+signal, it checks that the process is still a child of the tmux server, since
+the ID of a process that has ended can pass to another one.
+
+A respawn that names the same command, or none, can keep both, and on tmux 3.8
+itself `respawn-pane -E` always does; from 3.8a that
+[clears the terminal's name](https://github.com/tmux/tmux/blob/3.8a/spawn.c#L460-L462).
+From tmux 3.8 the library therefore also sets the
+[`pane-created`](https://github.com/tmux/tmux/blob/3.8/options-table.c#L2006-L2007)
+hook on the program's pane, where it takes the place of a `pane-created` hook
+set for every pane, and tmux records the respawn in the pane option
+`@lt_respawned`. That record comes late while another hook holds up tmux's
+queue, as one with a slow foreground `run-shell` does. Until then such a
+respawn is not seen: the end of the same command run again can be reported as
+the program's, and on 3.8 an emptied pane can be read and removed as the
+program's.
 
 The session has the user option `@lt_owned_program`, set to the process ID of
 the caller that created it. A session whose owner ended without disposing it
