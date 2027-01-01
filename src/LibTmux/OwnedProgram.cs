@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using LibTmux.Internal;
 using LibTmux.Support;
 
@@ -22,10 +23,6 @@ namespace LibTmux;
 /// </remarks>
 public sealed class OwnedProgram : IAsyncDisposable
 {
-    // A lone word goes to a shell, so the placeholder is two: tmux executes
-    // it directly whatever the server's default shell is.
-    internal static readonly IReadOnlyList<string> Placeholder = ["sleep", "2147483647"];
-
     /// <summary>The session option that marks a session as created for a program.</summary>
     internal const string OwnerOption = "@lt_owned_program";
 
@@ -58,10 +55,11 @@ public sealed class OwnedProgram : IAsyncDisposable
     // client leaves while the hook still runs.
     private const string ProcessPrefix = "@lt_process|";
     private const string RemovedPrefix = "@lt_removed|";
+    private const string WrittenPrefix = "@lt_written|";
     private const string StatePrefix = "@lt_program|";
     private const string StateFormat = StatePrefix
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
-        + "|#{?alternate_on,,#{history_size}}|#{history_limit}|#{pane_pipe}|#{window_activity}";
+        + "|#{history_size}|#{alternate_on}|#{pane_height}|#{pane_pipe}|#{window_activity}";
 
     // tmux sets these for every pane, over what -e gives them.
     private static readonly string[] SetByTmux = ["PATH", "PWD", "SHELL", "TMUX_PANE"];
@@ -78,15 +76,20 @@ public sealed class OwnedProgram : IAsyncDisposable
     private static readonly TimeSpan PipeTimeout = TimeSpan.FromSeconds(30);
     internal static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
     private readonly TmuxCommandDispatcher _process;
+    private readonly string _mark;
     private readonly PaneId _paneId;
     private readonly ProgramOptions _options;
     private Pane? _pane;
     private string? _processId;
+    private readonly Lock _size = new();
+    private int _tallest;
+    private bool _lowered;
     private int _disposed;
 
-    internal OwnedProgram(TmuxCommandDispatcher process, PaneId pane, ProgramOptions options)
+    internal OwnedProgram(TmuxCommandDispatcher process, string mark, PaneId pane, ProgramOptions options)
     {
         _process = process;
+        _mark = mark;
         _paneId = pane;
         _options = options;
     }
@@ -104,6 +107,11 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// tmux 3.7 a pipe makes it rarer for the end of a program's output to
     /// be missing, as <see cref="ProgramResult" /> describes; piping the pane
     /// elsewhere replaces this pipe with that one.
+    /// </para>
+    /// <para>
+    /// The history of the pane starts with one blank row that the library
+    /// wrote, and so does a capture of all of it through this pane. While that
+    /// row is the oldest, tmux has dropped none of the program's.
     /// </para>
     /// </remarks>
     public Pane Pane => _pane ?? throw new InvalidOperationException("The program has not been started.");
@@ -367,6 +375,23 @@ public sealed class OwnedProgram : IAsyncDisposable
         }
     }
 
+    // A color that no other row of the pane can be expected to have.
+    internal static string CreateMark()
+    {
+        byte[] color = RandomNumberGenerator.GetBytes(3);
+        return string.Create(CultureInfo.InvariantCulture, $"38;2;{color[0]};{color[1]};{color[2]}m");
+    }
+
+    // tmux drops the oldest rows of a history and says so on no release before
+    // 3.8. So the placeholder puts a row there first: a blank cell in the
+    // color of the mark, which clearing the screen moves into the history. The
+    // history outlives the placeholder, and its first row is the mark for as
+    // long as nothing was dropped. The cursor moves last and says that tmux
+    // has read all of it. More than one word is executed directly, whatever
+    // the server's default shell is.
+    internal static IReadOnlyList<string> Placeholder(string mark) =>
+        ["/bin/sh", "-c", $"printf '\\033[{mark} \\033[0m\\033[2J\\033[H '; exec sleep 2147483647"];
+
     // One request, whose last command reports the pane: tmux drops the rest of
     // a request when one of its commands fails, so the report says that
     // everything before it worked.
@@ -375,6 +400,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     {
         _pane = await RelationReader.ReadPaneAsync(server, _process, _paneId, cancellationToken)
             .ConfigureAwait(false);
+        await AwaitPlaceholderAsync(cancellationToken).ConfigureAwait(false);
 
         // A session whose owner is gone can be found by the owner option. Its
         // value is the process that created the session, as that process
@@ -431,6 +457,25 @@ public sealed class OwnedProgram : IAsyncDisposable
         }
 
         Interpret(result);
+    }
+
+    // A placeholder that wrote nothing in time has the output reported as one
+    // that may lack rows. A pane that is gone answers with no cursor.
+    [UnsupportedOSPlatform("windows")]
+    private async Task AwaitPlaceholderAsync(CancellationToken cancellationToken)
+    {
+        string format = WrittenPrefix + "#{cursor_x}";
+        await TmuxWait.UntilAsync(
+                async probe => LineAfter(
+                    WrittenPrefix,
+                    await _process
+                        .ExecuteAsync(["display-message", "-p", "-t", _paneId.ToString(), format], probe)
+                        .ConfigureAwait(false)) != "0",
+                CleanupTimeout,
+                TimeSpan.FromMilliseconds(5),
+                throwOnTimeout: false,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     internal static bool IsSetByTmux(string name) => SetByTmux.Contains(name, StringComparer.Ordinal);
@@ -628,7 +673,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             [
                 string pane, string processId, string sameStart,
                 string dead, string status, string signal,
-                string historySize, string historyLimit,
+                string historySize, string alternate, string height,
                 string pipe, string activity,
             ])
         {
@@ -653,33 +698,53 @@ public sealed class OwnedProgram : IAsyncDisposable
         // knows it before the pane is dead while there is output it has not
         // read, and a child that keeps the terminal open can make that last.
         bool closed = dead == "1";
-        bool historyCut = HistoryIsCut(historySize, historyLimit, _options.MaxOutputLines);
+
+        // tmux deletes the rows below the cursor when a pane gets lower, and
+        // keeps no record of it.
+        int rows = Number(height);
+        lock (_size)
+        {
+            _lowered |= rows < _tallest;
+            _tallest = Math.Max(_tallest, rows);
+        }
+
+        int history = Number(historySize);
+        bool hidden = alternate == "1";
+        bool piped = pipe == "1";
         if (status.Length == 0 && signal.Length == 0)
         {
-            return new PaneState(false, closed, null, null, historyCut, pipe == "1", activity);
+            return new PaneState(false, closed, null, null, history, hidden, piped, activity);
         }
 
         if (signal.Length > 0)
         {
-            return new PaneState(true, closed, null, SignalName(signal), historyCut, pipe == "1", activity);
+            return new PaneState(true, closed, null, SignalName(signal), history, hidden, piped, activity);
         }
 
-        return int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out int code)
-            ? new PaneState(true, closed, code, null, historyCut, pipe == "1", activity)
-            : throw new TmuxCommandException(
-                $"tmux reported the exit status '{status}' for pane {_paneId}.", result);
+        return new PaneState(true, closed, Number(status), null, history, hidden, piped, activity);
+
+        int Number(string reported) =>
+            int.TryParse(reported, NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+                ? number
+                : throw new TmuxCommandException(
+                    $"tmux reported '{reported}' where pane {_paneId} has a number.", result);
     }
 
-    // A capture reads as many rows of history as it may return lines. tmux
-    // drops the oldest tenth of a full history and does not count it, so a
-    // history that is within a tenth of its limit may have lost rows. A limit
-    // of 0 keeps none, and nothing then says how many there were. There is no
-    // size while the alternate screen hides the rows of the normal one.
-    internal static bool HistoryIsCut(string size, string limit, int captured) =>
-        !int.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out int rows)
-        || !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out int most)
-        || rows > captured
-        || rows > most - Math.Max(most / 10, 1);
+    // Read after the output: a row that was dropped does not come back, so a
+    // mark that is there now was there then.
+    [UnsupportedOSPlatform("windows")]
+    private async Task<bool> HistoryIsWholeAsync(CancellationToken cancellationToken)
+    {
+        TmuxCommandResult result = await _process
+            .ExecuteAsync(
+                [
+                    "capture-pane", "-p", "-e", "-J", "-S", "-", "-E", "-#{history_size}",
+                    "-t", _paneId.ToString(),
+                ],
+                cancellationToken)
+            .ConfigureAwait(false);
+        return result.StandardOutputLines is [string oldest, ..] && oldest.Contains(_mark, StringComparison.Ordinal);
+    }
 
     // The state is read after the capture, in the same request: a pane that
     // still runs the program then ran it when it was captured.
@@ -691,7 +756,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         TmuxCommandResult result = await _process
             .ExecuteGroupAsync(
                 [
-                    ["capture-pane", "-p", "-J", "-S", $"-{_options.MaxOutputLines}", "-t", pane],
+                    ["capture-pane", "-p", "-J", "-S", $"-{_options.MaxOutputLines + 1}", "-t", pane],
                     ["display-message", "-p", "-t", pane, StateFormat],
                 ],
                 cancellationToken)
@@ -699,14 +764,23 @@ public sealed class OwnedProgram : IAsyncDisposable
         PaneState state = await InterpretAsync(result, "capture-pane", cancellationToken).ConfigureAwait(false);
         List<string> lines = [.. result.StandardOutputLines];
         int count = lines.FindLastIndex(static line => line.StartsWith(StatePrefix, StringComparison.Ordinal));
+        if (count < 0)
+        {
+            count = lines.Count;
+        }
+
         while (count > 0 && lines[count - 1].Length == 0)
         {
             count--;
         }
 
+        // The mark is one blank cell. It is in the history the capture reads,
+        // ahead of the program's rows, unless that has more of them.
+        bool whole = count > 0 && lines[0] == " " && state.History <= _options.MaxOutputLines + 1
+            && await HistoryIsWholeAsync(cancellationToken).ConfigureAwait(false);
         (IReadOnlyList<string> output, int omittedLines, int omittedBytes) = Pane.BoundOutput(
-            [.. lines.Take(count)], _options.MaxOutputLines, _options.MaxOutputBytes);
-        return (output, omittedLines, omittedBytes, state.HistoryCut || !state.Closed);
+            [.. lines.Take(count).Skip(whole ? 1 : 0)], _options.MaxOutputLines, _options.MaxOutputBytes);
+        return (output, omittedLines, omittedBytes, !whole || _lowered || state.Hidden || !state.Closed);
     }
 
     // What tmux reports of the pane at one moment.
@@ -715,7 +789,8 @@ public sealed class OwnedProgram : IAsyncDisposable
         bool Closed,
         int? Status,
         string? Signal,
-        bool HistoryCut,
+        int History,
+        bool Hidden,
         bool Piped,
         string Activity);
 }
@@ -726,8 +801,9 @@ public sealed class OwnedProgram : IAsyncDisposable
 /// The end of what a program wrote can be missing from
 /// <see cref="Output" /> when the program exits right after writing. That
 /// happens on every tmux release measured, 3.8 included, and more often
-/// before 3.7. Output that was on the screen before the program exited is
-/// kept, and the exit status and signal are exact.
+/// before 3.7. <see cref="OutputTruncated" /> does not cover that. Output
+/// that was on the screen before the program exited is kept, and the exit
+/// status and signal are exact.
 /// </para>
 /// <para>versionadded: 0.6.0</para>
 /// </remarks>
@@ -741,18 +817,27 @@ public sealed class OwnedProgram : IAsyncDisposable
 /// <param name="Output">Bounded rendered lines the pane held when the program ended, newest last.</param>
 public sealed record ProgramResult(int? ExitStatus, string? Signal, IReadOnlyList<string> Output)
 {
-    /// <summary>Gets whether older output than <see cref="Output" /> was left out, or may have been.</summary>
+    /// <summary>Gets whether the output lacks lines of the program, or may lack some.</summary>
     /// <remarks>
-    /// False means that neither tmux nor the output limits dropped an older
-    /// line. True is certain when an output limit was reached. It is also
-    /// true once the program filled nine tenths of the pane's history, tmux's
-    /// <c>history-limit</c>, and always when that limit is 0: tmux drops the
-    /// oldest lines of a full history and does not say so. It is true when
-    /// the program ended on the alternate screen, which full-screen programs
-    /// use: that screen is then in the place of the last lines before it. And
-    /// it is true when a child the program left behind still had the terminal
-    /// open as the output was read, since tmux can then have output it has not
-    /// read.
+    /// <para>
+    /// False means that the output limits left no older line out and that
+    /// tmux still had every row the program's output moved into the pane's
+    /// history. True is certain when an output limit was reached. It is also
+    /// true once tmux has dropped rows, because the history reached its
+    /// <c>history-limit</c> or was cleared, whoever cleared it. It is always
+    /// true when that limit is 0 or the <c>scroll-on-clear</c> option is off,
+    /// since nothing then shows whether rows were dropped.
+    /// </para>
+    /// <para>
+    /// It is true as well when the program ended on the alternate screen,
+    /// which full-screen programs use: that screen is then in the place of
+    /// the last lines before it. It is true when a child the program left
+    /// behind still had the terminal open as the output was read, since tmux
+    /// can then have output it has not read. And it is true once a wait or a
+    /// capture has found the pane lower than before, since tmux then deletes
+    /// the rows below the cursor. A pane that got lower and higher again
+    /// between two such looks is not noticed; a wait looks 20 times a second.
+    /// </para>
     /// </remarks>
     public bool OutputTruncated { get; init; }
 

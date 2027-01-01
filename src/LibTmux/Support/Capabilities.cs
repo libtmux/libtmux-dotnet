@@ -257,7 +257,7 @@ internal static class Capabilities
                 new("pipe-pane", "-O"),
                 new("respawn-pane", "-k"),
                 new("display-message", "-p"),
-                new("capture-pane", "-p", "-J", "-S"),
+                new("capture-pane", "-p", "-e", "-J", "-S", "-E"),
                 new("run-shell", "-t"),
                 new("if-shell", "-F"),
                 new("kill-pane"),

@@ -433,6 +433,8 @@ public sealed partial class Server
         ServerGeneration? running = await ProgramDaemonAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
+        string mark = OwnedProgram.CreateMark();
+
         // What a cancelled start created can be removed only once tmux has
         // named it, so a request that creates something is not dropped at once.
         using CancellationTokenSource answer = new();
@@ -448,7 +450,7 @@ public sealed partial class Server
                         },
                         TmuxCreationReceipt.Format),
                     "--",
-                    .. OwnedProgram.Placeholder,
+                    .. OwnedProgram.Placeholder(mark),
                 ],
                 answer.Token,
                 running)
@@ -463,7 +465,7 @@ public sealed partial class Server
         }
 
         var program = new OwnedProgram(
-            Connection!.CreateProcessDispatcher(receipt.Generation), receipt.PaneId, options);
+            Connection!.CreateProcessDispatcher(receipt.Generation), mark, receipt.PaneId, options);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();

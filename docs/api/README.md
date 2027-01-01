@@ -1036,7 +1036,7 @@ modes differ.
 | `LibTmux.ProgramResult.OmittedOutputBytes` | Gets a lower bound for the UTF-8 bytes of older output left out. |
 | `LibTmux.ProgramResult.OmittedOutputLines` | Gets a lower bound for the number of older lines left out. |
 | `LibTmux.ProgramResult.Output` | Bounded rendered lines the pane held when the program ended, newest last. |
-| `LibTmux.ProgramResult.OutputTruncated` | Gets whether older output than was left out, or may have been. |
+| `LibTmux.ProgramResult.OutputTruncated` | Gets whether the output lacks lines of the program, or may lack some. |
 | `LibTmux.ProgramResult.Signal` | The signal that ended the program, or null when it exited: a name without the SIG prefix, such as TERM, for the signals whose numbers POSIX fixes and wherever tmux reports names, and otherwise the number tmux reports. |
 | `LibTmux.ProgramResult.Succeeded` | Gets whether the program exited with status 0. |
 | `LibTmux.Query.QueryDocument.RequiredSnapshotDepth` | Gets the snapshot depth this predicate needs to evaluate. |

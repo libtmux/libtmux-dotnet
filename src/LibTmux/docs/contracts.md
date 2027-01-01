@@ -207,12 +207,28 @@ The exception is `after-capture-pane`: what it prints, or tmux's message that
 it failed, ends up at the end of the program's output.
 
 `ProgramResult.Output` is the pane's rendered text within the line and byte
-limits of `ProgramOptions`, newest last. `OutputTruncated` says whether older
-output was left out or may have been: tmux drops the oldest lines of a pane
-that has reached its `history-limit` and does not count them, so the omitted
-counts are lower bounds. It is also true when the program ended on the
-alternate screen, which then stands in the place of the last lines before it,
-and when a child the program left behind still had its terminal open.
+limits of `ProgramOptions`, newest last. `OutputTruncated` is false only while
+nothing says that lines are missing. It is true when:
+
+- an output limit left lines out;
+- tmux dropped the oldest rows, because the history reached its
+  `history-limit`, or the history was cleared;
+- the history cannot show that, with a `history-limit` of 0 or
+  `scroll-on-clear` off;
+- the program ended on the alternate screen, which then stands in the place
+  of the last lines before it;
+- a child the program left behind still had its terminal open when the output
+  was read;
+- a wait or a capture found the pane lower than before, since tmux then
+  [deletes the rows below the cursor](https://github.com/tmux/tmux/blob/3.8/screen.c#L433-L444).
+  A pane that got lower and higher again between two looks is not noticed.
+
+The omitted counts are lower bounds: they count only lines that were read.
+
+tmux before 3.8 does not count the rows it drops, so the library puts one
+blank row at the start of the pane's history before the program starts. While
+that row is the oldest, tmux has dropped none. It is not in `Output`, but a
+capture of the whole history through `OwnedProgram.Pane` begins with it.
 
 The end of what a program writes can be missing from `Output` when the program
 exits right after writing, on every tmux release measured (3.8 included) and

@@ -357,12 +357,113 @@ public sealed class ProgramTests
         Assert.True(smallest.OmittedOutputBytes > 0);
     }
 
-    // tmux does not count the rows it drops from a full history.
+    // Nothing but the program's rows is in the output, whatever the width.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(1)]
+    [InlineData(80)]
+    public async Task Output_is_what_the_program_wrote(int width)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using OwnedProgram silent = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "exit 0"]) { Width = width }, token);
+        ProgramResult nothing = await silent.WaitAsync(TestBudget.Settle, token);
+        await using OwnedProgram blank = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo ' '; echo; echo b; read reply"]) { Width = width }, token);
+        ProgramResult rows = await ReleaseAsync(blank, "b", token);
+
+        Assert.Empty(nothing.Output);
+        Assert.False(nothing.OutputTruncated);
+        Assert.Equal([" ", "", "b"], rows.Output);
+        Assert.False(rows.OutputTruncated);
+    }
+
+    // The program is not started before the pane has what shows that nothing
+    // was dropped, however long that takes.
+    [UnixFact]
+    public async Task Output_is_whole_when_the_pane_was_slow_to_get_ready()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                """
+                case " $* " in
+                *new-session*)
+                    left=$#
+                    while [ "$left" -gt 0 ]; do
+                        word=$(printf '%s' "$1" | sed 's/printf/sleep 2; printf/'); shift
+                        set -- "$@" "$word"; left=$((left - 1))
+                    done ;;
+                esac
+                """,
+                token);
+
+            await using OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions("/bin/sh", ["-c", "echo all; read reply"]), token);
+            ProgramResult result = await ReleaseAsync(program, "all", token);
+
+            Assert.Equal(["all"], result.Output);
+            Assert.False(result.OutputTruncated);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // The library finds dropped rows by a row with one blank, which these
+    // programs print too. The long line of the second takes up 32 rows, so a
+    // capture of few lines starts far below the first row.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(130, 3, 1000)]
+    [InlineData(50, 320, 10)]
+    public async Task Blank_rows_of_the_program_do_not_hide_that_others_are_gone(int blank, int length, int maxLines)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "history-limit", "100"], token)).ExitCode);
+        string last = new('x', length);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh",
+                ["-c", $"i=1; while [ $i -le {blank} ]; do echo ' '; i=$((i+1)); done; echo {last}; read reply"])
+            {
+                Width = 10,
+                MaxOutputLines = maxLines,
+            },
+            token);
+        ProgramResult result = await ReleaseAsync(program, last, token);
+
+        Assert.Equal(" ", result.Output[0]);
+        Assert.Equal(last, result.Output[^1]);
+        Assert.Equal((true, 0), (result.OutputTruncated, result.OmittedOutputLines));
+    }
+
+    // tmux says on no release before 3.8 that it dropped rows from a full history.
     [Theory(
         Skip = "Requires a Unix process environment.",
         SkipType = typeof(UnixTestEnvironment),
         SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
     [InlineData(60, 2000, false)]
+    [InlineData(980, 1000, false)]
     [InlineData(1500, 2000, true)]
     [InlineData(3000, 2000, true)]
     [InlineData(300, 100, true)]
@@ -386,6 +487,93 @@ public sealed class ProgramTests
         Assert.Equal(truncated, result.OutputTruncated);
         Assert.Equal(truncated, result.Output[0] != "line-1");
         Assert.Equal($"line-{printed}", result.Output[^1]);
+    }
+
+    // Another client changes the pane after the program wrote its rows. The
+    // history of 100 rows holds 60 of them and has lost some of 130. A pane
+    // that gets higher takes rows back from it.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(60, false, "resize-window -x 120 -y 60 -t {0}")]
+    [InlineData(60, false, "resize-window -x 40 -t {0}")]
+    [InlineData(130, true, "resize-window -x 120 -y 60 -t {0}")]
+    [InlineData(60, true, "clear-history -t {0}")]
+    [InlineData(60, true, "clear-history -t {0} ; resize-window -x 120 -y 60 -t {0}")]
+    public async Task Output_says_that_lines_are_gone_after_its_pane_was_changed(
+        int printed,
+        bool truncated,
+        string change)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "history-limit", "100"], token)).ExitCode);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh",
+                ["-c", $"i=1; while [ $i -le {printed} ]; do echo line-$i; i=$((i+1)); done; read reply"]),
+            token);
+        await TmuxWait.UntilAsync(
+            async probe => (await program.CaptureAsync(probe)).Contains($"line-{printed}"),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        await ChangeAsync(raw, program, change, token);
+        ProgramResult result = await ReleaseAsync(program, $"line-{printed}", token);
+
+        Assert.Equal(truncated, result.OutputTruncated);
+        Assert.Equal(truncated, result.Output[0] != "line-1");
+        Assert.Equal(0, result.OmittedOutputLines);
+    }
+
+    // The program leaves its cursor on the first row, as one that repaints
+    // its screen does. tmux deletes the rows under it when the pane gets lower.
+    [UnixFact]
+    public async Task Output_below_the_cursor_that_a_lower_pane_cut_off_says_so()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh", ["-c", "i=1; while [ $i -le 20 ]; do echo line-$i; i=$((i+1)); done; printf '\\033[H'; read reply"]),
+            token);
+        await TmuxWait.UntilAsync(
+            async probe => await FormatAsync(raw, program, "#{cursor_y}", probe) == "0"
+                && (await program.CaptureAsync(probe)).Contains("line-20"),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        await ChangeAsync(raw, program, "resize-window -y 5 -t {0}", token);
+        ProgramResult result = await ReleaseAsync(program, "line-2", token);
+
+        Assert.DoesNotContain("line-20", result.Output);
+        Assert.True(result.OutputTruncated);
+    }
+
+    // The row that shows what was dropped is moved into the history by
+    // clearing the screen, which this option stops.
+    [UnixFact]
+    public async Task Output_may_be_incomplete_where_clearing_the_screen_does_not_scroll()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "scroll-on-clear", "off"], token)).ExitCode);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo all; read reply"]), token);
+        ProgramResult result = await ReleaseAsync(program, "all", token);
+
+        Assert.Equal(["all"], result.Output);
+        Assert.True(result.OutputTruncated);
     }
 
     // The child ignores the hangup and keeps the terminal open. It ends by
@@ -727,7 +915,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        const string line = "@lt_program|%1|1|1|1|0||0|2000|0|0";
+        const string line = "@lt_program|%1|1|1|1|0||0|0|24|0|0";
 
         await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "echo \"$1\"; read reply; exit 7", "sh", line]), token);
@@ -1343,6 +1531,26 @@ public sealed class ProgramTests
         RawTmuxResult result = await raw.ExecuteAsync(["display-message", "-p", "-t", pane, format], token);
         Assert.Equal(0, result.ExitCode);
         return result.StandardOutputText.Trim();
+    }
+
+    // Connects through a script that changes what it is given and then runs tmux.
+    private static async Task<Server> ConnectThroughAsync(
+        RawTmuxTestContext raw,
+        DirectoryInfo directory,
+        string script,
+        CancellationToken token)
+    {
+        string path = Path.Combine(directory.FullName, "tmux");
+        await File.WriteAllTextAsync(path, $"#!/bin/sh\n{script}\nexec '{raw.TmuxBinaryPath}' \"$@\"\n", token);
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return await Server.ConnectAsync(
+            new ServerConnectionOptions
+            {
+                TmuxBinaryPath = path,
+                SocketPath = raw.SocketPath,
+                ConfigurationFile = "/dev/null",
+            },
+            token);
     }
 
     private static Task<Server> ConnectAsync(
