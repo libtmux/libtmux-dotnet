@@ -573,7 +573,7 @@ public sealed class OwnedProgram : IAsyncDisposable
 
     // Whether the target is this pane and still the program's. A start that
     // failed may not have learned the process.
-    private static string IsOwn(PaneId pane, string? processId) =>
+    internal static string IsOwn(PaneId pane, string? processId) =>
         "#{&&:#{==:#{pane_id}," + pane + "},"
         + (processId is null
             ? "#{==:#{" + RespawnedOption + "},}"

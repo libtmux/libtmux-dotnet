@@ -1078,6 +1078,80 @@ public sealed class ProgramTests
             await FormatAsync(raw, pane, "#{pane_pid}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}", token));
     }
 
+    // tmux evaluates the guard of a signal and a removal. Each part of it
+    // refuses by itself.
+    [UnixFact]
+    public async Task The_guard_of_a_signal_and_a_removal_refuses_whatever_does_not_match()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "read reply; exit 7"]), token);
+        await using OwnedProgram other = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        PaneId id = program.Pane.Id;
+        string pane = id.ToString();
+        string processId = await FormatAsync(raw, pane, "#{pane_pid}", token);
+        string start = await FormatAsync(raw, pane, "#{@lt_program_start}", token);
+
+        Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
+        Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, null), token));
+        Assert.Contains(
+            "kill",
+            await ExpandAsync(raw, pane, OwnedProgram.TerminationCommand(id, processId), token),
+            StringComparison.Ordinal);
+
+        // Another process, and another pane that has all the rest.
+        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId + "0"), token));
+        string neighbor = await FormatAsync(raw, other, "#{pane_pid}", token);
+        Assert.Equal("1", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(other.Pane.Id, neighbor), token));
+        Assert.Equal("0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(id, neighbor), token));
+        Assert.Equal("0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(id, null), token));
+
+        await ChangeAsync(raw, program, "set-option -p -t {0} @lt_program_start other", token);
+        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-p", "-t", pane, "@lt_program_start", start], token)).ExitCode);
+        await ChangeAsync(raw, program, "set-option -p -t {0} @lt_respawned 1", token);
+        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
+        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, null), token));
+        await ChangeAsync(raw, program, "set-option -pu -t {0} @lt_respawned", token);
+
+        // Once the exit is known, the process id may be another program's.
+        await program.Pane.SendEnterAsync(token);
+        await WaitForStatusAsync(raw, pane, "7", token);
+        Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
+        Assert.DoesNotContain(
+            "kill",
+            await ExpandAsync(raw, pane, OwnedProgram.TerminationCommand(id, processId), token),
+            StringComparison.Ordinal);
+    }
+
+    // The hook runs the same command again once disposal has read the pane for
+    // the last time, before it asks tmux to remove it.
+    [UnixFact]
+    public async Task A_pane_respawned_between_the_last_read_and_the_removal_is_left_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string pane = program.Pane.Id.ToString();
+        string own = await FormatAsync(raw, pane, "#{pane_pid}", token);
+        string then = "set-option -gF @reads '#{e|+|:#{@reads},1}' ; "
+            + $"if-shell -F '#{{==:#{{@reads}},2}}' 'respawn-pane -k -t {pane}'";
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "@reads", "0"], token)).ExitCode);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", then], token)).ExitCode);
+
+        await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-gu", "after-display-message"], token)).ExitCode);
+
+        string[] left = (await FormatAsync(raw, pane, "#{pane_pid}|#{pane_dead}", token)).Split('|');
+        Assert.NotEqual(own, left[0]);
+        Assert.Equal("0", left[1]);
+    }
+
     // tmux 3.8 no longer names the process once it has ended, and keeps no
     // record of a respawn that came from a user's own event hook. The system
     // may give the terminal the same name, as the start record says here.
@@ -1702,6 +1776,20 @@ public sealed class ProgramTests
         RawTmuxResult result = await raw.ExecuteAsync(["display-message", "-p", "-t", pane, format], token);
         Assert.Equal(0, result.ExitCode);
         return result.StandardOutputText.Trim();
+    }
+
+    // Expands a format as the commands that act on a condition do.
+    // display-message also replaces what looks like a date in it, and a pane
+    // id does.
+    private static async Task<string> ExpandAsync(
+        RawTmuxTestContext raw,
+        string pane,
+        string format,
+        CancellationToken token)
+    {
+        RawTmuxResult result = await raw.ExecuteAsync(["set-option", "-pF", "-t", pane, "@expanded", format], token);
+        Assert.Equal(0, result.ExitCode);
+        return await FormatAsync(raw, pane, "#{@expanded}", token);
     }
 
     // Connects through a script that changes what it is given and then runs tmux.
