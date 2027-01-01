@@ -492,6 +492,36 @@ public sealed class ProgramTests
         Assert.Equal(["\"sleep 60\""], left.StandardOutputLines);
     }
 
+    // The hook holds the request back after tmux has created the session, so
+    // the cancellation comes while the session exists and is not yet named.
+    [UnixFact]
+    public async Task A_cancelled_start_removes_what_tmux_had_created_for_it()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+        string created = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(
+                ["set-hook", "-g", "after-new-session", $"run-shell 'touch {created}; sleep 1'"], token)).ExitCode);
+
+        Task<OwnedProgram> start = server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), cancel.Token);
+        await TmuxWait.UntilAsync(
+            _ => Task.FromResult(File.Exists(created)),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(5),
+            cancellationToken: token);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => start);
+
+        File.Delete(created);
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+    }
+
     // One process per command: tmux refuses a command longer than one of its
     // messages there, which fails the start after the session exists.
     [UnixFact]

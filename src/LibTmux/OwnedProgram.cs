@@ -66,7 +66,7 @@ public sealed class OwnedProgram : IAsyncDisposable
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
-    private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
     private readonly TmuxCommandDispatcher _process;
     private readonly PaneId _paneId;
     private readonly ProgramOptions _options;

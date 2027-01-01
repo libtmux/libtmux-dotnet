@@ -398,7 +398,10 @@ public sealed partial class Server
 
     /// <summary>Starts a program in a session created for it and takes ownership of both.</summary>
     /// <param name="options">The program, its terminal and its output limits.</param>
-    /// <param name="cancellationToken">Cancels the start; a pane already created for it is removed.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the start. tmux is then given up to five seconds to name what it
+    /// created, which is removed.
+    /// </param>
     /// <returns>An owner that removes the program and its pane when disposed.</returns>
     /// <remarks>
     /// <para>
@@ -428,6 +431,13 @@ public sealed partial class Server
     {
         ArgumentNullException.ThrowIfNull(options);
         OwnedProgram.Require(await ProgramVersionAsync(cancellationToken).ConfigureAwait(false));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // What a cancelled start created can be removed only once tmux has
+        // named it, so a request that creates something is not dropped at once.
+        using CancellationTokenSource answer = new();
+        using CancellationTokenRegistration cancelled = cancellationToken.Register(
+            () => answer.CancelAfter(OwnedProgram.CleanupTimeout));
         TmuxCommandResult result = await Dispatch(
                 [
                     .. BuildNewSessionArguments(
@@ -440,7 +450,7 @@ public sealed partial class Server
                     "--",
                     .. OwnedProgram.Placeholder,
                 ],
-                cancellationToken)
+                answer.Token)
             .ConfigureAwait(false);
 
         // The receipt says that tmux made the session. An after-new-session
@@ -455,9 +465,11 @@ public sealed partial class Server
             Connection!.CreateProcessDispatcher(receipt.Generation), receipt.PaneId, options);
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Server daemon = await RediscoverCurrentGenerationAsync(cancellationToken, receipt.Generation)
                 .ConfigureAwait(false);
-            await program.StartAsync(daemon, cancellationToken).ConfigureAwait(false);
+            await program.StartAsync(daemon, answer.Token).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             return program;
         }
         catch (Exception failure)
