@@ -113,6 +113,41 @@ internal sealed class MaterializationQuery
             .ConfigureAwait(false);
     }
 
+    /// <summary>Fetches the row of one target and ignores what a user's hook adds to the answer.</summary>
+    /// <param name="dispatcher">Sends the command.</param>
+    /// <param name="listCommand">The <c>list-*</c> subcommand naming the projection.</param>
+    /// <param name="target">The tmux identifier to read.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The row, whose fields are empty when tmux no longer has the target.</returns>
+    /// <remarks>
+    /// tmux prints what an <c>after-display-message</c> hook prints with the
+    /// command's own output and exits with the hook's failure. The row is
+    /// found by the separators it is framed in, and a complete row is the
+    /// answer whatever the exit code is.
+    /// </remarks>
+    [UnsupportedOSPlatform("windows")]
+    internal async Task<IReadOnlyDictionary<string, string?>> FetchAmongHooksAsync(
+        TmuxCommandDispatcher dispatcher,
+        string listCommand,
+        string target,
+        CancellationToken cancellationToken)
+    {
+        FormatProjection projection = CreateProjection(listCommand);
+        TmuxCommandResult result = await dispatcher
+            .ExecuteAsync(
+                ["display-message", "-p", "-t", target, FormatProjection.RowSeparator + projection.Template],
+                cancellationToken)
+            .ConfigureAwait(false);
+        ReadOnlyMemory<byte> row = SeparatedRowFramer.FindRow(result.StandardOutput, projection);
+        if (row.IsEmpty)
+        {
+            TmuxCommandFailure.ThrowIfFailed(result, "display-message");
+            throw new TmuxProtocolException("tmux did not report a complete row.", TmuxDispatchState.Dispatched);
+        }
+
+        return Materializer.MaterializeFormatFields(_context, row.Span, projection, out _)[0];
+    }
+
     [UnsupportedOSPlatform("windows")]
     internal Task<IReadOnlyDictionary<string, string?>?> FetchSessionByExactNameAsync(
         string exactName,

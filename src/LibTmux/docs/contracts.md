@@ -174,7 +174,9 @@ else, or a hook, opened in the session or moved there stays, and keeps the
 session. The program's pane is removed wherever it was moved to; a session
 that shows nothing but the program's window, through `link-window` or
 `new-session -t`, ends with it. A failed start and a cancelled run remove the
-same.
+same. What they cannot remove is a session that tmux created without naming
+it, as when a busy server
+[cuts its reply short](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140).
 
 A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
@@ -186,7 +188,13 @@ within 65536 UTF-8 bytes (`MaxOutputLines`, `MaxOutputBytes`).
 
 A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
 `WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
-`program-owned` before anything is sent, so no session is created.
+`program-owned` before a session is created.
+
+A hook the user set on a command that the library sends here, such as
+`after-new-session`, `after-set-option` or `after-display-message`, can print,
+fail, or add a window or pane without changing how the program is reported.
+The exception is `after-capture-pane`: what it prints, or tmux's message that
+it failed, ends up at the end of the program's output.
 
 `ProgramResult.Output` is the pane's rendered text within the line and byte
 limits of `ProgramOptions`, newest last. The end of what a program writes can

@@ -163,13 +163,14 @@ internal sealed class TmuxDialect : MultiplexerDialect
             cancellationToken);
 
     /// <summary>Runs commands in a tmux process of their own, never over the shared control client.</summary>
+    /// <remarks>Nothing but the commands is asked, so their output starts the answer.</remarks>
     internal Task<TmuxCommandResult> ExecuteGuardedOnProcessAsync(
         ServerGeneration expected,
         IReadOnlyList<IReadOnlyList<string>> commands,
         CancellationToken cancellationToken) =>
         RunGuardedAsync(
             commands,
-            (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, mayStopServer: true),
+            (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, reportGeneration: false, mayStopServer: true),
             cancellationToken);
 
     internal Task<TmuxCommandResult> ExecuteGuardedStopAsync(

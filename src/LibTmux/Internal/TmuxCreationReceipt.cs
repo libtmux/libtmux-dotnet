@@ -18,16 +18,23 @@ internal readonly record struct TmuxCreationReceipt(
             throw new TmuxCommandException("tmux did not report exactly one creation receipt.", result);
         }
 
-        string[] fields = result.StandardOutputLines[0].Split('\t');
-        if (fields.Length != 5
-            || !SessionId.TryParse(fields[1], out SessionId sessionId)
-            || !WindowId.TryParse(fields[2], out WindowId windowId)
-            || !PaneId.TryParse(fields[3], out PaneId paneId)
-            || !int.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out int windowIndex))
-        {
-            throw new TmuxCommandException("tmux reported a malformed creation receipt.", result);
-        }
+        return Read(result.StandardOutputLines[0])
+            ?? throw new TmuxCommandException("tmux reported a malformed creation receipt.", result);
+    }
 
-        return new TmuxCreationReceipt(TmuxConnection.ParseGeneration(fields[0]), sessionId, windowId, paneId, windowIndex);
+    /// <summary>Finds the receipt among lines a user's hook may have printed next to it.</summary>
+    internal static TmuxCreationReceipt? Find(TmuxCommandResult result) =>
+        result.StandardOutputLines.Select(Read).FirstOrDefault(static receipt => receipt is not null);
+
+    private static TmuxCreationReceipt? Read(string line)
+    {
+        string[] fields = line.Split('\t');
+        return fields.Length == 5
+            && SessionId.TryParse(fields[1], out SessionId sessionId)
+            && WindowId.TryParse(fields[2], out WindowId windowId)
+            && PaneId.TryParse(fields[3], out PaneId paneId)
+            && int.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out int windowIndex)
+                ? new TmuxCreationReceipt(TmuxConnection.ParseGeneration(fields[0]), sessionId, windowId, paneId, windowIndex)
+                : null;
     }
 }

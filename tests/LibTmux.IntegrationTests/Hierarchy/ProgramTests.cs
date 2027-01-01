@@ -217,14 +217,14 @@ public sealed class ProgramTests
         Assert.Contains(other, left);
     }
 
-    // One process per command, so the arguments cross a real argv on every
-    // release; the control client carries them as a quoted line instead.
+    // The start goes through a tmux process also where the library keeps a
+    // control client, so the arguments cross a real argv on every release.
     [UnixFact]
     public Task Arguments_reach_the_program_unchanged() =>
         AssertLiteralArgumentsAsync(processTransport: true);
 
     [UnixFact]
-    public async Task Arguments_reach_the_program_unchanged_through_the_control_client()
+    public async Task Arguments_reach_the_program_unchanged_beside_a_control_client()
     {
         TmuxFeatureSupport.RequireControl();
         await AssertLiteralArgumentsAsync(processTransport: false);
@@ -400,6 +400,96 @@ public sealed class ProgramTests
         Assert.Equal(5, result.ExitStatus);
         Assert.Equal("the work failed", failure.Message);
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+    }
+
+    // tmux runs a user's hook next to the command it follows, and the hook's
+    // output and failure arrive with the command's own. It also waits for the
+    // hook, and a short program has ended by then.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("sleep 0.1; exit 1")]
+    [InlineData("sleep 0.1; echo printed")]
+    public async Task A_hook_that_fails_or_prints_does_not_change_the_result(string hook)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        foreach (string command in new[] { "new-session", "set-option", "pipe-pane", "display-message", "kill-pane" })
+        {
+            Assert.Equal(
+                0,
+                (await raw.ExecuteAsync(["set-hook", "-g", "after-" + command, $"run-shell '{hook}'"], token))
+                    .ExitCode);
+        }
+
+        ProgramResult result = await server.WithProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo out; sleep 1; exit 7"]),
+            static (program, work) => program.WaitAsync(TestBudget.Settle, work),
+            token);
+        ProgramResult atOnce = await server.WithProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "exit 5"]),
+            static (program, work) => program.WaitAsync(TestBudget.Settle, work),
+            token);
+        OwnedProgram running = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        await running.TerminateAsync(token);
+        ProgramResult ended = await running.WaitAsync(TestBudget.Settle, token);
+        await running.DisposeAsync();
+
+        RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+        Assert.Equal((7, null), (result.ExitStatus, result.Signal));
+        Assert.Equal(["out"], result.Output);
+        Assert.Equal((5, null), (atOnce.ExitStatus, atOnce.Signal));
+        Assert.Equal((null, "TERM"), (ended.ExitStatus, ended.Signal));
+        Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+    }
+
+    // The line looks like the answer the owner reads the pane's state from.
+    [UnixFact]
+    public async Task A_program_that_prints_what_tmux_answers_is_reported_as_it_ended()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        const string line = "@lt_program|%1|1|1|1|0||0|2000";
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo \"$1\"; read reply; exit 7", "sh", line]), token);
+        ProgramResult result = await ReleaseAsync(program, line, token);
+
+        Assert.Equal(7, result.ExitStatus);
+        Assert.Equal([line], result.Output);
+    }
+
+    // The hook makes another pane the active one before the program starts.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("split-window -h 'sleep 60'")]
+    [InlineData("split-window -d -h 'sleep 60'")]
+    public async Task A_hook_that_splits_the_new_window_does_not_take_the_programs_place(string hook)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-new-session", hook], token)).ExitCode);
+
+        OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo out; read reply; exit 7"]), token);
+        ProgramResult result = await ReleaseAsync(program, "out", token);
+        await program.DisposeAsync();
+
+        RawTmuxResult left = await raw.ExecuteAsync(
+            ["list-panes", "-a", "-f", "#{!=:#{session_name}," + raw.SessionName + "}", "-F", "#{pane_start_command}"],
+            token);
+        Assert.Equal(7, result.ExitStatus);
+        Assert.Equal(["out"], result.Output);
+        Assert.Equal(["\"sleep 60\""], left.StandardOutputLines);
     }
 
     // One process per command: tmux refuses a command longer than one of its

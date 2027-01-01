@@ -67,6 +67,30 @@ internal static class SeparatedRowFramer
         return rows;
     }
 
+    /// <summary>Cuts a row that starts with a separator out of the text around it.</summary>
+    /// <param name="payload">Raw bytes tmux wrote to standard output.</param>
+    /// <param name="projection">Projection whose fields the row must carry.</param>
+    /// <returns>The row without its leading separator, or nothing when it is not complete.</returns>
+    internal static ReadOnlyMemory<byte> FindRow(ReadOnlyMemory<byte> payload, FormatProjection projection)
+    {
+        ReadOnlySpan<byte> separator = FormatProjection.RowSeparatorBytes.Span;
+        int start = -1;
+        int end = 0;
+        for (int found = 0; found <= projection.FramedFieldCount; found++)
+        {
+            int next = payload.Span[end..].IndexOf(separator);
+            if (next < 0)
+            {
+                return default;
+            }
+
+            end += next + separator.Length;
+            start = start < 0 ? end : start;
+        }
+
+        return payload[start..end];
+    }
+
     private static Dictionary<string, ReadOnlyMemory<byte>?> DecodeRow(
         ReadOnlySpan<byte> payload,
         ReadOnlySpan<byte> separator,
