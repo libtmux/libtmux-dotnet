@@ -426,6 +426,154 @@ public sealed class ProgramTests
         }
     }
 
+    // The child writes without a pause, so the terminal always has output that
+    // tmux has not read, and the pane is not dead while its status is known.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_child_that_writes_without_a_pause_does_not_hold_up_the_exit(bool piped)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "read go; timeout -s KILL 20 yes bg & read go; exit 7"]), token);
+        if (!piped)
+        {
+            await ChangeAsync(raw, program, "pipe-pane -t {0}", token);
+        }
+
+        await program.Pane.SendEnterAsync(token);
+        await TmuxWait.UntilAsync(
+            async probe => (await program.CaptureAsync(probe)).Contains("bg"),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token);
+        await ChangeAsync(raw, program, "send-keys -t {0} Enter", token);
+
+        // The child has the terminal for longer than this.
+        ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(10), token);
+
+        Assert.Equal((7, null), (result.ExitStatus, result.Signal));
+        Assert.True(result.OutputTruncated);
+        Assert.Contains("bg", result.Output);
+    }
+
+    // tmux is stopped while the program writes and exits, so it learns of the
+    // exit with more output unread than it reads at once. From tmux 3.7 a pane
+    // without a pipe can then stay open for as long as the child has its
+    // terminal, with the status already known.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_child_left_behind_does_not_hold_up_the_exit_once_the_pipe_is_closed(bool byOwner)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        string go = Path.Combine(Path.GetTempPath(), "lt-" + Guid.NewGuid().ToString("N"));
+        const string script = "until [ -e \"$1\" ]; do sleep 0.02; done; (trap '' HUP; exec sleep 20) & "
+            + "i=1; while [ $i -le 900 ]; do echo line-$i; i=$((i+1)); done; exit 7";
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", script, "sh", go]), token);
+        if (byOwner)
+        {
+            await program.Pane.PipeAsync(new PipePaneRequest(), token);
+        }
+        else
+        {
+            Assert.Equal(0, (await raw.ExecuteAsync(["pipe-pane", "-t", program.Pane.Id.ToString()], token)).ExitCode);
+        }
+
+        string[] ids = (await FormatAsync(raw, program, "#{pid}|#{pane_pid}|#{pane_pipe}", token)).Split('|');
+        Assert.Equal("0", ids[2]);
+        await RunAsync("/bin/kill", ["-STOP", ids[0]], token);
+        try
+        {
+            await File.WriteAllTextAsync(go, string.Empty, token);
+            await TmuxWait.UntilAsync(
+                async probe => (await RunAsync("ps", ["-o", "stat=", "-p", ids[1]], probe)).StartsWith('Z'),
+                TestBudget.Settle,
+                TimeSpan.FromMilliseconds(20),
+                cancellationToken: token);
+        }
+        finally
+        {
+            await RunAsync("/bin/kill", ["-CONT", ids[0]], CancellationToken.None);
+            File.Delete(go);
+        }
+
+        // The child has the terminal for longer than this.
+        ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(10), token);
+
+        // tmux can also have read all of it before it learned of the exit.
+        bool open = await FormatAsync(raw, program, "#{pane_dead}", token) == "0";
+        Assert.Equal((7, null), (result.ExitStatus, result.Signal));
+        Assert.Equal(open, result.OutputTruncated);
+    }
+
+    // tmux keeps the pane open until a pipe has taken all of the output. The
+    // one another client opens here takes none until the wait has read the exit
+    // and three seconds more have gone by.
+    [UnixFact]
+    public async Task A_pipe_gets_all_of_the_output_before_the_exit_is_reported()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string go = Path.Combine(directory.FullName, "go");
+            string log = Path.Combine(directory.FullName, "log");
+            OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions(
+                    "/bin/sh",
+                    ["-c", "read reply; i=1; while [ $i -le 800 ]; do printf '%0999d\\n' $i; i=$((i+1)); done; exit 7"])
+                {
+                    Width = 1000,
+                    MaxOutputBytes = 1_048_576,
+                },
+                token);
+            string pane = program.Pane.Id.ToString();
+            string held = $"timeout 90 /bin/sh -c 'until [ -e {go} ]; do sleep 0.01; done; sleep 3; exec cat >{log}'";
+            Assert.Equal(0, (await raw.ExecuteAsync(["pipe-pane", "-O", "-t", pane, held], token)).ExitCode);
+            await program.Pane.SendEnterAsync(token);
+            await WaitForStatusAsync(raw, pane, "7", token);
+            Assert.Equal("0", await FormatAsync(raw, pane, "#{pane_dead}", token));
+            string hook = $"run-shell -b 'touch {go}'";
+            Assert.Equal(
+                0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", hook], token)).ExitCode);
+
+            ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+            await program.DisposeAsync();
+
+            Assert.Equal(7, result.ExitStatus);
+            Assert.False(result.OutputTruncated);
+            await TmuxWait.UntilAsync(
+                async probe => (await File.ReadAllTextAsync(log, probe)).TrimEnd()
+                    .EndsWith(result.Output[^1], StringComparison.Ordinal),
+                TestBudget.Settle,
+                TimeSpan.FromMilliseconds(20),
+                cancellationToken: token);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // The program prints a line, switches as a full-screen program does, and
     // ends without switching back.
     [UnixFact]
@@ -579,7 +727,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        const string line = "@lt_program|%1|1|1|1|0||0|2000";
+        const string line = "@lt_program|%1|1|1|1|0||0|2000|0|0";
 
         await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "echo \"$1\"; read reply; exit 7", "sh", line]), token);
@@ -1119,6 +1267,29 @@ public sealed class ProgramTests
             [command, "-d", "-P", "-F", "#{pane_id}", "-t", target, "sleep 610"], token);
         Assert.Equal(0, result.ExitCode);
         return result.StandardOutputText.Trim();
+    }
+
+    private static async Task ChangeAsync(
+        RawTmuxTestContext raw,
+        OwnedProgram program,
+        string commands,
+        CancellationToken token)
+    {
+        string pane = program.Pane.Id.ToString();
+        RawTmuxResult result = await raw.ExecuteAsync(
+            [.. commands.Split(' ').Select(word => word == "{0}" ? pane : word)], token);
+        Assert.Equal(0, result.ExitCode);
+    }
+
+    private static async Task<string> RunAsync(string executable, string[] arguments, CancellationToken token)
+    {
+        using Process process = Process.Start(
+                new ProcessStartInfo(executable, arguments) { RedirectStandardOutput = true })
+            ?? throw new InvalidOperationException($"{executable} did not start.");
+        string output = await process.StandardOutput.ReadToEndAsync(token);
+        await process.WaitForExitAsync(token);
+        Assert.Equal(0, process.ExitCode);
+        return output;
     }
 
     private static async Task<IReadOnlyList<string>> PanesAsync(RawTmuxTestContext raw, CancellationToken token) =>

@@ -211,7 +211,8 @@ limits of `ProgramOptions`, newest last. `OutputTruncated` says whether older
 output was left out or may have been: tmux drops the oldest lines of a pane
 that has reached its `history-limit` and does not count them, so the omitted
 counts are lower bounds. It is also true when the program ended on the
-alternate screen, which then stands in the place of the last lines before it.
+alternate screen, which then stands in the place of the last lines before it,
+and when a child the program left behind still had its terminal open.
 
 The end of what a program writes can be missing from `Output` when the program
 exits right after writing, on every tmux release measured (3.8 included) and
@@ -222,6 +223,18 @@ on the screen, as the README example does by reading a line. When the exit
 was read and the pane or the server is gone before the output is,
 `WaitAsync` throws, and the exception's `Data["LibTmux.ProgramResult"]` holds
 a `ProgramResult` with the exit and no output.
+
+A program has exited once tmux has its status. tmux can keep the pane open
+after that for as long as a child the program left behind has the terminal
+and there is output to read. `WaitAsync` gives the terminal up to half a
+second of its timeout to close, and then reports the exit with the output the
+pane has. A child that goes on writing can make that a second longer.
+
+tmux also keeps the pane open
+[until a pipe on it has taken all of the output](https://github.com/tmux/tmux/blob/3.8/window.c#L499-L500).
+A user's `pipe-pane` with a slow command can need seconds for that, so
+`WaitAsync` gives it up to 30 seconds of its timeout. Removing the pane earlier,
+by disposing without a wait, cuts what the pipe has not taken yet.
 
 tmux
 [closes a pane's terminal](https://github.com/tmux/tmux/blob/3.6/server-fn.c#L320-L329)

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.Internal;
@@ -60,7 +61,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private const string StatePrefix = "@lt_program|";
     private const string StateFormat = StatePrefix
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
-        + "|#{?alternate_on,,#{history_size}}|#{history_limit}";
+        + "|#{?alternate_on,,#{history_size}}|#{history_limit}|#{pane_pipe}|#{window_activity}";
 
     // tmux sets these for every pane, over what -e gives them.
     private static readonly string[] SetByTmux = ["PATH", "PWD", "SHELL", "TMUX_PANE"];
@@ -70,6 +71,11 @@ public sealed class OwnedProgram : IAsyncDisposable
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
+
+    // How long the terminal may stay open after the exit is known, and how
+    // long while a pipe on the pane is taking the output.
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan PipeTimeout = TimeSpan.FromSeconds(30);
     internal static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
     private readonly TmuxCommandDispatcher _process;
     private readonly PaneId _paneId;
@@ -110,7 +116,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// <para>
     /// The wait only observes: running out of time or being cancelled leaves
     /// the program running and this owner usable. A program that has already
-    /// exited is reported at once, however long ago it exited.
+    /// exited is reported however long ago it exited.
     /// </para>
     /// <para>
     /// The exit status and signal are exact. The output can lack the end of
@@ -122,9 +128,20 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// failed start: exit status 1 with no output when it was given arguments,
     /// and exit status 127 or 126 with a message from <c>env</c> when it was
     /// given none or an environment with a variable that tmux sets too, such
-    /// as <c>PATH</c>. A program has exited once tmux has collected its
-    /// status and closed its terminal. A child it leaves behind does not hold
-    /// that up, and what the child writes afterwards is not in the output.
+    /// as <c>PATH</c>.
+    /// </para>
+    /// <para>
+    /// A program has exited once tmux has collected its status. Its terminal
+    /// then has up to half a second of the remaining time to close, so that
+    /// tmux can read the last output. A child the program leaves behind can
+    /// keep the terminal open. It holds the exit up no longer than that, or a
+    /// second more when it goes on writing, and
+    /// <see cref="ProgramResult.OutputTruncated" /> is then true.
+    /// </para>
+    /// <para>
+    /// tmux also keeps the terminal open until a pipe on the pane, such as
+    /// another client's log, has taken all of the output. The wait gives it up
+    /// to 30 seconds of the remaining time.
     /// </para>
     /// <para>
     /// When the exit was read and the output then could not be, the exception
@@ -151,6 +168,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         }
 
         PaneState exit;
+        long started = Stopwatch.GetTimestamp();
         try
         {
             exit = await TmuxWait.UntilAsync(
@@ -171,11 +189,17 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         try
         {
-            (IReadOnlyList<string> output, int omittedLines, int omittedBytes, bool historyCut) =
+            TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
+            if (!exit.Closed && left > TimeSpan.Zero)
+            {
+                await AwaitCloseAsync(left < PipeTimeout ? left : PipeTimeout, cancellationToken).ConfigureAwait(false);
+            }
+
+            (IReadOnlyList<string> output, int omittedLines, int omittedBytes, bool incomplete) =
                 await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
             return new ProgramResult(exit.Status, exit.Signal, output)
             {
-                OutputTruncated = historyCut || omittedLines > 0 || omittedBytes > 0,
+                OutputTruncated = incomplete || omittedLines > 0 || omittedBytes > 0,
                 OmittedOutputLines = omittedLines,
                 OmittedOutputBytes = omittedBytes,
             };
@@ -190,6 +214,32 @@ public sealed class OwnedProgram : IAsyncDisposable
             };
             throw;
         }
+    }
+
+    // A pipe that is not finished and a child that goes on writing both keep
+    // the terminal open. Only the child's output still arrives then.
+    [UnsupportedOSPlatform("windows")]
+    private async Task AwaitCloseAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        long started = Stopwatch.GetTimestamp();
+        string? activity = null;
+        await TmuxWait.UntilAsync(
+                async probe =>
+                {
+                    PaneState state = await ReadExitAsync(probe).ConfigureAwait(false);
+                    if (state.Closed || Stopwatch.GetElapsedTime(started) < CloseTimeout)
+                    {
+                        return state.Closed;
+                    }
+
+                    activity ??= state.Activity;
+                    return !state.Piped || state.Activity != activity;
+                },
+                timeout,
+                PollInterval,
+                throwOnTimeout: false,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>Reads the most recent output the pane holds.</summary>
@@ -579,6 +629,7 @@ public sealed class OwnedProgram : IAsyncDisposable
                 string pane, string processId, string sameStart,
                 string dead, string status, string signal,
                 string historySize, string historyLimit,
+                string pipe, string activity,
             ])
         {
             throw new TmuxCommandException($"tmux did not report the state of pane {_paneId}.", result);
@@ -598,19 +649,23 @@ public sealed class OwnedProgram : IAsyncDisposable
                 _paneId);
         }
 
+        // A status or a signal is the exit whether or not the pane is dead. tmux
+        // knows it before the pane is dead while there is output it has not
+        // read, and a child that keeps the terminal open can make that last.
+        bool closed = dead == "1";
         bool historyCut = HistoryIsCut(historySize, historyLimit, _options.MaxOutputLines);
-        if (dead != "1" || (status.Length == 0 && signal.Length == 0))
+        if (status.Length == 0 && signal.Length == 0)
         {
-            return new PaneState(false, null, null, historyCut);
+            return new PaneState(false, closed, null, null, historyCut, pipe == "1", activity);
         }
 
         if (signal.Length > 0)
         {
-            return new PaneState(true, null, SignalName(signal), historyCut);
+            return new PaneState(true, closed, null, SignalName(signal), historyCut, pipe == "1", activity);
         }
 
         return int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out int code)
-            ? new PaneState(true, code, null, historyCut)
+            ? new PaneState(true, closed, code, null, historyCut, pipe == "1", activity)
             : throw new TmuxCommandException(
                 $"tmux reported the exit status '{status}' for pane {_paneId}.", result);
     }
@@ -629,7 +684,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     // The state is read after the capture, in the same request: a pane that
     // still runs the program then ran it when it was captured.
     [UnsupportedOSPlatform("windows")]
-    private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes, bool HistoryCut)>
+    private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes, bool Incomplete)>
         CaptureBoundedAsync(CancellationToken cancellationToken)
     {
         string pane = _paneId.ToString();
@@ -651,11 +706,18 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         (IReadOnlyList<string> output, int omittedLines, int omittedBytes) = Pane.BoundOutput(
             [.. lines.Take(count)], _options.MaxOutputLines, _options.MaxOutputBytes);
-        return (output, omittedLines, omittedBytes, state.HistoryCut);
+        return (output, omittedLines, omittedBytes, state.HistoryCut || !state.Closed);
     }
 
     // What tmux reports of the pane at one moment.
-    private readonly record struct PaneState(bool Exited, int? Status, string? Signal, bool HistoryCut);
+    private readonly record struct PaneState(
+        bool Exited,
+        bool Closed,
+        int? Status,
+        string? Signal,
+        bool HistoryCut,
+        bool Piped,
+        string Activity);
 }
 
 /// <summary>Describes how a program ended and the output it left.</summary>
@@ -685,9 +747,12 @@ public sealed record ProgramResult(int? ExitStatus, string? Signal, IReadOnlyLis
     /// line. True is certain when an output limit was reached. It is also
     /// true once the program filled nine tenths of the pane's history, tmux's
     /// <c>history-limit</c>, and always when that limit is 0: tmux drops the
-    /// oldest lines of a full history and does not say so. And it is true when
+    /// oldest lines of a full history and does not say so. It is true when
     /// the program ended on the alternate screen, which full-screen programs
-    /// use: that screen is then in the place of the last lines before it.
+    /// use: that screen is then in the place of the last lines before it. And
+    /// it is true when a child the program left behind still had the terminal
+    /// open as the output was read, since tmux can then have output it has not
+    /// read.
     /// </remarks>
     public bool OutputTruncated { get; init; }
 
