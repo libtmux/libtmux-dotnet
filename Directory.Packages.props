@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <RoslynVersion>5.12.0</RoslynVersion>
-    <EngineeringMSBuildVersion>18.12.2</EngineeringMSBuildVersion>
+    <RoslynVersion>5.13.0</RoslynVersion>
+    <EngineeringMSBuildVersion>18.13.1</EngineeringMSBuildVersion>
     <EngineeringNuGetVersion>8.0.1</EngineeringNuGetVersion>
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
@@ -11,7 +11,7 @@
          gets the FSharp.Core of its own SDK, and a library compiled against a
          newer one fails to load there. 10.0.100 ships with the first .NET 10
          SDK; tests, examples and tools use the current one. -->
-    <PackageVersion Include="FSharp.Core" Version="10.0.100" Condition="'$(MSBuildProjectName)' == 'LibTmux.FSharp'" />
+    <PackageVersion Include="FSharp.Core" Version="11.0.102" Condition="'$(MSBuildProjectName)' == 'LibTmux.FSharp'" />
     <PackageVersion Include="FSharp.Core" Version="11.0.102" Condition="'$(MSBuildProjectName)' != 'LibTmux.FSharp'" />
     <!-- The two analyzer packages read the compiler's own syntax trees, so
          they have to track the Roslyn the SDK ships. Bumping the SDK without
@@ -23,12 +23,12 @@
     <!-- NuGet.Packaging asks for Pkcs 8.0.1, which NuGet audit rejects
          (GHSA-846f-f764-76mx). The engineering tool references the patched
          release directly until NuGet.Packaging asks for one itself. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Build" Version="$(EngineeringMSBuildVersion)" />
     <PackageVersion Include="Microsoft.Build.Framework" Version="$(EngineeringMSBuildVersion)" />
     <PackageVersion Include="Microsoft.NET.StringTools" Version="$(EngineeringMSBuildVersion)" />
     <PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" Condition="'$(MSBuildProjectName)' == 'LibTmux.Analyzers'" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition="'$(MSBuildProjectName)' == 'LibTmux.Analyzers'" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" Condition="'$(MSBuildProjectName)' != 'LibTmux.Analyzers'" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
@@ -43,16 +43,16 @@
     <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
     <PackageVersion Include="ModelContextProtocol.Extensions.Tasks" Version="2.5.0" />
     <PackageVersion Include="Tomlyn" Version="2.11.6" />
-    <PackageVersion Include="System.CommandLine" Version="2.0.16" />
-    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
+    <PackageVersion Include="Spectre.Console" Version="0.58.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- On net11.0 these three packages ship in-box in Microsoft.NETCore.App.
        Keep the net10.0 pins explicit so net10.0 consumers resolve 10.x. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
   </ItemGroup>
 </Project>
