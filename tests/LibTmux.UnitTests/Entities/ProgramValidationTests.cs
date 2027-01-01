@@ -20,10 +20,10 @@ public sealed class ProgramValidationTests
     }
 
     [Fact]
-    public void A_program_without_arguments_is_handed_to_exec_so_no_shell_parses_its_name()
+    public void A_program_without_arguments_is_started_without_a_shell()
     {
         Assert.Equal(
-            ["respawn-pane", "-k", "--", "/bin/sh", "-c", "exec \"$@\"", "sh", "/opt/my tool"],
+            ["respawn-pane", "-k", "--", "/usr/bin/env", "/opt/my tool"],
             OwnedProgram.BuildRespawnArguments(new ProgramOptions("/opt/my tool")));
     }
 
@@ -34,6 +34,15 @@ public sealed class ProgramValidationTests
 
         Assert.Contains("./-tool", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(["-tool", "now"], OwnedProgram.BuildRespawnArguments(new ProgramOptions("-tool", ["now"])).Skip(3));
+    }
+
+    [Fact]
+    public void A_program_named_like_a_variable_is_refused_only_without_arguments()
+    {
+        ArgumentException refusal = Assert.Throws<ArgumentException>(() => new ProgramOptions("./a=b"));
+
+        Assert.Contains("'='", refusal.Message, StringComparison.Ordinal);
+        Assert.Equal(["./a=b", "now"], OwnedProgram.BuildRespawnArguments(new ProgramOptions("./a=b", ["now"])).Skip(3));
     }
 
     // tmux drops a tenth of a full history at once, at least one row, so the

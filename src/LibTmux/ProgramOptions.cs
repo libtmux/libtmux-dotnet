@@ -27,8 +27,8 @@ public sealed record ProgramOptions
     /// <param name="executable">The program to execute, found on the pane's <c>PATH</c> unless it names a path.</param>
     /// <param name="arguments">The arguments after the executable, passed without a shell in between; none when null.</param>
     /// <exception cref="ArgumentException">
-    /// The executable is blank, a string contains NUL, or an executable named
-    /// with a leading <c>-</c> has no arguments.
+    /// The executable is blank, a string contains NUL, or an executable whose
+    /// name starts with <c>-</c> or contains <c>=</c> has no arguments.
     /// </exception>
     public ProgramOptions(string executable, IEnumerable<string>? arguments = null)
     {
@@ -42,13 +42,21 @@ public sealed record ProgramOptions
         }
 
         // tmux hands a lone word to a shell, so a program without arguments
-        // is started through `exec`, and a shell reads a leading dash there
-        // as an option of its own.
+        // is started through env, which reads a leading dash as an option of
+        // its own and a name with an equals sign as a variable.
         if (copy.Length == 0 && executable.StartsWith('-'))
         {
             throw new ArgumentException(
                 $"'{executable}' cannot run without arguments because its name starts with '-'. "
                 + "Name it by a path such as './" + executable + "'.",
+                nameof(executable));
+        }
+
+        if (copy.Length == 0 && executable.Contains('='))
+        {
+            throw new ArgumentException(
+                $"'{executable}' cannot run without arguments because its name contains '='. "
+                + "Name it through a link without one.",
                 nameof(executable));
         }
 

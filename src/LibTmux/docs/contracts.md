@@ -180,7 +180,10 @@ it, as when a busy server
 
 A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
-exit status 127 or 126 with a message from `/bin/sh` when it was given none.
+exit status 127 or 126 with a message from `env` when it was given none. A
+program without arguments is started by `/usr/bin/env`, since tmux hands a
+single word to a shell; nothing else writes to the program's terminal before
+it.
 
 Unless `ProgramOptions` says otherwise, the program's terminal has 80 columns
 and 24 rows (`Width`, `Height`), and its output is the newest 1000 lines

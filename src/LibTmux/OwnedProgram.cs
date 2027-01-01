@@ -117,8 +117,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// <para>
     /// A program that cannot be executed is reported as an exit, not as a
     /// failed start: exit status 1 with no output when it was given arguments,
-    /// and exit status 127 or 126 with a message from <c>/bin/sh</c> when it
-    /// was given none. A program has exited once tmux has both lost its
+    /// and exit status 127 or 126 with a message from <c>env</c> when it was
+    /// given none. A program has exited once tmux has both lost its
     /// terminal and collected its status, so one that leaves a child holding
     /// the terminal open is still running.
     /// </para>
@@ -398,8 +398,9 @@ public sealed class OwnedProgram : IAsyncDisposable
         if (options.Arguments.Count == 0)
         {
             // tmux executes two or more words itself and hands a lone word to
-            // the default shell to parse.
-            arguments.AddRange(["/bin/sh", "-c", "exec \"$@\"", "sh"]);
+            // the default shell to parse. env executes the program as it is,
+            // where a shell could write to the program's terminal first.
+            arguments.Add("/usr/bin/env");
         }
 
         arguments.Add(options.Executable);
