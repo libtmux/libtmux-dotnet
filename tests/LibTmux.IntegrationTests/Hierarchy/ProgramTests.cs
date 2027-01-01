@@ -863,6 +863,23 @@ public sealed class ProgramTests
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
     }
 
+    [UnixFact]
+    public async Task A_second_disposal_waits_until_the_first_has_removed_the_pane()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+        Task first = program.DisposeAsync().AsTask();
+        await program.DisposeAsync();
+        IReadOnlyList<string> panes = await PanesAsync(raw, token);
+        await first;
+
+        Assert.DoesNotContain(program.Pane.Id.ToString(), panes);
+    }
+
     // tmux runs a user's hook next to the command it follows, and the hook's
     // output and failure arrive with the command's own. It also waits for the
     // hook, and a short program has ended by then.

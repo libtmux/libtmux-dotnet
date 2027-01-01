@@ -92,6 +92,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private readonly Lock _size = new();
     private int _tallest;
     private bool _lowered;
+    private readonly TaskCompletionSource _removal = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _disposed;
 
     internal OwnedProgram(TmuxCommandDispatcher process, string mark, PaneId pane, ProgramOptions options)
@@ -329,20 +330,43 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// or moved there stays, and so does a pane that was respawned. The
     /// program's pane is removed wherever it was moved to.
     /// </para>
+    /// <para>
+    /// Only the first call removes anything. A later one waits for it and does
+    /// not report how it ended.
+    /// </para>
     /// </remarks>
     /// <exception cref="TmuxPaneException">
     /// The pane was respawned and runs a process this owner did not start;
     /// the pane is left in place, and this owner does not remove it later.
     /// </exception>
     /// <exception cref="LibTmuxException">The pane could not be removed.</exception>
+    /// <exception cref="StaleServerGenerationException">Another tmux server has taken the socket.</exception>
+    /// <exception cref="OperationCanceledException">
+    /// tmux did not answer within five seconds. It can still have the pane,
+    /// and this owner does not remove it later.
+    /// </exception>
     [UnsupportedOSPlatform("windows")]
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0)
         {
+            await _removal.Task.ConfigureAwait(false);
             return;
         }
 
+        try
+        {
+            await StopAndRemoveAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _removal.SetResult();
+        }
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task StopAndRemoveAsync()
+    {
         // A start that failed may not have learned of a process to ask.
         if (_processId is not null)
         {

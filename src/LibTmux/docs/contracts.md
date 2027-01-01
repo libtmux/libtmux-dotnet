@@ -326,6 +326,12 @@ the first answers with empty fields, and the second
 The library compares `#{pane_id}` in both, so it reads no status from another
 pane and sends it no signal.
 
+Only the first `DisposeAsync` removes the pane and reports a failure to do so;
+a later call waits for it. Besides `TmuxPaneException` and other
+`LibTmuxException`s it can throw `StaleServerGenerationException` when another
+tmux server has taken the socket, and `OperationCanceledException` when tmux
+does not answer within five seconds.
+
 If removing the pane fails after the start or the work already failed, the
 first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
 holds the second.
