@@ -405,7 +405,10 @@ public sealed class ProgramTests
                 *'exec sleep 2147483647'*)
                     left=$#
                     while [ "$left" -gt 0 ]; do
-                        word=$(printf '%s' "$1" | sed 's/printf/sleep 2; printf/'); shift
+                        word=$1; shift
+                        case $word in
+                        *printf*) word=$(printf '%s' "$word" | sed 's/printf/sleep 4; printf/') ;;
+                        esac
                         set -- "$@" "$word"; left=$((left - 1))
                     done ;;
                 esac
