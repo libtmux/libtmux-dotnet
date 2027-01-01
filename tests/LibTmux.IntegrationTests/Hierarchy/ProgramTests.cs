@@ -388,6 +388,24 @@ public sealed class ProgramTests
         Assert.Equal($"line-{printed}", result.Output[^1]);
     }
 
+    // The program prints a line, switches as a full-screen program does, and
+    // ends without switching back.
+    [UnixFact]
+    public async Task Output_hidden_by_the_alternate_screen_says_so()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "echo first; printf '\\033[?1049h'; echo second; read reply"]), token);
+        ProgramResult result = await ReleaseAsync(program, "second", token);
+
+        Assert.DoesNotContain("first", result.Output);
+        Assert.True(result.OutputTruncated);
+    }
+
     // With its target gone, display-message answers with empty fields and
     // succeeds, whether or not another client is attached.
     [UnixFact]

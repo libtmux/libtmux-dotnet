@@ -210,7 +210,8 @@ it failed, ends up at the end of the program's output.
 limits of `ProgramOptions`, newest last. `OutputTruncated` says whether older
 output was left out or may have been: tmux drops the oldest lines of a pane
 that has reached its `history-limit` and does not count them, so the omitted
-counts are lower bounds.
+counts are lower bounds. It is also true when the program ended on the
+alternate screen, which then stands in the place of the last lines before it.
 
 The end of what a program writes can be missing from `Output` when the program
 exits right after writing, on every tmux release measured (3.8 included) and

@@ -60,7 +60,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private const string StatePrefix = "@lt_program|";
     private const string StateFormat = StatePrefix
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
-        + "|#{history_size}|#{history_limit}";
+        + "|#{?alternate_on,,#{history_size}}|#{history_limit}";
 
     // tmux sets these for every pane, over what -e gives them.
     private static readonly string[] SetByTmux = ["PATH", "PWD", "SHELL", "TMUX_PANE"];
@@ -618,7 +618,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     // A capture reads as many rows of history as it may return lines. tmux
     // drops the oldest tenth of a full history and does not count it, so a
     // history that is within a tenth of its limit may have lost rows. A limit
-    // of 0 keeps none, and nothing then says how many there were.
+    // of 0 keeps none, and nothing then says how many there were. There is no
+    // size while the alternate screen hides the rows of the normal one.
     internal static bool HistoryIsCut(string size, string limit, int captured) =>
         !int.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out int rows)
         || !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out int most)
@@ -684,7 +685,9 @@ public sealed record ProgramResult(int? ExitStatus, string? Signal, IReadOnlyLis
     /// line. True is certain when an output limit was reached. It is also
     /// true once the program filled nine tenths of the pane's history, tmux's
     /// <c>history-limit</c>, and always when that limit is 0: tmux drops the
-    /// oldest lines of a full history and does not say so.
+    /// oldest lines of a full history and does not say so. And it is true when
+    /// the program ended on the alternate screen, which full-screen programs
+    /// use: that screen is then in the place of the last lines before it.
     /// </remarks>
     public bool OutputTruncated { get; init; }
 
