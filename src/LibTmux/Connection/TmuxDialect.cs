@@ -169,6 +169,8 @@ internal sealed class TmuxDialect : MultiplexerDialect
     /// Nothing but the commands is asked, so their output starts the answer. A
     /// busy tmux can cut the test for the right server short, and then it has
     /// run none of them. So they are sent again before the failure is reported.
+    /// A cancellation ends the wait and not the tmux process, as
+    /// <see cref="WaitAsync" /> explains.
     /// </remarks>
     internal async Task<TmuxCommandResult> ExecuteGuardedOnProcessAsync(
         ServerGeneration expected,
@@ -181,7 +183,9 @@ internal sealed class TmuxDialect : MultiplexerDialect
             {
                 return await RunGuardedAsync(
                         commands,
-                        (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, reportGeneration: false, mayStopServer: true),
+                        (fence, token) => WaitAsync(
+                            () => _generationGuard.ExecuteAsync(expected, commands, fence, CancellationToken.None, reportGeneration: false, mayStopServer: true),
+                            token),
                         cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -192,6 +196,26 @@ internal sealed class TmuxDialect : MultiplexerDialect
                 await Task.Delay(GuardRetryDelay, cancellationToken).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>Waits for a request until it is cancelled, and then leaves its tmux process to finish.</summary>
+    /// <remarks>
+    /// tmux keeps the process until the user's hooks on the command are done.
+    /// Through 3.7c a hook that prints after the process was ended stops the
+    /// server, with every session.
+    /// </remarks>
+    internal static async Task<TmuxCommandResult> WaitAsync(
+        Func<Task<TmuxCommandResult>> send,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Task<TmuxCommandResult> sending = send();
+        _ = sending.ContinueWith(
+            static ended => _ = ended.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return await sending.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     internal Task<TmuxCommandResult> ExecuteGuardedStopAsync(

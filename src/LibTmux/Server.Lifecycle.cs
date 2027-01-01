@@ -449,20 +449,22 @@ public sealed partial class Server
         using CancellationTokenSource answer = new();
         using CancellationTokenRegistration cancelled = cancellationToken.Register(
             () => answer.CancelAfter(OwnedProgram.CleanupTimeout));
-        TmuxCommandResult result = await Dispatch(
-                [
-                    .. BuildNewSessionArguments(
-                        new NewSessionRequest
-                        {
-                            Width = options.Width.ToString(CultureInfo.InvariantCulture),
-                            Height = options.Height.ToString(CultureInfo.InvariantCulture),
-                        },
-                        created + TmuxCreationReceipt.Format),
-                    "--",
-                    .. OwnedProgram.Placeholder(mark),
-                ],
-                answer.Token,
-                running)
+        TmuxCommandResult result = await TmuxDialect.WaitAsync(
+                () => Dispatch(
+                    [
+                        .. BuildNewSessionArguments(
+                            new NewSessionRequest
+                            {
+                                Width = options.Width.ToString(CultureInfo.InvariantCulture),
+                                Height = options.Height.ToString(CultureInfo.InvariantCulture),
+                            },
+                            created + TmuxCreationReceipt.Format),
+                        "--",
+                        .. OwnedProgram.Placeholder(mark),
+                    ],
+                    CancellationToken.None,
+                    running),
+                answer.Token)
             .ConfigureAwait(false);
 
         // The receipt says that tmux made the session. An after-new-session

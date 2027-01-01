@@ -213,6 +213,13 @@ fail, or add a window or pane without changing how the program is reported.
 The exception is `after-capture-pane`: what it prints, or tmux's message that
 it failed, ends up at the end of the program's output.
 
+Through 3.7c tmux stops, with every session, when a hook's `run-shell` prints
+after the tmux process that set the hook off was ended. So when a call of
+`OwnedProgram` is cancelled or runs out of time, its tmux process is left to
+finish, and so is the one that creates the session. A hook can still stop the
+server when the caller is killed together with its tmux processes, or when a
+start is cancelled while it reads the server's version.
+
 `ProgramResult.Output` is the pane's rendered text within the line and byte
 limits of `ProgramOptions`, newest last. `OutputTruncated` is false only while
 nothing says that lines are missing. It is true when:
@@ -337,7 +344,8 @@ Only the first `DisposeAsync` removes the pane and reports a failure to do so;
 a later call waits for it. Besides `TmuxPaneException` and other
 `LibTmuxException`s it can throw `StaleServerGenerationException` when another
 tmux server has taken the socket, and `OperationCanceledException` when tmux
-does not answer within five seconds.
+does not answer within five seconds, nor within five more when it is asked
+again. A hook that holds up the answer is no failure once the pane is gone.
 
 If removing the pane fails after the start or the work already failed, the
 first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`

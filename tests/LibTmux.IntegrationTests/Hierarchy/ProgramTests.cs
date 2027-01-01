@@ -1024,6 +1024,78 @@ public sealed class ProgramTests
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
     }
 
+    // tmux keeps the process that set a hook off until the hook is done, and
+    // through 3.7c a hook that prints after that process was ended stops the
+    // server. The second part of the hook runs only while both are there. Each
+    // hook outlasts the limit of the call it holds up.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("after-kill-pane", 7)]
+    [InlineData("after-new-session", 7)]
+    [InlineData("after-display-message", 2)]
+    public async Task A_hook_that_prints_after_a_call_gave_up_does_not_stop_the_server(string hook, int seconds)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string begun = Path.Combine(directory.FullName, "begun");
+            string done = Path.Combine(directory.FullName, "done");
+            string[] set =
+                ["set-hook", "-g", hook, $"run-shell 'touch {begun}; sleep {seconds}; echo saved' ; run-shell 'touch {done}'"];
+            ProgramOptions options = new("/bin/sh", ["-c", "echo all; read reply; exit 7"]);
+            if (hook == "after-new-session")
+            {
+                Assert.Equal(0, (await raw.ExecuteAsync(set, token)).ExitCode);
+                Task<OwnedProgram> start = server.RunProgramAsync(options, cancel.Token);
+                await SeenAsync(begun);
+                await cancel.CancelAsync();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => start);
+            }
+            else
+            {
+                OwnedProgram program = await server.RunProgramAsync(options, token);
+                if (hook == "after-kill-pane")
+                {
+                    ProgramResult result = await ReleaseAsync(program, "all", token);
+                    Assert.Equal(7, result.ExitStatus);
+                    Assert.Equal(0, (await raw.ExecuteAsync(set, token)).ExitCode);
+                    await program.DisposeAsync();
+                    Assert.DoesNotContain(program.Pane.Id.ToString(), await PanesAsync(raw, token));
+                    Assert.False(File.Exists(done));
+                }
+                else
+                {
+                    Assert.Equal(0, (await raw.ExecuteAsync(set, token)).ExitCode);
+                    Task<IReadOnlyList<string>> capture = program.CaptureAsync(cancel.Token);
+                    await SeenAsync(begun);
+                    await cancel.CancelAsync();
+                    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => capture);
+                }
+            }
+
+            await SeenAsync(done);
+            RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+            Assert.Contains(raw.SessionName, sessions.StandardOutputLines);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+
+        Task SeenAsync(string file) => TmuxWait.UntilAsync(
+            _ => Task.FromResult(File.Exists(file)),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(5),
+            cancellationToken: token);
+    }
+
     // One process per command: tmux refuses a command longer than one of its
     // messages there, which fails the start after the session exists.
     [UnixFact]

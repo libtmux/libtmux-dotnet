@@ -357,8 +357,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// <exception cref="LibTmuxException">The pane could not be removed.</exception>
     /// <exception cref="StaleServerGenerationException">Another tmux server has taken the socket.</exception>
     /// <exception cref="OperationCanceledException">
-    /// tmux did not answer within five seconds. It can still have the pane,
-    /// and this owner does not remove it later.
+    /// tmux did not answer within five seconds, and not within five more when
+    /// it was asked again. It can keep the pane until it answers.
     /// </exception>
     [UnsupportedOSPlatform("windows")]
     public async ValueTask DisposeAsync()
@@ -401,7 +401,18 @@ public sealed class OwnedProgram : IAsyncDisposable
         }
 
         using CancellationTokenSource removal = new(CleanupTimeout);
-        await RemoveAsync(removal.Token).ConfigureAwait(false);
+        try
+        {
+            await RemoveAsync(removal.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // tmux answers once the user's hook on the removal is done. The
+            // pane can be gone long before that, and then tmux says so at once
+            // when it is asked again.
+            using CancellationTokenSource again = new(CleanupTimeout);
+            await RemoveAsync(again.Token).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Throws unless the release runs owned programs.</summary>
