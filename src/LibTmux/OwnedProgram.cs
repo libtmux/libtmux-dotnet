@@ -122,9 +122,9 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// failed start: exit status 1 with no output when it was given arguments,
     /// and exit status 127 or 126 with a message from <c>env</c> when it was
     /// given none or an environment with a variable that tmux sets too, such
-    /// as <c>PATH</c>. A program has exited once tmux has both lost its
-    /// terminal and collected its status, so one that leaves a child holding
-    /// the terminal open is still running.
+    /// as <c>PATH</c>. A program has exited once tmux has collected its
+    /// status and closed its terminal. A child it leaves behind does not hold
+    /// that up, and what the child writes afterwards is not in the output.
     /// </para>
     /// <para>
     /// When the exit was read and the output then could not be, the exception

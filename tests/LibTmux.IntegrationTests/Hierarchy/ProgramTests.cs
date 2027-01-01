@@ -388,6 +388,44 @@ public sealed class ProgramTests
         Assert.Equal($"line-{printed}", result.Output[^1]);
     }
 
+    // The child ignores the hangup and keeps the terminal open. It ends by
+    // itself if a failing test leaves it behind.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("exec sleep 30")]
+    [InlineData("i=0; while [ $i -lt 600 ]; do echo more; sleep 0.05; i=$((i+1)); done")]
+    public async Task A_child_left_behind_does_not_hold_up_the_exit(string child)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", $"(trap '' HUP; {child}) & echo pid $!; read reply; exit 7"]), token);
+        string shown = (await TmuxWait.UntilAsync(
+            program.CaptureAsync,
+            static lines => lines.Any(static line => line.StartsWith("pid ", StringComparison.Ordinal)),
+            TestBudget.Settle,
+            TimeSpan.FromMilliseconds(20),
+            cancellationToken: token)).First(static line => line.StartsWith("pid ", StringComparison.Ordinal));
+        using Process left = Process.GetProcessById(int.Parse(shown[4..], CultureInfo.InvariantCulture));
+        try
+        {
+            await program.Pane.SendEnterAsync(token);
+            ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+
+            Assert.Equal((7, null), (result.ExitStatus, result.Signal));
+            Assert.False(left.HasExited);
+        }
+        finally
+        {
+            left.Kill();
+        }
+    }
+
     // The program prints a line, switches as a full-screen program does, and
     // ends without switching back.
     [UnixFact]
