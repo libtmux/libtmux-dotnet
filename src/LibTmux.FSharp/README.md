@@ -261,7 +261,7 @@ PowerShell, and a REPL.
 ### [`OwnedProgram.run`][api-fs-ownedprogram-run]: a program from its arguments
 
 It starts a program in a session of its own, waits for its exit, and removes
-the session. No shell reads the arguments, and the `ProgramRun` case says
+the program. No shell reads the arguments, and the `ProgramRun` case says
 whether the program exited or a signal ended it. It needs tmux 3.6 or newer:
 
 <!-- fsharp-snippet: RunProgramToExit run -->
@@ -293,7 +293,7 @@ exited, on every tmux release measured (3.8 included) and more often before
 
 `OwnedProgram.spawn` gives the caller the owner to `use!`, and
 `OwnedProgram.wait` awaits its exit. `OwnedProgram.withProgram` removes the
-session when its work returns or raises.
+program when its work returns or raises.
 
 ## Choose a call
 

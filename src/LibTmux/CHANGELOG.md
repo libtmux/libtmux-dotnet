@@ -23,9 +23,9 @@ changes under each shipped in the release after.
   `OwnedProgram.WaitAsync` returns a `ProgramResult` with the exit status or
   signal and bounded rendered output, `OwnedProgram.TerminateAsync` sends
   `SIGTERM`, and disposal sends it to a program that is still running and
-  removes only that session. A pane another client respawned is reported with
-  `TmuxPaneException` and left alone. `Server.WithProgramAsync` removes the
-  session when a delegate returns or throws. The output can lack the end of
+  removes only the program's pane. A pane another client respawned is reported
+  with `TmuxPaneException` and left alone. `Server.WithProgramAsync` removes
+  the program when a delegate returns or throws. The output can lack the end of
   what a program wrote just before it exited; the status and signal are
   exact. A program needs tmux 3.6 or newer: on an older server both calls throw
   `TmuxVersionTooLowException` with the `CapabilityId` `program-owned`

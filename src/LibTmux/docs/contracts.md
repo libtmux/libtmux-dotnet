@@ -167,9 +167,16 @@ key; it does not remove newlines already present in the text.
 ## Running a program
 
 [`Server.RunProgramAsync`][api-server-runprogramasync] gives the program a
-session of its own, and disposing the owner removes that session alone. A
-server with no other session exits with it unless its `exit-empty` option is
-off. A program that cannot be executed is reported as an exit, not as a
+session of its own, and disposing the owner removes the program's pane alone.
+The session ends with its last pane, and a server with no other session then
+exits unless its `exit-empty` option is off. A window or pane that somebody
+else, or a hook, opened in the session or moved there stays, and keeps the
+session. The program's pane is removed wherever it was moved to; a session
+that shows nothing but the program's window, through `link-window` or
+`new-session -t`, ends with it. A failed start and a cancelled run remove the
+same.
+
+A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
 exit status 127 or 126 with a message from `/bin/sh` when it was given none.
 
@@ -206,7 +213,7 @@ That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
 
 `TerminateAsync` sends `SIGTERM` to the process tmux started and to no other.
 Disposal sends the same signal to a program that is still running and then
-removes the session, which closes the program's terminal and hangs up what
+removes the pane, which closes the program's terminal and hangs up what
 still has it open. A program that closed its terminal and kept running is
 signalled like any other. Neither signal is forced: a program that ignores
 both outlives its owner, and so does a process it started that ignores the
@@ -216,7 +223,7 @@ The owner acts only on the process it started. It reads that process's ID in
 the invocation that starts the program and compares it on every read and
 inside the request that signals it. Once another client respawns the pane,
 `WaitAsync`, `CaptureAsync`, `TerminateAsync` and disposal throw
-`TmuxPaneException`, and the new process and its session are left alone.
+`TmuxPaneException`, and the new process and its pane are left alone.
 
 From tmux 3.8 a pane
 [reports no process ID](https://github.com/tmux/tmux/blob/3.8/format.c#L2580-L2585)
@@ -239,8 +246,8 @@ the program's, and on 3.8 an emptied pane can be read and removed as the
 program's.
 
 The session has the user option `@lt_owned_program`, set to the process ID of
-the caller that created it. A session whose owner ended without disposing it
-is listed by
+the caller that created it, until the program's pane is removed. A session
+whose owner ended without disposing it is listed by
 `tmux list-sessions -f '#{@lt_owned_program}' -F '#{session_id} #{@lt_owned_program}'`.
 
 When the server has stopped, `WaitAsync`, `CaptureAsync` and `TerminateAsync`
@@ -259,7 +266,7 @@ the first answers with empty fields, and the second
 The library compares `#{pane_id}` in both, so it reads no status from another
 pane and sends it no signal.
 
-If removing the session fails after the start or the work already failed, the
+If removing the pane fails after the start or the work already failed, the
 first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
 holds the second.
 

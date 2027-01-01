@@ -253,13 +253,14 @@ internal static class Capabilities
             ],
             [
                 new("new-session", "-d"),
-                new("set-option", "-p", "-F", "-q"),
+                new("set-option", "-p", "-F", "-q", "-u"),
                 new("pipe-pane", "-O"),
                 new("respawn-pane", "-k"),
                 new("display-message", "-p"),
                 new("capture-pane", "-p", "-J", "-S"),
                 new("run-shell", "-t"),
-                new("kill-session"),
+                new("if-shell", "-F"),
+                new("kill-pane"),
             ]),
     ];
 

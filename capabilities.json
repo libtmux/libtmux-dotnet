@@ -229,7 +229,8 @@
           "flags": [
             "-p",
             "-F",
-            "-q"
+            "-q",
+            "-u"
           ]
         },
         {
@@ -265,7 +266,13 @@
           ]
         },
         {
-          "command": "kill-session"
+          "command": "if-shell",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "kill-pane"
         }
       ]
     }

@@ -19,12 +19,13 @@ internal sealed partial class TmuxGenerationGuard(
         IReadOnlyList<IReadOnlyList<string>> commands,
         IReadOnlyList<string>? fence,
         CancellationToken cancellationToken,
-        bool reportGeneration = true)
+        bool reportGeneration = true,
+        bool mayStopServer = false)
     {
         IReadOnlyList<string> logicalArguments = [.. commands.SelectMany(static command => command)];
         string marker = markerFactory();
         ArgumentException.ThrowIfNullOrWhiteSpace(marker);
-        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence, reportGeneration);
+        TmuxCommandRequest request = CreateRequest(expected, commands, marker, fence, reportGeneration, mayStopServer);
         TmuxCommandResult grouped = await ExecuteRequestAsync(request, logicalArguments, cancellationToken)
             .ConfigureAwait(false);
         if (reportGeneration)
@@ -138,11 +139,12 @@ internal sealed partial class TmuxGenerationGuard(
         IReadOnlyList<IReadOnlyList<string>> commands,
         string marker,
         IReadOnlyList<string>? fence = null,
-        bool reportGeneration = true)
+        bool reportGeneration = true,
+        bool mayStopServer = false)
     {
         IReadOnlyList<IReadOnlyList<string>> generation = reportGeneration
             ? [["display-message", "-p", TmuxConnection.GenerationFormat]] : [];
-        return TmuxCommandRequest.Group(preventServerStart: true, [
+        return TmuxCommandRequest.Group(preventServerStart: true, mayStopServer, [
             .. generation,
             Conditional(expected, marker),
             .. fence is null ? Array.Empty<IReadOnlyList<string>>() : [fence],

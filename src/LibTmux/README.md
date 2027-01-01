@@ -228,7 +228,7 @@ It prints nothing and throws if the status or the line is wrong.
 
 ### [`Server.RunProgramAsync`][api-server-runprogramasync]: a program from its arguments
 
-It starts a program in a session of its own and removes that session on
+It starts a program in a session of its own and removes the program on
 disposal. No shell reads the arguments, and the program's pane takes its
 input. It needs tmux 3.6 or newer:
 
@@ -257,8 +257,9 @@ It prints nothing and throws if the status or the line is wrong.
 - More: [a program's output](https://github.com/libtmux/libtmux-dotnet/blob/master/src/LibTmux/docs/contracts.md#running-a-program).
 - [`OwnedProgram.WaitAsync`][api-ownedprogram-waitasync] only observes: a
   timeout throws and leaves the program running.
-- [`Server.WithProgramAsync`][api-server-withprogramasync] removes the session
-  when its work returns or throws.
+- [`Server.WithProgramAsync`][api-server-withprogramasync] removes the program
+  when its work returns or throws. Panes and windows somebody else opened in
+  its session stay.
 
 ### [`Pane.SendTextAndWaitAsync`][api-pane-sendtextandwaitasync]: type and wait for output
 

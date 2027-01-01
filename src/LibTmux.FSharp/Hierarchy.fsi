@@ -817,10 +817,11 @@ module Pane =
 /// A program is described by the core <c>ProgramOptions</c>, such as
 /// <c>ProgramOptions("printf", [ "%s\n"; "two words" ])</c>: the executable and
 /// its arguments reach the program as written, with no shell in between. It
-/// runs in a session of its own, which the owner removes and nothing else.
+/// runs in a session of its own, and its owner removes the program's pane and
+/// nothing else.
 /// </para>
 /// <para>
-/// <c>run</c> and <c>withProgram</c> remove that session before they return,
+/// <c>run</c> and <c>withProgram</c> remove that pane before they return,
 /// whether the work finished, failed or was cancelled. <c>spawn</c> hands the
 /// owner to the caller, who disposes it, as with <c>use</c> in a task. The
 /// rest of an owner is on the core <c>LibTmux.OwnedProgram</c>: its <c>Pane</c>
@@ -831,7 +832,7 @@ module Pane =
 [<RequireQualifiedAccess>]
 module OwnedProgram =
     /// <summary>Starts a program and gives the caller its owner.</summary>
-    /// <remarks>The core's <c>Server.RunProgramAsync</c>. Dispose the owner to remove the program's session.</remarks>
+    /// <remarks>The core's <c>Server.RunProgramAsync</c>. Dispose the owner to remove the program and its pane.</remarks>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val spawn:
         cancellationToken: CancellationToken ->
@@ -856,7 +857,7 @@ module OwnedProgram =
     /// <summary>Runs work against a program and removes the program before returning.</summary>
     /// <remarks>
     /// The core's <c>Server.WithProgramAsync</c>. The work receives the same cancellation token. Its
-    /// failure is the one raised; a failure to remove the session afterwards is kept in that
+    /// failure is the one raised; a failure to remove the pane afterwards is kept in that
     /// exception's <c>Data</c> under <c>LibTmux.CleanupFailure</c>.
     /// </remarks>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
@@ -868,7 +869,7 @@ module OwnedProgram =
             Task<'T>
 
     /// <summary>Runs a program to its exit and removes it; match <c>ProgramRun</c> on the result.</summary>
-    /// <remarks>A program still running when the time runs out is sent <c>SIGTERM</c> and its session is removed.</remarks>
+    /// <remarks>A program still running when the time runs out is sent <c>SIGTERM</c> and its pane is removed.</remarks>
     /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
     /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
     val run:

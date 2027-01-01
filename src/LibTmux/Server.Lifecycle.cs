@@ -413,14 +413,15 @@ public sealed partial class Server
 
     /// <summary>Starts a program in a session created for it and takes ownership of both.</summary>
     /// <param name="options">The program, its terminal and its output limits.</param>
-    /// <param name="cancellationToken">Cancels the start; a session already created for it is removed.</param>
-    /// <returns>An owner that removes the program's session when disposed.</returns>
+    /// <param name="cancellationToken">Cancels the start; a pane already created for it is removed.</param>
+    /// <returns>An owner that removes the program and its pane when disposed.</returns>
     /// <remarks>
     /// <para>
     /// The executable and its arguments are passed to tmux as separate words
     /// and no shell reads them. The program gets a detached session of its
-    /// own, so nothing the caller already had on the server is touched, and
-    /// disposing the owner removes that session only.
+    /// own, so nothing the caller already had on the server is touched. The
+    /// session ends when the owner is disposed, unless somebody opened another
+    /// pane or window in it: disposing the owner removes the program's pane.
     /// </para>
     /// <para>
     /// The start returns once tmux has accepted the program, not once the
@@ -451,20 +452,26 @@ public sealed partial class Server
                 OwnedProgram.Placeholder,
                 cancellationToken)
             .ConfigureAwait(false);
-        var session = new OwnedSessionScope(created.Session);
+        TmuxCommandDispatcher process = created.Session.Server.Connection!
+            .CreateProcessDispatcher(created.Session.Generation);
+        OwnedProgram? program = null;
         try
         {
             Pane pane = await created.Session.Server
                 .GetPaneAsync(created.InitialPaneId, cancellationToken)
                 .ConfigureAwait(false);
-            var program = new OwnedProgram(session, pane, options);
+            program = new OwnedProgram(process, pane, options);
             await program.StartAsync(cancellationToken).ConfigureAwait(false);
             return program;
         }
         catch (Exception failure)
         {
-            // No owner reaches the caller to remove a session this call created.
-            await DisposeAfterFailureAsync(session, failure).ConfigureAwait(false);
+            // No owner reaches the caller to remove what this call created.
+            await RemoveAfterFailureAsync(
+                    () => program?.DisposeAsync().AsTask()
+                        ?? OwnedProgram.RemovePlaceholderAsync(process, created.InitialPaneId),
+                    failure)
+                .ConfigureAwait(false);
             throw;
         }
     }
@@ -474,18 +481,18 @@ public sealed partial class Server
     /// <param name="options">The program, its terminal and its output limits.</param>
     /// <param name="work">What to do while the program is owned.</param>
     /// <param name="cancellationToken">Cancels the start and is passed to the work.</param>
-    /// <returns>What the work returned, once the program's session is gone.</returns>
+    /// <returns>What the work returned, once the program's pane is gone.</returns>
     /// <remarks>
     /// <para>
-    /// The program's session is removed whether the work returns, fails or is
+    /// The program's pane is removed whether the work returns, fails or is
     /// cancelled. A failure of the work is the one raised; a failure to
-    /// remove the session afterwards is kept in its
+    /// remove the pane afterwards is kept in its
     /// <see cref="Exception.Data" /> under <c>LibTmux.CleanupFailure</c>.
     /// </para>
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6; the work is not run.</exception>
-    /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its session after the work.</exception>
+    /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its pane after the work.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<TResult> WithProgramAsync<TResult>(
         ProgramOptions options,
@@ -501,7 +508,7 @@ public sealed partial class Server
         }
         catch (Exception failure)
         {
-            await DisposeAfterFailureAsync(program, failure).ConfigureAwait(false);
+            await RemoveAfterFailureAsync(() => program.DisposeAsync().AsTask(), failure).ConfigureAwait(false);
             throw;
         }
 
@@ -525,11 +532,11 @@ public sealed partial class Server
                 : await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task DisposeAfterFailureAsync(IAsyncDisposable owner, Exception failure)
+    private static async Task RemoveAfterFailureAsync(Func<Task> remove, Exception failure)
     {
         try
         {
-            await owner.DisposeAsync().ConfigureAwait(false);
+            await remove().ConfigureAwait(false);
         }
         catch (Exception cleanupFailure) when (
             cleanupFailure is LibTmuxException or OperationCanceledException or StaleServerGenerationException)

@@ -10,8 +10,9 @@ Runs programs in panes the library creates and owns.
  A program is described by the core <code>ProgramOptions</code>, such as
  <code>ProgramOptions(&quot;printf&quot;, [ &quot;%s\n&quot;; &quot;two words&quot; ])</code>: the executable and
  its arguments reach the program as written, with no shell in between. It
- runs in a session of its own, which the owner removes and nothing else.
- </p><p class='fsdocs-para'><code>run</code> and <code>withProgram</code> remove that session before they return,
+ runs in a session of its own, and its owner removes the program&#39;s pane and
+ nothing else.
+ </p><p class='fsdocs-para'><code>run</code> and <code>withProgram</code> remove that pane before they return,
  whether the work finished, failed or was cancelled. <code>spawn</code> hands the
  owner to the caller, who disposes it, as with <code>use</code> in a task. The
  rest of an owner is on the core <code>LibTmux.OwnedProgram</code>: its <code>Pane</code>
@@ -26,7 +27,7 @@ Runs programs in panes the library creates and owns.
 
 Runs a program to its exit and removes it; match <code>ProgramRun</code> on the result.
 
-A program still running when the time runs out is sent <code>SIGTERM</code> and its session is removed.
+A program still running when the time runs out is sent <code>SIGTERM</code> and its pane is removed.
 
 **Parameters:**
 
@@ -52,7 +53,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 
 Starts a program and gives the caller its owner.
 
-The core&#39;s <code>Server.RunProgramAsync</code>. Dispose the owner to remove the program&#39;s session.
+The core&#39;s <code>Server.RunProgramAsync</code>. Dispose the owner to remove the program and its pane.
 
 **Parameters:**
 
@@ -102,7 +103,7 @@ Returns: <code><span><a href="https://learn.microsoft.com/dotnet/api/system.thre
 Runs work against a program and removes the program before returning.
 
 The core&#39;s <code>Server.WithProgramAsync</code>. The work receives the same cancellation token. Its
- failure is the one raised; a failure to remove the session afterwards is kept in that
+ failure is the one raised; a failure to remove the pane afterwards is kept in that
  exception&#39;s <code>Data</code> under <code>LibTmux.CleanupFailure</code>.
 
 **Parameters:**

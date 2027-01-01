@@ -5,12 +5,13 @@ using LibTmux.Support;
 
 namespace LibTmux;
 
-/// <summary>Owns a program running in a pane, and the session created to hold it.</summary>
+/// <summary>Owns a program and the pane it runs in.</summary>
 /// <remarks>
 /// <para>
 /// <see cref="Server.RunProgramAsync" /> returns one, on tmux 3.6 or newer.
-/// The program runs in a session of its own, so disposing the owner removes
-/// that session and nothing else on the server.
+/// The program runs in a session of its own. Disposing the owner removes the
+/// program's pane and nothing else on the server; the session ends with it
+/// unless somebody opened another pane or window there.
 /// </para>
 /// <para>
 /// tmux keeps the pane after the program exits, which is what lets
@@ -55,14 +56,14 @@ public sealed class OwnedProgram : IAsyncDisposable
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan MaximumWait = TimeSpan.FromDays(49);
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(5);
-    private readonly OwnedSessionScope _session;
+    private readonly TmuxCommandDispatcher _process;
     private readonly ProgramOptions _options;
     private string? _processId;
     private int _disposed;
 
-    internal OwnedProgram(OwnedSessionScope session, Pane pane, ProgramOptions options)
+    internal OwnedProgram(TmuxCommandDispatcher process, Pane pane, ProgramOptions options)
     {
-        _session = session;
+        _process = process;
         _options = options;
         Pane = pane;
     }
@@ -222,29 +223,30 @@ public sealed class OwnedProgram : IAsyncDisposable
         await RequestStopAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Removes the session created for the program.</summary>
-    /// <returns>A task that completes once the session is gone.</returns>
+    /// <summary>Removes the program and its pane.</summary>
+    /// <returns>A task that completes once the pane is gone.</returns>
     /// <remarks>
     /// <para>
     /// A program that is still running is first sent <c>SIGTERM</c>, as
-    /// <see cref="TerminateAsync" /> sends it. Removing the session then
+    /// <see cref="TerminateAsync" /> sends it. Removing the pane then
     /// closes the program's terminal, which hangs up what still has it open.
     /// Neither signal is forced: a program that ignores both outlives this
     /// owner, and so does a process it started that ignores the hangup or
     /// has left the terminal.
     /// </para>
     /// <para>
-    /// Sessions the caller did not get from this owner are left alone; a
-    /// server with no other session exits with this one unless its
-    /// <c>exit-empty</c> option is off. A pane that was respawned keeps its
-    /// session and its process.
+    /// The session created for the program ends with its last pane, and a
+    /// server with no other session then exits unless its <c>exit-empty</c>
+    /// option is off. A window or pane somebody else opened in the session
+    /// or moved there stays, and so does a pane that was respawned. The
+    /// program's pane is removed wherever it was moved to.
     /// </para>
     /// </remarks>
     /// <exception cref="TmuxPaneException">
     /// The pane was respawned and runs a process this owner did not start;
-    /// the session is left in place, and this owner does not remove it later.
+    /// the pane is left in place, and this owner does not remove it later.
     /// </exception>
-    /// <exception cref="LibTmuxException">The session could not be removed.</exception>
+    /// <exception cref="LibTmuxException">The pane could not be removed.</exception>
     [UnsupportedOSPlatform("windows")]
     public async ValueTask DisposeAsync()
     {
@@ -253,21 +255,43 @@ public sealed class OwnedProgram : IAsyncDisposable
             return;
         }
 
-        using CancellationTokenSource cleanup = new(CleanupTimeout);
-        try
+        // A start that failed may not have learned of a process to ask.
+        if (_processId is not null)
         {
-            await RequestStopAsync(cleanup.Token).ConfigureAwait(false);
-        }
-        catch (Exception error) when (
-            error is (LibTmuxException or OperationCanceledException) and not TmuxPaneException)
-        {
-            // The program could not be asked: its pane or the server is gone,
-            // or tmux did not answer in time. Removing the session comes next
-            // and reports a server that cannot be reached. A pane that runs
-            // something else is not caught, so its session stays.
+            using CancellationTokenSource cleanup = new(CleanupTimeout);
+            try
+            {
+                await RequestStopAsync(cleanup.Token).ConfigureAwait(false);
+            }
+            catch (Exception error) when (
+                error is (LibTmuxException or OperationCanceledException) and not TmuxPaneException)
+            {
+                // The program could not be asked: its pane or the server is
+                // gone, or tmux did not answer in time. Removing the pane comes
+                // next and reports a server that cannot be reached. A pane that
+                // runs something else is not caught, so it stays.
+            }
         }
 
-        await _session.DisposeAsync().ConfigureAwait(false);
+        using CancellationTokenSource removal = new(CleanupTimeout);
+        await RemoveAsync(removal.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>Removes a pane made for a program that has not started in it.</summary>
+    /// <param name="process">Reaches the daemon that has the pane.</param>
+    /// <param name="pane">The pane.</param>
+    /// <returns>A task that completes once the pane is gone.</returns>
+    [UnsupportedOSPlatform("windows")]
+    internal static async Task RemovePlaceholderAsync(TmuxCommandDispatcher process, PaneId pane)
+    {
+        using CancellationTokenSource removal = new(CleanupTimeout);
+        TmuxCommandResult result = await process
+            .ExecuteAsync(["kill-pane", "-t", pane.ToString()], removal.Token)
+            .ConfigureAwait(false);
+        if (!TmuxCommandFailure.NamesMissingServer(result))
+        {
+            TmuxCommandFailure.ThrowIfFailed(result, "kill-pane");
+        }
     }
 
     /// <summary>Throws unless the release runs owned programs.</summary>
@@ -312,7 +336,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         // numbers itself.
         string creator = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
         TmuxCommandFailure.ThrowIfFailed(
-            await _session.Value
+            await Pane
                 .ExecuteCommandAsync(["set-option", OwnerOption, creator], cancellationToken: cancellationToken)
                 .ConfigureAwait(false),
             "set-option");
@@ -383,10 +407,12 @@ public sealed class OwnedProgram : IAsyncDisposable
         return $"/bin/sh -c '{{ #{{?{own},{kill},:}}; }} 2>/dev/null || :'";
     }
 
-    // Whether the target is this pane and still the program's.
-    private static string IsOwn(PaneId pane, string processId) =>
-        "#{&&:#{==:#{pane_id}," + pane + "},#{&&:" + SameStart
-        + ",#{?#{pane_pid},#{==:#{pane_pid}," + processId + "},1}}}";
+    // Whether the target is this pane and still the program's. A start that
+    // failed may not have learned the process.
+    private static string IsOwn(PaneId pane, string? processId) =>
+        "#{&&:#{==:#{pane_id}," + pane + "},"
+        + (processId is null ? "1" : "#{&&:" + SameStart + ",#{?#{pane_pid},#{==:#{pane_pid}," + processId + "},1}}")
+        + "}";
 
     // POSIX fixes the numbers of these signals, so a number tmux prints where
     // the platform has no table of signal names still names one of them.
@@ -408,7 +434,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     // Sends the signal unless the program has ended. The read before it is
     // what reports a pane that is gone or runs something else. run-shell
     // waits for the kill: in the background it would race the removal of the
-    // session, and a server that exits with its last session ends its jobs.
+    // pane, and a server that exits with its last session ends its jobs.
     [UnsupportedOSPlatform("windows")]
     private async Task RequestStopAsync(CancellationToken cancellationToken)
     {
@@ -421,6 +447,46 @@ public sealed class OwnedProgram : IAsyncDisposable
             ?? throw new InvalidOperationException("The program has not been started.");
         await RunAsync(["run-shell", TerminationCommand(Pane.Id, processId)], cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    // The comparison and the removal are one request, so nobody can respawn
+    // the pane in between. Only the program's pane is named: the session can
+    // hold what others put there, and then it is no longer marked as made for
+    // a program. A pane that was kept says why.
+    [UnsupportedOSPlatform("windows")]
+    private async Task RemoveAsync(CancellationToken cancellationToken)
+    {
+        PaneId pane = Pane.Id;
+        TmuxCommandResult result = await _process
+            .ExecuteAsync(
+                [
+                    "if-shell", "-F", "-t", pane.ToString(), IsOwn(pane, _processId),
+                    $"set-option -u -t {pane} {OwnerOption} ; kill-pane -t {pane}",
+                    $"display-message -p -t {pane} '{StateFormat}'",
+                ],
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (TmuxCommandFailure.NamesMissingServer(result))
+        {
+            return;
+        }
+
+        TmuxCommandFailure.ThrowIfFailed(result, "kill-pane");
+        if (result.StandardOutputLines.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Interpret(result);
+        }
+        catch (TmuxObjectNotFoundException)
+        {
+            return;
+        }
+
+        throw new TmuxCommandException($"tmux kept pane {pane}.", result);
     }
 
     [UnsupportedOSPlatform("windows")]

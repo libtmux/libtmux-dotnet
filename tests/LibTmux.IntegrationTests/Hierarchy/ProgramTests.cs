@@ -121,6 +121,102 @@ public sealed class ProgramTests
         await Assert.ThrowsAsync<ObjectDisposedException>(() => program.WaitAsync(TestBudget.Settle, token));
     }
 
+    // The session is the library's; what others put in it is not.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Removing_a_program_leaves_the_windows_and_panes_of_others(bool cancelled)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+        string own = string.Empty;
+        List<string> others = [];
+
+        Task<int> run = server.WithProgramAsync(
+            new ProgramOptions("sleep", ["600"]),
+            async (program, work) =>
+            {
+                own = program.Pane.Id.ToString();
+                string session = await FormatAsync(raw, program, "#{session_id}", token);
+                others.Add(await CreatedAsync(raw, "new-window", session + ":", token));
+                others.Add(await CreatedAsync(raw, "split-window", own, token));
+                others.Add(await CreatedAsync(raw, "new-window", raw.SessionName + ":", token));
+                string displaced = await CreatedAsync(raw, "split-window", own, token);
+                Assert.Equal(
+                    0, (await raw.ExecuteAsync(["swap-pane", "-d", "-s", others[^1], "-t", displaced], token)).ExitCode);
+                others.Add(displaced);
+                if (cancelled)
+                {
+                    await cancel.CancelAsync();
+                    await program.WaitAsync(TestBudget.Settle, work);
+                }
+
+                return 0;
+            },
+            cancel.Token);
+        Exception? failure = await Record.ExceptionAsync(() => run);
+
+        IReadOnlyList<string> left = await PanesAsync(raw, token);
+        RawTmuxResult marked = await raw.ExecuteAsync(
+            ["list-sessions", "-f", "#{@lt_owned_program}", "-F", "#{session_id}"], token);
+        Assert.Equal(cancelled, failure is OperationCanceledException);
+        Assert.DoesNotContain(own, left);
+        Assert.All(others, pane => Assert.Contains(pane, left));
+        Assert.Empty(marked.StandardOutputLines);
+    }
+
+    // The alias makes tmux refuse the start after the session exists.
+    [UnixFact]
+    public async Task A_failed_start_leaves_the_windows_and_panes_of_others()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(
+                ["set-hook", "-g", "after-new-session", "new-window -d 'sleep 601' ; split-window -d 'sleep 602'"], token))
+                .ExitCode);
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(["set-option", "-s", "command-alias[100]", "pipe-pane=pipe-pane -Z"], token))
+                .ExitCode);
+
+        await Assert.ThrowsAnyAsync<LibTmuxException>(
+            () => server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token));
+
+        RawTmuxResult commands = await raw.ExecuteAsync(
+            ["list-panes", "-a", "-f", "#{!=:#{session_name}," + raw.SessionName + "}", "-F", "#{pane_start_command}"],
+            token);
+        Assert.Equal(["\"sleep 601\"", "\"sleep 602\""], commands.StandardOutputLines.Order());
+    }
+
+    [UnixFact]
+    public async Task Disposing_a_program_removes_its_pane_from_the_window_it_was_moved_to()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+        string own = program.Pane.Id.ToString();
+        string other = await CreatedAsync(raw, "new-window", raw.SessionName + ":", token);
+        Assert.Equal(0, (await raw.ExecuteAsync(["swap-pane", "-d", "-s", other, "-t", own], token)).ExitCode);
+
+        await program.DisposeAsync();
+
+        IReadOnlyList<string> left = await PanesAsync(raw, token);
+        Assert.DoesNotContain(own, left);
+        Assert.Contains(other, left);
+    }
+
     // One process per command, so the arguments cross a real argv on every
     // release; the control client carries them as a quoted line instead.
     [UnixFact]
@@ -766,6 +862,22 @@ public sealed class ProgramTests
         File.Delete(report);
         return (program, int.Parse(processId, CultureInfo.InvariantCulture));
     }
+
+    // Opens a pane from another client and returns its id.
+    private static async Task<string> CreatedAsync(
+        RawTmuxTestContext raw,
+        string command,
+        string target,
+        CancellationToken token)
+    {
+        RawTmuxResult result = await raw.ExecuteAsync(
+            [command, "-d", "-P", "-F", "#{pane_id}", "-t", target, "sleep 610"], token);
+        Assert.Equal(0, result.ExitCode);
+        return result.StandardOutputText.Trim();
+    }
+
+    private static async Task<IReadOnlyList<string>> PanesAsync(RawTmuxTestContext raw, CancellationToken token) =>
+        (await raw.ExecuteAsync(["list-panes", "-a", "-F", "#{pane_id}"], token)).StandardOutputLines;
 
     private static Task<bool> WaitForStatusAsync(
         RawTmuxTestContext raw,

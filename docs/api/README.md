@@ -49,7 +49,7 @@ modes differ.
 | `LibTmux.NewSessionRequest` | Describes one new-session invocation. |
 | `LibTmux.NewWindowRequest` | Describes one new-window invocation. |
 | `LibTmux.OptionScope` | Defines tmux option scopes. |
-| `LibTmux.OwnedProgram` | Owns a program running in a pane, and the session created to hold it. |
+| `LibTmux.OwnedProgram` | Owns a program and the pane it runs in. |
 | `LibTmux.OwnedServerScope` | Owns a server and stops it when disposed. |
 | `LibTmux.OwnedSessionScope` | Owns a session and stops it when disposed. |
 | `LibTmux.OwnedWindowScope` | Owns a window and stops it when disposed. |
@@ -255,7 +255,7 @@ modes differ.
 | `LibTmux.NewSessionRequest.ToCommand` | Returns a session request as one tmux command. |
 | `LibTmux.NewWindowRequest.ToCommand(LibTmux.Session)` | Returns a window request as one tmux command. |
 | `LibTmux.OwnedProgram.CaptureAsync(System.Threading.CancellationToken)` | Reads the most recent output the pane holds. |
-| `LibTmux.OwnedProgram.DisposeAsync` | Removes the session created for the program. |
+| `LibTmux.OwnedProgram.DisposeAsync` | Removes the program and its pane. |
 | `LibTmux.OwnedProgram.TerminateAsync(System.Threading.CancellationToken)` | Asks the program to stop by sending it SIGTERM. |
 | `LibTmux.OwnedProgram.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)` | Waits for the program to exit and reports how it ended. |
 | `LibTmux.OwnedServerScope.DisposeAsync` | Stops the owned server. |
