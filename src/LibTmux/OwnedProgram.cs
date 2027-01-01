@@ -179,7 +179,10 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The timeout is not positive, or is longer than 49 days.</exception>
-    /// <exception cref="TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
+    /// <exception cref="TmuxWaitTimeoutException">
+    /// The program was still running when the time ran out, or tmux had not
+    /// answered five seconds after that.
+    /// </exception>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
     /// <exception cref="TmuxCommandException">tmux could not answer, as when its server has stopped.</exception>
@@ -197,6 +200,10 @@ public sealed class OwnedProgram : IAsyncDisposable
                 nameof(timeout), timeout, "The wait must be positive and at most 49 days.");
         }
 
+        // tmux can leave a reading without an answer. One that is under way when
+        // the time runs out can still bring the exit, so it gets a little longer.
+        using var answer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        answer.CancelAfter(timeout + CleanupTimeout);
         PaneState exit;
         long started = Stopwatch.GetTimestamp();
         try
@@ -206,8 +213,12 @@ public sealed class OwnedProgram : IAsyncDisposable
                     static reading => reading.Exited,
                     timeout,
                     PollInterval,
-                    cancellationToken)
+                    answer.Token)
                 .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw Unanswered(error);
         }
         catch (TmuxWaitTimeoutException error)
         {
@@ -222,11 +233,11 @@ public sealed class OwnedProgram : IAsyncDisposable
             TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
             if (!exit.Closed && left > TimeSpan.Zero)
             {
-                await AwaitCloseAsync(left < PipeTimeout ? left : PipeTimeout, cancellationToken).ConfigureAwait(false);
+                await AwaitCloseAsync(left < PipeTimeout ? left : PipeTimeout, answer.Token).ConfigureAwait(false);
             }
 
             (IReadOnlyList<string> output, int omittedLines, int omittedBytes, bool incomplete) =
-                await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
+                await CaptureBoundedAsync(answer.Token).ConfigureAwait(false);
             return new ProgramResult(exit.Status, exit.Signal, output)
             {
                 OutputTruncated = incomplete || omittedLines > 0 || omittedBytes > 0,
@@ -234,15 +245,28 @@ public sealed class OwnedProgram : IAsyncDisposable
                 OmittedOutputBytes = omittedBytes,
             };
         }
+        catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw WithExit(Unanswered(error));
+        }
         catch (Exception error) when (error is LibTmuxException or StaleServerGenerationException)
         {
             // The pane or its server is gone, so no later wait can report the
             // exit this one read.
+            _ = WithExit(error);
+            throw;
+        }
+
+        TmuxWaitTimeoutException Unanswered(Exception error) =>
+            new($"tmux did not answer a wait of {timeout} for the program in pane {Pane.Id}.", timeout, error);
+
+        Exception WithExit(Exception error)
+        {
             error.Data["LibTmux.ProgramResult"] = new ProgramResult(exit.Status, exit.Signal, [])
             {
                 OutputTruncated = true,
             };
-            throw;
+            return error;
         }
     }
 

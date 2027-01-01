@@ -249,10 +249,13 @@ exits right after writing, on every tmux release measured (3.8 included) and
 more often before 3.7. `OutputTruncated` does not cover that. Output that was
 on the screen before the exit is kept, and the exit status and signal are
 exact. A caller that needs the last lines has the program stay until they are
-on the screen, as the README example does by reading a line. When the exit
-was read and the pane or the server is gone before the output is,
-`WaitAsync` throws, and the exception's `Data["LibTmux.ProgramResult"]` holds
-a `ProgramResult` with the exit and no output.
+on the screen, as the README example does by reading a line.
+
+`WaitAsync` throws `TmuxWaitTimeoutException` when the program is still running
+after the timeout, or when tmux has not answered five seconds after it. When
+the exit was read and then tmux does not answer, or the pane or the server is
+gone before the output was read, the exception's `Data["LibTmux.ProgramResult"]`
+holds a `ProgramResult` with the exit and no output.
 
 A program has exited once tmux has its status. tmux can keep the pane open
 after that for as long as a child the program left behind has the terminal

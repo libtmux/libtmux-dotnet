@@ -1024,6 +1024,48 @@ public sealed class ProgramTests
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
     }
 
+    // The tmux started here does not answer one kind of request for a while.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("display-message", null)]
+    [InlineData("capture-pane", 7)]
+    public async Task A_wait_ends_when_tmux_does_not_answer(string held, int? known)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string hold = Path.Combine(directory.FullName, "hold");
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *{{held}}*) while [ -e '{{hold}}' ]; do sleep 0.1; done ;;
+                esac
+                """,
+                token);
+            await using OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions("/bin/sh", ["-c", "echo all; exit 7"]), token);
+            await File.WriteAllTextAsync(hold, string.Empty, token);
+
+            TmuxWaitTimeoutException late = await Assert.ThrowsAsync<TmuxWaitTimeoutException>(() =>
+                program.WaitAsync(TimeSpan.FromSeconds(1), token).WaitAsync(TestBudget.Settle, token));
+            File.Delete(hold);
+
+            Assert.Equal(known, (late.Data["LibTmux.ProgramResult"] as ProgramResult)?.ExitStatus);
+            Assert.Equal(7, (await program.WaitAsync(TestBudget.Settle, token)).ExitStatus);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // tmux keeps the process that set a hook off until the hook is done, and
     // through 3.7c a hook that prints after that process was ended stops the
     // server. The second part of the hook runs only while both are there. Each
