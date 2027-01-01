@@ -1144,6 +1144,52 @@ public sealed class ProgramTests
             && line.EndsWith("|42", StringComparison.Ordinal));
     }
 
+    // The job that sends the signal is held up here once it has seen that the
+    // program runs. Its client is ended then, and the pane and the program go
+    // before the job tries to signal. Through tmux 3.7c a job that prints or
+    // fails after that ends the server with every session.
+    [UnixFact]
+    public async Task A_signal_whose_caller_gave_up_leaves_the_server_running()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string seen = Path.Combine(directory.FullName, "seen");
+            string grep = Path.Combine(directory.FullName, "grep");
+            await File.WriteAllTextAsync(
+                grep,
+                $"#!/bin/sh\nPATH=/usr/bin:/bin\ngrep \"$@\"\ncode=$?\necho >'{seen}'\nsleep 1\nexit $code\n",
+                token);
+            File.SetUnixFileMode(grep, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            string path = $"{directory.FullName}:/usr/bin:/bin";
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-environment", "-g", "PATH", path], token)).ExitCode);
+            Server server = await ConnectAsync(raw, token);
+            await using OwnedProgram program = await server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token);
+
+            using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Task signal = program.TerminateAsync(stop.Token);
+            await TmuxWait.UntilAsync(
+                _ => Task.FromResult(File.Exists(seen)),
+                TestBudget.Settle,
+                TimeSpan.FromMilliseconds(5),
+                cancellationToken: token);
+            await stop.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => signal);
+            await ChangeAsync(raw, program, "kill-pane -t {0}", token);
+            await Task.Delay(TimeSpan.FromSeconds(1.5), token);
+
+            RawTmuxResult sessions = await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token);
+            Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // tmux evaluates the guard of a signal and a removal. Each part of it
     // refuses by itself.
     [UnixFact]
@@ -1167,6 +1213,12 @@ public sealed class ProgramTests
             "kill",
             await ExpandAsync(raw, pane, OwnedProgram.TerminationCommand(id, processId), token),
             StringComparison.Ordinal);
+
+        // A tmux that has no time for the comparison leaves it empty, and the
+        // job must neither print nor fail then.
+        string job = OwnedProgram.TerminationCommand(id, processId);
+        string empty = job[..job.IndexOf("#{", StringComparison.Ordinal)] + job[(job.LastIndexOf('}') + 1)..];
+        Assert.Equal(string.Empty, await RunAsync("/bin/sh", ["-c", empty + " 2>&1"], token));
 
         // Another process, and another pane that has all the rest.
         Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId + "0"), token));

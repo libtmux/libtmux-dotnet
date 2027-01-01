@@ -567,15 +567,19 @@ public sealed class OwnedProgram : IAsyncDisposable
     // A pane without an exit is not proof that the program runs. tmux 3.8
     // also forgets the exit when somebody respawns the pane and no process
     // comes of it, and the process id may have passed to another process by
-    // then. So the job signals only a child of the tmux server. It succeeds
-    // either way: a program that ends first is not an error.
+    // then. So the job signals only a child of the tmux server.
+    //
+    // Through 3.7c tmux ends with every session when a job prints or fails
+    // after both its pane and the client that started it are gone. The job
+    // does neither, whatever becomes of the program, and also when tmux had no
+    // time for the comparison and left it empty.
     internal static string TerminationCommand(PaneId pane, string processId)
     {
         string uncollected = "#{==:#{pane_dead_status}#{pane_dead_signal},}";
         string own = "#{&&:" + uncollected + "," + IsOwn(pane, processId) + "}";
         string parent = $"$(grep ^PPid: /proc/{processId}/status || ps -o ppid= -p {processId})";
         string kill = $"case {parent} in *[!0-9]#{{pid}}|#{{pid}}) kill -TERM {processId};; esac";
-        return $"/bin/sh -c '{{ #{{?{own},{kill},:}}; }} 2>/dev/null || :'";
+        return $"/bin/sh -c 'exec >/dev/null 2>&1; : #{{?{own},; {kill},}}; exit 0'";
     }
 
     // Whether the target is this pane and still the program's. A start that
