@@ -59,7 +59,14 @@ public sealed class OwnedProgram : IAsyncDisposable
     private const string StatePrefix = "@lt_program|";
     private const string StateFormat = StatePrefix
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
-        + "|#{history_size}|#{alternate_on}|#{pane_height}|#{pane_pipe}|#{window_activity}";
+        + "|#{history_size}|#{alternate_on}|#{pane_height}|#{pane_pipe}|#{window_activity}" + Whole;
+
+    // From tmux 3.7a a format that takes longer than a tenth of a second loses
+    // the tests that are left: each of them reads as false, while plain fields
+    // are still filled in. This test is true and comes last, so where it is
+    // false another one may have been lost.
+    private const string Whole = "|#{&&:1,1}";
+    private const int Readings = 5;
 
     // tmux sets these for every pane, over what -e gives them.
     private static readonly string[] SetByTmux = ["PATH", "PWD", "SHELL", "TMUX_PANE"];
@@ -457,7 +464,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             throw new TmuxCommandException($"tmux did not report the process in pane {_paneId}.", result);
         }
 
-        Interpret(result);
+        await InterpretAsync(result, "program start", cancellationToken).ConfigureAwait(false);
     }
 
     // A placeholder that wrote nothing in time has the output reported as one
@@ -600,68 +607,87 @@ public sealed class OwnedProgram : IAsyncDisposable
     private async Task RemoveAsync(CancellationToken cancellationToken)
     {
         string pane = _paneId.ToString();
-        TmuxCommandResult result = await _process
-            .ExecuteAsync(
-                [
-                    "if-shell", "-F", "-t", pane, IsOwn(_paneId, _processId),
-                    $"set-option -u -t {pane} {OwnerOption} ; kill-pane -t {pane} ; display-message -p '{RemovedPrefix}'",
-                    $"display-message -p -t {pane} '{StateFormat}'",
-                ],
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (LineAfter(RemovedPrefix, result) is not null || TmuxCommandFailure.NamesMissingServer(result))
+        for (int reading = 1; ; reading++)
         {
-            return;
-        }
+            TmuxCommandResult result = await _process
+                .ExecuteAsync(
+                    [
+                        "if-shell", "-F", "-t", pane, IsOwn(_paneId, _processId),
+                        $"set-option -u -t {pane} {OwnerOption} ; kill-pane -t {pane} ; display-message -p '{RemovedPrefix}'",
+                        $"display-message -p -t {pane} '{StateFormat}'",
+                    ],
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (LineAfter(RemovedPrefix, result) is not null || TmuxCommandFailure.NamesMissingServer(result))
+            {
+                return;
+            }
 
-        if (LineAfter(StatePrefix, result) is null)
-        {
-            // A server that had no other session ends without an answer.
-            TmuxCommandFailure.ThrowIfFailed(result, "kill-pane");
-            return;
-        }
+            if (LineAfter(StatePrefix, result) is null)
+            {
+                // A server that had no other session ends without an answer.
+                TmuxCommandFailure.ThrowIfFailed(result, "kill-pane");
+                return;
+            }
 
-        try
-        {
-            Interpret(result);
-        }
-        catch (TmuxObjectNotFoundException)
-        {
-            return;
-        }
+            try
+            {
+                await InterpretAsync(result, "kill-pane", cancellationToken).ConfigureAwait(false);
+            }
+            catch (TmuxObjectNotFoundException)
+            {
+                return;
+            }
 
-        throw new TmuxCommandException($"tmux kept pane {pane}.", result);
+            // The pane is still the program's, so tmux ran out of time for the
+            // comparison.
+            if (reading == Readings)
+            {
+                throw new TmuxCommandException($"tmux kept pane {pane}.", result);
+            }
+        }
     }
 
     [UnsupportedOSPlatform("windows")]
-    private async Task<PaneState> ReadExitAsync(CancellationToken cancellationToken)
-    {
-        TmuxCommandResult result = await _process
-            .ExecuteAsync(["display-message", "-p", "-t", _paneId.ToString(), StateFormat], cancellationToken)
+    private async Task<PaneState> ReadExitAsync(CancellationToken cancellationToken) =>
+        await InterpretAsync(
+                await ReadStateAsync(cancellationToken).ConfigureAwait(false), "display-message", cancellationToken)
             .ConfigureAwait(false);
-        return await InterpretAsync(result, "display-message", cancellationToken).ConfigureAwait(false);
-    }
 
-    // What tmux reported, or why it did not.
+    [UnsupportedOSPlatform("windows")]
+    private Task<TmuxCommandResult> ReadStateAsync(CancellationToken cancellationToken) =>
+        _process.ExecuteAsync(["display-message", "-p", "-t", _paneId.ToString(), StateFormat], cancellationToken);
+
+    // What tmux reported, or why it did not. An answer that tmux had no time to
+    // finish is asked for again: what it says of the pane can only be newer.
     [UnsupportedOSPlatform("windows")]
     private async Task<PaneState> InterpretAsync(
         TmuxCommandResult result,
         string operation,
         CancellationToken cancellationToken)
     {
-        if (LineAfter(StatePrefix, result) is null)
+        for (int reading = 1; ; reading++)
         {
-            try
+            string? state = LineAfter(StatePrefix, result);
+            if (state is null)
             {
-                TmuxCommandFailure.ThrowIfFailed(result, operation);
+                try
+                {
+                    TmuxCommandFailure.ThrowIfFailed(result, operation);
+                }
+                catch (TmuxCommandException error)
+                {
+                    throw await PaneReader.ExplainFailureAsync(Pane, error, cancellationToken).ConfigureAwait(false);
+                }
             }
-            catch (TmuxCommandException error)
-            {
-                throw await PaneReader.ExplainFailureAsync(Pane, error, cancellationToken).ConfigureAwait(false);
-            }
-        }
 
-        return Interpret(result);
+            if (state?.EndsWith("|1", StringComparison.Ordinal) == true || reading == Readings)
+            {
+                return Interpret(result);
+            }
+
+            result = await ReadStateAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static string? LineAfter(string prefix, TmuxCommandResult result) =>
@@ -675,7 +701,7 @@ public sealed class OwnedProgram : IAsyncDisposable
                 string pane, string processId, string sameStart,
                 string dead, string status, string signal,
                 string historySize, string alternate, string height,
-                string pipe, string activity,
+                string pipe, string activity, "1",
             ])
         {
             throw new TmuxCommandException($"tmux did not report the state of pane {_paneId}.", result);

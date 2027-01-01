@@ -915,7 +915,7 @@ public sealed class ProgramTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
         Server server = await ConnectAsync(raw, token);
-        const string line = "@lt_program|%1|1|1|1|0||0|0|24|0|0";
+        const string line = "@lt_program|%1|1|1|1|0||0|0|24|0|0|1";
 
         await using OwnedProgram program = await server.RunProgramAsync(
             new ProgramOptions("/bin/sh", ["-c", "echo \"$1\"; read reply; exit 7", "sh", line]), token);
@@ -1067,6 +1067,108 @@ public sealed class ProgramTests
         await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
         await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
         Assert.Contains(pane, await PanesAsync(raw, token));
+    }
+
+    // The tmux started here changes one answer of each kind to what tmux gives
+    // when it runs out of time for a format: a false test among right fields.
+    [UnixFact]
+    public async Task An_answer_tmux_had_no_time_to_finish_is_not_read_as_a_respawn()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string state = Path.Combine(directory.FullName, "state");
+            string test = Path.Combine(directory.FullName, "test");
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *@lt_removed*) if rm '{{test}}' 2>/dev/null; then
+                    left=$#
+                    while [ "$left" -gt 0 ]; do
+                        word=$(printf '%s' "$1" | sed 's/#{==:#{pane_id},%[0-9]*}/0/'); shift
+                        set -- "$@" "$word"; left=$((left - 1))
+                    done
+                fi ;;
+                *@lt_program\|*) if rm '{{state}}' 2>/dev/null; then
+                    '{{raw.TmuxBinaryPath}}' "$@" | sed -E 's/^(@lt_program\|[^|]*\|[^|]*)\|1\|(.*)\|1$/\1|0|\2|0/'
+                    exit
+                fi ;;
+                esac
+                """,
+                token);
+
+            await File.WriteAllTextAsync(state, string.Empty, token);
+            OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions("/bin/sh", ["-c", "echo all; read reply; exit 7"]), token);
+            Assert.False(File.Exists(state));
+            await File.WriteAllTextAsync(state, string.Empty, token);
+            ProgramResult result = await ReleaseAsync(program, "all", token);
+            Assert.False(File.Exists(state));
+            await File.WriteAllTextAsync(test, string.Empty, token);
+            await program.DisposeAsync();
+
+            Assert.False(File.Exists(test));
+            Assert.Equal(7, result.ExitStatus);
+            Assert.DoesNotContain(program.Pane.Id.ToString(), await PanesAsync(raw, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // The tmux started here fails the test for the right server once for each
+    // call, as tmux does when it runs out of time for a format.
+    [UnixFact]
+    public async Task A_request_whose_server_tmux_had_no_time_to_check_is_sent_again()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string cut = Path.Combine(directory.FullName, "cut");
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *@lt_program\|*) if rm '{{cut}}' 2>/dev/null; then
+                    left=$#
+                    while [ "$left" -gt 0 ]; do
+                        word=$(printf '%s' "$1" | sed 's/#{==:#{pid}:#{start_time},[0-9:]*}/0/'); shift
+                        set -- "$@" "$word"; left=$((left - 1))
+                    done
+                fi ;;
+                esac
+                """,
+                token);
+
+            await File.WriteAllTextAsync(cut, string.Empty, token);
+            OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions("/bin/sh", ["-c", "read reply; exit 7"]), token);
+            Assert.False(File.Exists(cut));
+            await program.Pane.SendEnterAsync(token);
+            await File.WriteAllTextAsync(cut, string.Empty, token);
+            ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+            Assert.False(File.Exists(cut));
+            await File.WriteAllTextAsync(cut, string.Empty, token);
+            await program.DisposeAsync();
+
+            Assert.False(File.Exists(cut));
+            Assert.Equal(7, result.ExitStatus);
+            Assert.DoesNotContain(program.Pane.Id.ToString(), await PanesAsync(raw, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     // tmux 3.8 reports no process for a dead pane, so there only its record of

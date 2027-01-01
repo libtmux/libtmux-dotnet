@@ -22,6 +22,8 @@ namespace LibTmux.Internal;
 /// </remarks>
 internal sealed class TmuxDialect : MultiplexerDialect
 {
+    private const int GuardAttempts = 5;
+    private static readonly TimeSpan GuardRetryDelay = TimeSpan.FromMilliseconds(50);
     private readonly TmuxGenerationGuard _generationGuard;
     private readonly bool _processBacked;
     private readonly string _binaryPath;
@@ -163,15 +165,34 @@ internal sealed class TmuxDialect : MultiplexerDialect
             cancellationToken);
 
     /// <summary>Runs commands in a tmux process of their own, never over the shared control client.</summary>
-    /// <remarks>Nothing but the commands is asked, so their output starts the answer.</remarks>
-    internal Task<TmuxCommandResult> ExecuteGuardedOnProcessAsync(
+    /// <remarks>
+    /// Nothing but the commands is asked, so their output starts the answer. A
+    /// busy tmux can cut the test for the right server short, and then it has
+    /// run none of them. So they are sent again before the failure is reported.
+    /// </remarks>
+    internal async Task<TmuxCommandResult> ExecuteGuardedOnProcessAsync(
         ServerGeneration expected,
         IReadOnlyList<IReadOnlyList<string>> commands,
-        CancellationToken cancellationToken) =>
-        RunGuardedAsync(
-            commands,
-            (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, reportGeneration: false, mayStopServer: true),
-            cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await RunGuardedAsync(
+                        commands,
+                        (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token, reportGeneration: false, mayStopServer: true),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception error) when (attempt < GuardAttempts
+                && error is StaleServerGenerationException
+                    or TmuxTransportException { Dispatch: TmuxDispatchState.NotDispatched })
+            {
+                await Task.Delay(GuardRetryDelay, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
 
     internal Task<TmuxCommandResult> ExecuteGuardedStopAsync(
         ServerGeneration expected,
