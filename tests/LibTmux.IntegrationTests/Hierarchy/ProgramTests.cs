@@ -863,6 +863,28 @@ public sealed class ProgramTests
         Assert.Equal([raw.SessionName], sessions.StandardOutputLines);
     }
 
+    // The work gives the pane away, so the program cannot be removed.
+    [UnixFact]
+    public async Task Scoped_work_keeps_its_result_when_its_program_cannot_be_removed()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+
+        TmuxPaneException failure = await Assert.ThrowsAsync<TmuxPaneException>(
+            () => server.WithProgramAsync(
+                new ProgramOptions("sleep", ["600"]),
+                async (program, _) =>
+                {
+                    await ChangeAsync(raw, program, "respawn-pane -k -t {0} -- sleep 601", token);
+                    return 42;
+                },
+                token));
+
+        Assert.Equal(42, failure.Data["LibTmux.WorkResult"]);
+    }
+
     [UnixFact]
     public async Task A_second_disposal_waits_until_the_first_has_removed_the_pane()
     {

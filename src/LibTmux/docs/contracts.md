@@ -334,7 +334,8 @@ does not answer within five seconds.
 
 If removing the pane fails after the start or the work already failed, the
 first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
-holds the second.
+holds the second. If it fails after the work returned, the exception's
+`Data["LibTmux.WorkResult"]` holds what the work returned.
 
 ## Filtering
 

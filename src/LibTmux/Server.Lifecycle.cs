@@ -496,10 +496,17 @@ public sealed partial class Server
     /// remove the pane afterwards is kept in its
     /// <see cref="Exception.Data" /> under <c>LibTmux.CleanupFailure</c>.
     /// </para>
+    /// <para>
+    /// When the work returned and its pane then could not be removed, the
+    /// exception has what the work returned in its
+    /// <see cref="Exception.Data" /> under <c>LibTmux.WorkResult</c>.
+    /// </para>
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6; the work is not run.</exception>
     /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its pane after the work.</exception>
+    /// <exception cref="StaleServerGenerationException">Another tmux server has taken the socket.</exception>
+    /// <exception cref="OperationCanceledException">The start or the work was cancelled, or tmux did not answer the removal.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<TResult> WithProgramAsync<TResult>(
         ProgramOptions options,
@@ -519,7 +526,17 @@ public sealed partial class Server
             throw;
         }
 
-        await program.DisposeAsync().ConfigureAwait(false);
+        try
+        {
+            await program.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception failure)
+        {
+            // The work is done, and only this exception reaches the caller.
+            failure.Data["LibTmux.WorkResult"] = result;
+            throw;
+        }
+
         return result;
     }
 
