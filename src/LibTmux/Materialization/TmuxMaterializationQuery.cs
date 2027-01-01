@@ -13,6 +13,7 @@ namespace LibTmux.Internal;
 /// </remarks>
 internal sealed class MaterializationQuery
 {
+    private const int Readings = 5;
     private readonly MaterializationContext _context;
 
     internal MaterializationQuery(MaterializationContext context)
@@ -133,19 +134,26 @@ internal sealed class MaterializationQuery
         CancellationToken cancellationToken)
     {
         FormatProjection projection = CreateProjection(listCommand);
-        TmuxCommandResult result = await dispatcher
-            .ExecuteAsync(
-                ["display-message", "-p", "-t", target, FormatProjection.RowSeparator + projection.Template],
-                cancellationToken)
-            .ConfigureAwait(false);
-        ReadOnlyMemory<byte> row = SeparatedRowFramer.FindRow(result.StandardOutput, projection);
-        if (row.IsEmpty)
+        for (int reading = 1; ; reading++)
         {
-            TmuxCommandFailure.ThrowIfFailed(result, "display-message");
-            throw new TmuxProtocolException("tmux did not report a complete row.", TmuxDispatchState.Dispatched);
-        }
+            TmuxCommandResult result = await dispatcher
+                .ExecuteAsync(
+                    ["display-message", "-p", "-t", target, FormatProjection.RowSeparator + projection.Template],
+                    cancellationToken)
+                .ConfigureAwait(false);
+            ReadOnlyMemory<byte> row = SeparatedRowFramer.FindRow(result.StandardOutput, projection);
+            if (!row.IsEmpty)
+            {
+                return Materializer.MaterializeFormatFields(_context, row.Span, projection, out _)[0];
+            }
 
-        return Materializer.MaterializeFormatFields(_context, row.Span, projection, out _)[0];
+            // A busy tmux can cut a row short, and is asked again.
+            TmuxCommandFailure.ThrowIfFailed(result, "display-message");
+            if (reading == Readings)
+            {
+                throw new TmuxProtocolException("tmux did not report a complete row.", TmuxDispatchState.Dispatched);
+            }
+        }
     }
 
     [UnsupportedOSPlatform("windows")]

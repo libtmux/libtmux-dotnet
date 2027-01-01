@@ -1216,6 +1216,59 @@ public sealed class ProgramTests
         }
     }
 
+    // The tmux started here cuts the read of the new pane and the record of its
+    // start short, once each, as tmux does when it runs out of time.
+    [UnixFact]
+    public async Task A_start_tmux_had_no_time_to_report_is_read_again()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string row = Path.Combine(directory.FullName, "row");
+            string record = Path.Combine(directory.FullName, "record");
+            await File.WriteAllTextAsync(row, string.Empty, token);
+            await File.WriteAllTextAsync(record, string.Empty, token);
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *@lt_recorded\|*) if rm '{{record}}' 2>/dev/null; then
+                    left=$#
+                    while [ "$left" -gt 0 ]; do
+                        word=$(printf '%s.' "$1" | sed 's/^#{pane_tty} #{pane_start_command}\.$/#{pane_tty} ./'); shift
+                        set -- "$@" "${word%.}"; left=$((left - 1))
+                    done
+                fi ;;
+                *@lt_*) ;;
+                *display-message*'#{pane_id}'*) if rm '{{row}}' 2>/dev/null; then
+                    '{{raw.TmuxBinaryPath}}' "$@" | head -c 40
+                    exit
+                fi ;;
+                esac
+                """,
+                token);
+
+            OwnedProgram program = await server.RunProgramAsync(
+                new ProgramOptions("/bin/sh", ["-c", "read reply; exit 7"]), token);
+            Assert.False(File.Exists(row));
+            Assert.False(File.Exists(record));
+            await program.Pane.SendEnterAsync(token);
+            ProgramResult result = await program.WaitAsync(TestBudget.Settle, token);
+            await program.DisposeAsync();
+
+            Assert.Equal(7, result.ExitStatus);
+            Assert.DoesNotContain(program.Pane.Id.ToString(), await PanesAsync(raw, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // The user's hook respawns the pane as soon as the program has started, and
     // holds up the rest of the start until the new process has ended.
     [UnixFact]

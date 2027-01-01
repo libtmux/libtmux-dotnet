@@ -73,10 +73,10 @@ public sealed class OwnedProgram : IAsyncDisposable
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
         + "|#{history_size}|#{alternate_on}|#{pane_height}|#{pane_pipe}|#{window_activity}" + Whole;
 
-    // From tmux 3.7a a format that takes longer than a tenth of a second loses
-    // the tests that are left: each of them reads as false, while plain fields
-    // are still filled in. This test is true and comes last, so where it is
-    // false another one may have been lost.
+    // From tmux 3.7 a format that takes longer than a tenth of a second loses
+    // what is left of it: the test tmux was at reads as false, and the fields
+    // after it are missing. This test is true and comes last, so where it is
+    // not there another one may have been lost.
     private const string Whole = "|#{&&:1,1}";
     private const int Readings = 5;
 
@@ -468,6 +468,13 @@ public sealed class OwnedProgram : IAsyncDisposable
         // commands in between.
         List<string> placed =
             ["if-shell", "-F", HoldsPlaceholder(_paneId, _mark), string.Empty, NotPlaced];
+        List<string>[] record =
+        [
+            ["set-option", "-pF", StartOption, StartFormat],
+            ["display-message", "-p", RecordedPrefix + "#{" + StartOption + "}"],
+            ["set-option", "-pq", "pane-created", $"set-option -p -t {_paneId} {RespawnedOption} 1"],
+            ["display-message", "-p", StateFormat],
+        ];
         List<string>[] commands =
         [
             placed,
@@ -498,10 +505,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             placed,
             BuildRespawnArguments(_options),
             ["display-message", "-p", ProcessPrefix + "#{pane_pid} " + StartFormat],
-            ["set-option", "-pF", StartOption, StartFormat],
-            ["display-message", "-p", RecordedPrefix + "#{" + StartOption + "}"],
-            ["set-option", "-pq", "pane-created", $"set-option -p -t {_paneId} {RespawnedOption} 1"],
-            ["display-message", "-p", StateFormat],
+            .. record,
         ];
         TmuxCommandResult result = await SendAsync(commands, cancellationToken).ConfigureAwait(false);
         for (int attempt = 1; result.StandardErrorLines.Any(static line => line.EndsWith(NotPlaced, StringComparison.Ordinal)); attempt++)
@@ -520,12 +524,14 @@ public sealed class OwnedProgram : IAsyncDisposable
             result = await SendAsync(commands, cancellationToken).ConfigureAwait(false);
         }
 
-        if (LineAfter(ProcessPrefix, result)?.Split(' ', 2) is [{ Length: > 0 } processId, string start])
+        string start = string.Empty;
+        if (LineAfter(ProcessPrefix, result)?.Split(' ', 2) is [{ Length: > 0 } processId, string read])
         {
             Volatile.Write(ref _processId, processId);
-            _respawned = LineAfter(RecordedPrefix, result) is { } recorded && recorded != start;
+            start = read;
         }
 
+        CompareRecord();
         if (LineAfter(StatePrefix, result) is null)
         {
             TmuxCommandFailure.ThrowIfFailed(result, "program start");
@@ -536,8 +542,21 @@ public sealed class OwnedProgram : IAsyncDisposable
             throw new TmuxCommandException($"tmux did not report the process in pane {_paneId}.", result);
         }
 
+        // tmux had no time to finish the record.
+        for (int reading = 1; reading < Readings && !HasCommand(LineAfter(RecordedPrefix, result)); reading++)
+        {
+            result = await SendAsync(record, cancellationToken).ConfigureAwait(false);
+            CompareRecord();
+        }
+
         await InterpretAsync(result, "program start", cancellationToken).ConfigureAwait(false);
+
+        void CompareRecord() =>
+            _respawned = HasCommand(start) && LineAfter(RecordedPrefix, result) is { } recorded && recorded != start;
     }
+
+    // A start that tmux cut short lacks the command, which comes last.
+    private static bool HasCommand(string? start) => start?.Split(' ', 2) is [_, { Length: > 0 }];
 
     [UnsupportedOSPlatform("windows")]
     private Task<TmuxCommandResult> SendAsync(IEnumerable<List<string>> commands, CancellationToken cancellationToken) =>

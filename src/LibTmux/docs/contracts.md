@@ -277,7 +277,7 @@ removes the pane, which closes the program's terminal and hangs up what
 still has it open. A program that closed its terminal and kept running is
 signalled like any other. Neither signal is forced: a program that ignores
 both outlives its owner, and so does a process it started that ignores the
-hangup or has left the terminal. From 3.7a a tmux that needs more than
+hangup or has left the terminal. From 3.7 a tmux that needs more than
 [a tenth of a second](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140)
 to compare the process sends nothing and does not say so; a caller that waits
 for the exit afterwards notices, and can ask again.
