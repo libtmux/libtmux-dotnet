@@ -23,8 +23,13 @@ internal readonly record struct TmuxCreationReceipt(
     }
 
     /// <summary>Finds the receipt among lines a user's hook may have printed next to it.</summary>
-    internal static TmuxCreationReceipt? Find(TmuxCommandResult result) =>
-        result.StandardOutputLines.Select(Read).FirstOrDefault(static receipt => receipt is not null);
+    /// <param name="result">The answer to the command that creates something.</param>
+    /// <param name="prefix">What that one command puts before its receipt.</param>
+    internal static TmuxCreationReceipt? Find(TmuxCommandResult result, string prefix) =>
+        result.StandardOutputLines
+            .Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(line => Read(line[prefix.Length..]))
+            .FirstOrDefault(static receipt => receipt is not null);
 
     private static TmuxCreationReceipt? Read(string line)
     {

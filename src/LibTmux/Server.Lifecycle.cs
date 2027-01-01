@@ -435,7 +435,10 @@ public sealed partial class Server
         ServerGeneration? running = await ProgramDaemonAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // A hook can print the receipt of another pane when tmux refuses this
+        // one, so the receipt starts with what only this call knows.
         string mark = OwnedProgram.CreateMark();
+        string created = $"@lt_created|{mark}|";
 
         // What a cancelled start created can be removed only once tmux has
         // named it, so a request that creates something is not dropped at once.
@@ -450,7 +453,7 @@ public sealed partial class Server
                             Width = options.Width.ToString(CultureInfo.InvariantCulture),
                             Height = options.Height.ToString(CultureInfo.InvariantCulture),
                         },
-                        TmuxCreationReceipt.Format),
+                        created + TmuxCreationReceipt.Format),
                     "--",
                     .. OwnedProgram.Placeholder(mark),
                 ],
@@ -460,7 +463,7 @@ public sealed partial class Server
 
         // The receipt says that tmux made the session. An after-new-session
         // hook of the user's can still fail or print next to it.
-        if (TmuxCreationReceipt.Find(result) is not { } receipt)
+        if (TmuxCreationReceipt.Find(result, created) is not { } receipt)
         {
             TmuxCommandFailure.ThrowIfFailed(result, "new-session");
             throw new TmuxCommandException("tmux did not report the session it created.", result);

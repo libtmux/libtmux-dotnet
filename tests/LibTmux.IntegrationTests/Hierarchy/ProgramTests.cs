@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.Versioning;
 using LibTmux.IntegrationTests.Infrastructure;
 using LibTmux.IntegrationTests.Transport;
+using LibTmux.Internal;
 
 namespace LibTmux.IntegrationTests.Hierarchy;
 
@@ -1076,6 +1077,48 @@ public sealed class ProgramTests
         Assert.Equal(
             $"{other}|0||",
             await FormatAsync(raw, pane, "#{pane_pid}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}", token));
+    }
+
+    // tmux refuses the session, and the user's hook prints another pane in the
+    // form the library asked for its own.
+    [UnixFact]
+    public async Task A_refused_start_leaves_a_pane_that_a_hook_printed_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string other = (await PanesAsync(raw, token))[0];
+            string processId = await FormatAsync(raw, other, "#{pane_pid}", token);
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                """
+                case " $* " in
+                *new-session*)
+                    left=$#
+                    while [ "$left" -gt 0 ]; do
+                        word=$(printf '%s' "$1" | sed 's/^80$/100000/'); shift
+                        set -- "$@" "$word"; left=$((left - 1))
+                    done ;;
+                esac
+                """,
+                token);
+            string print = $"display-message -p -t {other} '{TmuxCreationReceipt.Format}'";
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "command-error", print], token)).ExitCode);
+
+            TmuxCommandException refused = await Assert.ThrowsAsync<TmuxCommandException>(
+                () => server.RunProgramAsync(new ProgramOptions("sleep", ["600"]) { Width = 80 }, token));
+
+            Assert.Contains("too large", refused.Message, StringComparison.Ordinal);
+            Assert.Equal(processId, await FormatAsync(raw, other, "#{pane_pid}", token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     // tmux evaluates the guard of a signal and a removal. Each part of it
