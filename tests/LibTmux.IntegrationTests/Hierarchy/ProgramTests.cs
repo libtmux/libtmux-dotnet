@@ -1121,6 +1121,29 @@ public sealed class ProgramTests
         }
     }
 
+    // The user's hook respawns the pane as soon as the program has started, and
+    // holds up the rest of the start until the new process has ended.
+    [UnixFact]
+    public async Task A_pane_respawned_during_its_start_is_not_taken_for_the_program()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        const string once = "if-shell -F '#{&&:#{m:*mine*,#{pane_start_command}},#{==:#{@done},}}' "
+            + "'set-option -g @done 1 ; respawn-pane -k \"exit 42\" ; run-shell \"sleep 0.5\"'";
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", once], token)).ExitCode);
+
+        await Assert.ThrowsAsync<TmuxPaneException>(
+            () => server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "echo mine; read reply"]), token));
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-gu", "after-display-message"], token)).ExitCode);
+
+        RawTmuxResult left = await raw.ExecuteAsync(
+            ["list-panes", "-a", "-F", "#{pane_start_command}|#{pane_dead_status}"], token);
+        Assert.Contains(left.StandardOutputLines, static line => line.Contains("exit 42", StringComparison.Ordinal)
+            && line.EndsWith("|42", StringComparison.Ordinal));
+    }
+
     // tmux evaluates the guard of a signal and a removal. Each part of it
     // refuses by itself.
     [UnixFact]

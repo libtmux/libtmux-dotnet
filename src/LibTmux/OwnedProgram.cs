@@ -54,6 +54,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     // client the library keeps, and through 3.7c tmux can crash when such a
     // client leaves while the hook still runs.
     private const string ProcessPrefix = "@lt_process|";
+    private const string RecordedPrefix = "@lt_recorded|";
     private const string RemovedPrefix = "@lt_removed|";
     private const string WrittenPrefix = "@lt_written|";
     private const string StatePrefix = "@lt_program|";
@@ -460,13 +461,15 @@ public sealed class OwnedProgram : IAsyncDisposable
 
             // What identifies the program is read right after it starts, so
             // it is the program's even when that exits or closes its terminal
-            // at once: tmux does nothing else between these commands, while a
-            // hook on set-option can make it wait after one. The hook set here
-            // comes after the respawn and never runs for that one; -q lets the
-            // releases without it pass it over.
+            // at once: tmux does nothing else between these two commands. A hook
+            // can make it wait after the second, so the record it makes next is
+            // compared with what was read here. The hook set here comes after
+            // the respawn and never runs for that one; -q lets the releases
+            // without it pass it over.
             BuildRespawnArguments(_options),
-            ["display-message", "-p", ProcessPrefix + "#{pane_pid}"],
+            ["display-message", "-p", ProcessPrefix + "#{pane_pid} " + StartFormat],
             ["set-option", "-pF", StartOption, StartFormat],
+            ["display-message", "-p", RecordedPrefix + "#{" + StartOption + "}"],
             ["set-option", "-pq", "pane-created", $"set-option -p -t {_paneId} {RespawnedOption} 1"],
             ["display-message", "-p", StateFormat],
         ];
@@ -476,9 +479,10 @@ public sealed class OwnedProgram : IAsyncDisposable
                     TargetedCommandArguments.Target(command, _paneId.ToString(), RespawnValueFlags))],
                 cancellationToken)
             .ConfigureAwait(false);
-        if (LineAfter(ProcessPrefix, result) is { Length: > 0 } processId)
+        if (LineAfter(ProcessPrefix, result)?.Split(' ', 2) is [{ Length: > 0 } processId, string start])
         {
             Volatile.Write(ref _processId, processId);
+            _respawned = LineAfter(RecordedPrefix, result) is { } recorded && recorded != start;
         }
 
         if (LineAfter(StatePrefix, result) is null)
