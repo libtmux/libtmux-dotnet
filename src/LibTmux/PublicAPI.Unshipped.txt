@@ -821,6 +821,8 @@ LibTmux.ProgramResult.OmittedOutputLines.get -> int
 LibTmux.ProgramResult.OmittedOutputLines.init -> void
 LibTmux.ProgramResult.Output.get -> System.Collections.Generic.IReadOnlyList<string!>!
 LibTmux.ProgramResult.Output.init -> void
+LibTmux.ProgramResult.OutputTruncated.get -> bool
+LibTmux.ProgramResult.OutputTruncated.init -> void
 LibTmux.ProgramResult.ProgramResult(int? ExitStatus, string? Signal, System.Collections.Generic.IReadOnlyList<string!>! Output) -> void
 LibTmux.ProgramResult.Signal.get -> string?
 LibTmux.ProgramResult.Signal.init -> void

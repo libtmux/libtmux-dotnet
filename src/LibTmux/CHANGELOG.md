@@ -21,7 +21,8 @@ changes under each shipped in the release after.
   executable and literal arguments, with no shell reading them, in a session
   of its own, and returns the `OwnedProgram` that owns it.
   `OwnedProgram.WaitAsync` returns a `ProgramResult` with the exit status or
-  signal and bounded rendered output, `OwnedProgram.TerminateAsync` sends
+  signal and bounded rendered output, whose `OutputTruncated` says whether
+  older lines were or may have been left out. `OwnedProgram.TerminateAsync` sends
   `SIGTERM`, and disposal sends it to a program that is still running and
   removes only the program's pane. A pane another client respawned is reported
   with `TmuxPaneException` and left alone. `Server.WithProgramAsync` removes

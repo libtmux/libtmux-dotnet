@@ -59,7 +59,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     private const string RemovedPrefix = "@lt_removed|";
     private const string StatePrefix = "@lt_program|";
     private const string StateFormat = StatePrefix
-        + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}";
+        + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
+        + "|#{history_size}|#{history_limit}";
 
     // The options of respawn-pane that take a value.
     private const string RespawnValueFlags = "ce";
@@ -166,10 +167,11 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         try
         {
-            (IReadOnlyList<string> output, int omittedLines, int omittedBytes) =
+            (IReadOnlyList<string> output, int omittedLines, int omittedBytes, bool historyCut) =
                 await CaptureBoundedAsync(cancellationToken).ConfigureAwait(false);
             return new ProgramResult(exit.Status, exit.Signal, output)
             {
+                OutputTruncated = historyCut || omittedLines > 0 || omittedBytes > 0,
                 OmittedOutputLines = omittedLines,
                 OmittedOutputBytes = omittedBytes,
             };
@@ -178,7 +180,10 @@ public sealed class OwnedProgram : IAsyncDisposable
         {
             // The pane or its server is gone, so no later wait can report the
             // exit this one read.
-            error.Data["LibTmux.ProgramResult"] = new ProgramResult(exit.Status, exit.Signal, []);
+            error.Data["LibTmux.ProgramResult"] = new ProgramResult(exit.Status, exit.Signal, [])
+            {
+                OutputTruncated = true,
+            };
             throw;
         }
     }
@@ -557,6 +562,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             [
                 string pane, string processId, string sameStart,
                 string dead, string status, string signal,
+                string historySize, string historyLimit,
             ])
         {
             throw new TmuxCommandException($"tmux did not report the state of pane {_paneId}.", result);
@@ -576,27 +582,38 @@ public sealed class OwnedProgram : IAsyncDisposable
                 _paneId);
         }
 
+        bool historyCut = HistoryIsCut(historySize, historyLimit, _options.MaxOutputLines);
         if (dead != "1" || (status.Length == 0 && signal.Length == 0))
         {
-            return new PaneState(false, null, null);
+            return new PaneState(false, null, null, historyCut);
         }
 
         if (signal.Length > 0)
         {
-            return new PaneState(true, null, SignalName(signal));
+            return new PaneState(true, null, SignalName(signal), historyCut);
         }
 
         return int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out int code)
-            ? new PaneState(true, code, null)
+            ? new PaneState(true, code, null, historyCut)
             : throw new TmuxCommandException(
                 $"tmux reported the exit status '{status}' for pane {_paneId}.", result);
     }
 
+    // A capture reads as many rows of history as it may return lines. tmux
+    // drops the oldest tenth of a full history and does not count it, so a
+    // history that is within a tenth of its limit may have lost rows. A limit
+    // of 0 keeps none, and nothing then says how many there were.
+    internal static bool HistoryIsCut(string size, string limit, int captured) =>
+        !int.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out int rows)
+        || !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out int most)
+        || rows > captured
+        || rows > most - Math.Max(most / 10, 1);
+
     // The state is read after the capture, in the same request: a pane that
     // still runs the program then ran it when it was captured.
     [UnsupportedOSPlatform("windows")]
-    private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes)> CaptureBoundedAsync(
-        CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes, bool HistoryCut)>
+        CaptureBoundedAsync(CancellationToken cancellationToken)
     {
         string pane = _paneId.ToString();
         TmuxCommandResult result = await _process
@@ -607,7 +624,7 @@ public sealed class OwnedProgram : IAsyncDisposable
                 ],
                 cancellationToken)
             .ConfigureAwait(false);
-        await InterpretAsync(result, "capture-pane", cancellationToken).ConfigureAwait(false);
+        PaneState state = await InterpretAsync(result, "capture-pane", cancellationToken).ConfigureAwait(false);
         List<string> lines = [.. result.StandardOutputLines];
         int count = lines.FindLastIndex(static line => line.StartsWith(StatePrefix, StringComparison.Ordinal));
         while (count > 0 && lines[count - 1].Length == 0)
@@ -615,11 +632,13 @@ public sealed class OwnedProgram : IAsyncDisposable
             count--;
         }
 
-        return Pane.BoundOutput([.. lines.Take(count)], _options.MaxOutputLines, _options.MaxOutputBytes);
+        (IReadOnlyList<string> output, int omittedLines, int omittedBytes) = Pane.BoundOutput(
+            [.. lines.Take(count)], _options.MaxOutputLines, _options.MaxOutputBytes);
+        return (output, omittedLines, omittedBytes, state.HistoryCut);
     }
 
     // What tmux reports of the pane at one moment.
-    private readonly record struct PaneState(bool Exited, int? Status, string? Signal);
+    private readonly record struct PaneState(bool Exited, int? Status, string? Signal, bool HistoryCut);
 }
 
 /// <summary>Describes how a program ended and the output it left.</summary>
@@ -643,11 +662,26 @@ public sealed class OwnedProgram : IAsyncDisposable
 /// <param name="Output">Bounded rendered lines the pane held when the program ended, newest last.</param>
 public sealed record ProgramResult(int? ExitStatus, string? Signal, IReadOnlyList<string> Output)
 {
-    /// <summary>Gets the number of captured lines left out by the output limits.</summary>
-    /// <remarks>Lines that had already left the pane's history are not counted.</remarks>
+    /// <summary>Gets whether older output than <see cref="Output" /> was left out, or may have been.</summary>
+    /// <remarks>
+    /// False means that neither tmux nor the output limits dropped an older
+    /// line. True is certain when an output limit was reached. It is also
+    /// true once the program filled nine tenths of the pane's history, tmux's
+    /// <c>history-limit</c>, and always when that limit is 0: tmux drops the
+    /// oldest lines of a full history and does not say so.
+    /// </remarks>
+    public bool OutputTruncated { get; init; }
+
+    /// <summary>Gets a lower bound for the number of older lines left out.</summary>
+    /// <remarks>
+    /// Only lines that were read and then left out by the output limits are
+    /// counted. 0 does not mean that <see cref="Output" /> is complete:
+    /// <see cref="OutputTruncated" /> says whether it may not be.
+    /// </remarks>
     public int OmittedOutputLines { get; init; }
 
-    /// <summary>Gets the number of UTF-8 bytes of captured output left out by the output limits.</summary>
+    /// <summary>Gets a lower bound for the UTF-8 bytes of older output left out.</summary>
+    /// <remarks>It counts the same lines as <see cref="OmittedOutputLines" />.</remarks>
     public int OmittedOutputBytes { get; init; }
 
     /// <summary>Gets whether the program exited with status 0.</summary>

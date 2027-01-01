@@ -36,6 +36,24 @@ public sealed class ProgramValidationTests
         Assert.Equal(["-tool", "now"], OwnedProgram.BuildRespawnArguments(new ProgramOptions("-tool", ["now"])).Skip(3));
     }
 
+    // tmux drops a tenth of a full history at once, at least one row, so the
+    // size alone says whether rows can have been dropped.
+    [Theory]
+    [InlineData("0", "2000", 1000, false)]
+    [InlineData("1000", "2000", 1000, false)]
+    [InlineData("1001", "2000", 1000, true)]
+    [InlineData("90", "100", 1000, false)]
+    [InlineData("91", "100", 1000, true)]
+    [InlineData("0", "0", 1000, true)]
+    [InlineData("1", "0", 1000, true)]
+    [InlineData("", "", 1000, true)]
+    public void Output_may_be_missing_when_the_history_is_longer_than_the_capture_or_nearly_full(
+        string size,
+        string limit,
+        int captured,
+        bool cut) =>
+        Assert.Equal(cut, OwnedProgram.HistoryIsCut(size, limit, captured));
+
     [Fact]
     public void A_value_after_an_option_that_takes_one_is_not_read_as_options()
     {

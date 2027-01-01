@@ -199,9 +199,14 @@ The exception is `after-capture-pane`: what it prints, or tmux's message that
 it failed, ends up at the end of the program's output.
 
 `ProgramResult.Output` is the pane's rendered text within the line and byte
-limits of `ProgramOptions`, newest last. The end of what a program writes can
-be missing from it when the program exits right after writing, on every tmux
-release measured (3.8 included) and more often before 3.7. Output that was
+limits of `ProgramOptions`, newest last. `OutputTruncated` says whether older
+output was left out or may have been: tmux drops the oldest lines of a pane
+that has reached its `history-limit` and does not count them, so the omitted
+counts are lower bounds.
+
+The end of what a program writes can be missing from `Output` when the program
+exits right after writing, on every tmux release measured (3.8 included) and
+more often before 3.7. `OutputTruncated` does not cover that. Output that was
 on the screen before the exit is kept, and the exit status and signal are
 exact. A caller that needs the last lines has the program stay until they are
 on the screen, as the README example does by reading a line. When the exit

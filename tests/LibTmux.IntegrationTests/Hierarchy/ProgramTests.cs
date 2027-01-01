@@ -313,10 +313,43 @@ public sealed class ProgramTests
         ProgramResult smallest = await ReleaseAsync(bytes, "line-60", token);
 
         Assert.Equal(["line-58", "line-59", "line-60"], newest.Output);
+        Assert.True(newest.OutputTruncated);
         Assert.True(newest.OmittedOutputLines > 0);
         Assert.Equal(newest.Output, await lines.CaptureAsync(token));
         Assert.Equal(["e-59", "line-60"], smallest.Output);
+        Assert.True(smallest.OutputTruncated);
         Assert.True(smallest.OmittedOutputBytes > 0);
+    }
+
+    // tmux does not count the rows it drops from a full history.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData(60, 2000, false)]
+    [InlineData(1500, 2000, true)]
+    [InlineData(3000, 2000, true)]
+    [InlineData(300, 100, true)]
+    [InlineData(300, 0, true)]
+    public async Task Output_that_lost_its_oldest_lines_says_so(int printed, int historyLimit, bool truncated)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        string limit = historyLimit.ToString(CultureInfo.InvariantCulture);
+        Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-g", "history-limit", limit], token)).ExitCode);
+
+        await using OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions(
+                "/bin/sh",
+                ["-c", $"i=1; while [ $i -le {printed} ]; do echo line-$i; i=$((i+1)); done; read reply"]),
+            token);
+        ProgramResult result = await ReleaseAsync(program, $"line-{printed}", token);
+
+        Assert.Equal(truncated, result.OutputTruncated);
+        Assert.Equal(truncated, result.Output[0] != "line-1");
+        Assert.Equal($"line-{printed}", result.Output[^1]);
     }
 
     // With its target gone, display-message answers with empty fields and
