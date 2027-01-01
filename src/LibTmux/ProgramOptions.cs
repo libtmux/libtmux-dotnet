@@ -24,7 +24,11 @@ public sealed record ProgramOptions
     private readonly int _maxOutputBytes = 65_536;
 
     /// <summary>Initializes options for one program.</summary>
-    /// <param name="executable">The program to execute, found on the pane's <c>PATH</c> unless it names a path.</param>
+    /// <param name="executable">
+    /// The program to execute. A name without a slash is found on the
+    /// <c>PATH</c> that <see cref="Environment" /> sets, or else on that of the
+    /// process that starts the program.
+    /// </param>
     /// <param name="arguments">The arguments after the executable, passed without a shell in between; none when null.</param>
     /// <exception cref="ArgumentException">
     /// The executable is blank, a string contains NUL, or an executable whose
@@ -93,8 +97,15 @@ public sealed record ProgramOptions
     }
 
     /// <summary>Gets the environment entries added for the program.</summary>
+    /// <remarks>
+    /// tmux sets some variables for every pane, such as <c>PATH</c> and
+    /// <c>SHELL</c>. An entry given here for one of them replaces tmux's, and
+    /// <c>env</c> then starts the program.
+    /// </remarks>
     /// <exception cref="ArgumentException">
-    /// A name is empty or contains <c>=</c>, or a name or value contains NUL.
+    /// A name is empty or contains <c>=</c>, a name or value contains NUL, or
+    /// a variable that tmux sets for every pane is given to an executable
+    /// whose name contains <c>=</c>.
     /// </exception>
     public IReadOnlyDictionary<string, string> Environment
     {
@@ -115,6 +126,14 @@ public sealed record ProgramOptions
                 ArgumentNullException.ThrowIfNull(entry, nameof(Environment));
                 RejectNul(name, nameof(Environment));
                 RejectNul(entry, nameof(Environment));
+                if (OwnedProgram.IsSetByTmux(name) && Executable.Contains('='))
+                {
+                    throw new ArgumentException(
+                        $"'{Executable}' cannot be given its own {name} because its name contains '='. "
+                        + "Name it through a link without one.",
+                        nameof(Environment));
+                }
+
                 copy.Add(name, entry);
             }
 

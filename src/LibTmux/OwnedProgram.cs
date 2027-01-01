@@ -62,6 +62,9 @@ public sealed class OwnedProgram : IAsyncDisposable
         + "#{pane_id}|#{pane_pid}|" + SameStart + "|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}"
         + "|#{history_size}|#{history_limit}";
 
+    // tmux sets these for every pane, over what -e gives them.
+    private static readonly string[] SetByTmux = ["PATH", "PWD", "SHELL", "TMUX_PANE"];
+
     // The options of respawn-pane that take a value.
     private const string RespawnValueFlags = "ce";
 
@@ -118,7 +121,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// A program that cannot be executed is reported as an exit, not as a
     /// failed start: exit status 1 with no output when it was given arguments,
     /// and exit status 127 or 126 with a message from <c>env</c> when it was
-    /// given none. A program has exited once tmux has both lost its
+    /// given none or an environment with a variable that tmux sets too, such
+    /// as <c>PATH</c>. A program has exited once tmux has both lost its
     /// terminal and collected its status, so one that leaves a child holding
     /// the terminal open is still running.
     /// </para>
@@ -379,6 +383,8 @@ public sealed class OwnedProgram : IAsyncDisposable
         Interpret(result);
     }
 
+    internal static bool IsSetByTmux(string name) => SetByTmux.Contains(name, StringComparer.Ordinal);
+
     internal static List<string> BuildRespawnArguments(ProgramOptions options)
     {
         List<string> arguments = ["respawn-pane", "-k"];
@@ -388,19 +394,28 @@ public sealed class OwnedProgram : IAsyncDisposable
             arguments.Add(directory);
         }
 
+        List<string> overridden = [];
         foreach ((string name, string value) in options.Environment)
         {
+            if (IsSetByTmux(name))
+            {
+                overridden.Add($"{name}={value}");
+                continue;
+            }
+
             arguments.Add("-e");
             arguments.Add($"{name}={value}");
         }
 
         arguments.Add("--");
-        if (options.Arguments.Count == 0)
+        if (options.Arguments.Count == 0 || overridden.Count > 0)
         {
             // tmux executes two or more words itself and hands a lone word to
             // the default shell to parse. env executes the program as it is,
-            // where a shell could write to the program's terminal first.
+            // where a shell could write to the program's terminal first. It
+            // also sets a variable after tmux has set its own.
             arguments.Add("/usr/bin/env");
+            arguments.AddRange(overridden);
         }
 
         arguments.Add(options.Executable);

@@ -296,6 +296,42 @@ public sealed class ProgramTests
         }
     }
 
+    // tmux gives every pane its own PATH and SHELL, over those set with -e.
+    [UnixFact]
+    public async Task A_program_is_found_on_the_path_its_environment_sets()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-program-");
+        try
+        {
+            string tool = Path.Combine(directory.FullName, "lt-tool");
+            await File.WriteAllTextAsync(
+                tool, "#!/bin/sh\n[ \"$PATH $SHELL\" = \"$1 /opt/lt-shell\" ] && exit 7\n", token);
+            File.SetUnixFileMode(tool, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            ProgramResult result = await server.WithProgramAsync(
+                new ProgramOptions("lt-tool", [directory.FullName])
+                {
+                    Environment = new Dictionary<string, string>
+                    {
+                        ["PATH"] = directory.FullName,
+                        ["SHELL"] = "/opt/lt-shell",
+                    },
+                },
+                static (program, work) => program.WaitAsync(TestBudget.Settle, work),
+                token);
+
+            Assert.Equal((7, null), (result.ExitStatus, result.Signal));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [UnixFact]
     public async Task Output_is_bounded_to_the_newest_lines_and_bytes()
     {

@@ -37,6 +37,27 @@ public sealed class ProgramValidationTests
     }
 
     [Fact]
+    public void A_variable_tmux_sets_itself_is_set_after_it()
+    {
+        var environment = new Dictionary<string, string>
+        {
+            ["LT_NAME"] = "a value",
+            ["PATH"] = "/opt/a b",
+            ["SHELL"] = "/opt/sh",
+        };
+
+        Assert.Equal(
+            [
+                "respawn-pane", "-k", "-e", "LT_NAME=a value", "--",
+                "/usr/bin/env", "PATH=/opt/a b", "SHELL=/opt/sh", "tool", "now",
+            ],
+            OwnedProgram.BuildRespawnArguments(new ProgramOptions("tool", ["now"]) { Environment = environment }));
+        ArgumentException refusal = Assert.Throws<ArgumentException>(
+            () => new ProgramOptions("./a=b", ["now"]) { Environment = environment });
+        Assert.Contains("PATH", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_program_named_like_a_variable_is_refused_only_without_arguments()
     {
         ArgumentException refusal = Assert.Throws<ArgumentException>(() => new ProgramOptions("./a=b"));
