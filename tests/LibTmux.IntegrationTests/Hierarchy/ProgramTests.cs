@@ -386,7 +386,8 @@ public sealed class ProgramTests
     }
 
     // The program is not started before the pane has what shows that nothing
-    // was dropped, however long that takes.
+    // was dropped, however long that takes. The tmux started here runs a slow
+    // placeholder, and looks for that one where the library looks for its own.
     [UnixFact]
     public async Task Output_is_whole_when_the_pane_was_slow_to_get_ready()
     {
@@ -401,7 +402,7 @@ public sealed class ProgramTests
                 directory,
                 """
                 case " $* " in
-                *new-session*)
+                *'exec sleep 2147483647'*)
                     left=$#
                     while [ "$left" -gt 0 ]; do
                         word=$(printf '%s' "$1" | sed 's/printf/sleep 2; printf/'); shift
