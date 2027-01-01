@@ -400,7 +400,8 @@ public sealed partial class Server
     /// <param name="options">The program, its terminal and its output limits.</param>
     /// <param name="cancellationToken">
     /// Cancels the start. tmux is then given up to five seconds to name what it
-    /// created, which is removed.
+    /// created, which is removed. A session that it creates and names later
+    /// than that stays, with a <c>sleep</c> in place of the program.
     /// </param>
     /// <returns>An owner that removes the program and its pane when disposed.</returns>
     /// <remarks>
@@ -417,13 +418,14 @@ public sealed partial class Server
     /// exit, including one that came before the wait began.
     /// </para>
     /// <para>
-    /// A program needs tmux 3.6. An older server is refused before anything
-    /// is sent to it, so no session is created there.
+    /// A program needs tmux 3.6. The version of a running server is read from
+    /// it first, and an older one is refused before a session is created.
     /// </para>
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
     /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
+    /// <exception cref="StaleServerGenerationException">Another tmux server took the socket during the start.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<OwnedProgram> RunProgramAsync(
         ProgramOptions options,

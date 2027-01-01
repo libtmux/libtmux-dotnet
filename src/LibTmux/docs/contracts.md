@@ -175,8 +175,10 @@ session. The program's pane is removed wherever it was moved to; a session
 that shows nothing but the program's window, through `link-window` or
 `new-session -t`, ends with it. A failed start and a cancelled run remove the
 same. What they cannot remove is a session that tmux created without naming
-it, as when a busy server
-[cuts its reply short](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140).
+it: when a busy server
+[cuts its reply short](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140),
+or takes longer than five seconds to answer a start that was cancelled. Such
+a session runs `sleep 2147483647` in place of the program.
 
 A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
