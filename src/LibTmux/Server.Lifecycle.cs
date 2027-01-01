@@ -430,7 +430,7 @@ public sealed partial class Server
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
-        OwnedProgram.Require(await ProgramVersionAsync(cancellationToken).ConfigureAwait(false));
+        ServerGeneration? running = await ProgramDaemonAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
         // What a cancelled start created can be removed only once tmux has
@@ -450,7 +450,8 @@ public sealed partial class Server
                     "--",
                     .. OwnedProgram.Placeholder,
                 ],
-                answer.Token)
+                answer.Token,
+                running)
             .ConfigureAwait(false);
 
         // The receipt says that tmux made the session. An after-new-session
@@ -520,20 +521,31 @@ public sealed partial class Server
         return result;
     }
 
-    // With no daemon running the probe names the executable, which is the
-    // server the program's session would start.
+    // Read for each program: a handle keeps the version it was checked on, and
+    // another daemon can have taken its socket since. The generation binds the
+    // start to the daemon that was read. It is null when none runs; the version
+    // is then the executable's, which is the server the session would start.
     [UnsupportedOSPlatform("windows")]
-    private async Task<TmuxVersion> ProgramVersionAsync(CancellationToken cancellationToken)
+    private async Task<ServerGeneration?> ProgramDaemonAsync(CancellationToken cancellationToken)
     {
-        if (Version is TmuxVersion known)
+        TmuxConnection connection = Connection
+            ?? throw new InvalidOperationException("The server handle has no connection.");
+        (ServerGeneration? Generation, TmuxVersion Version)? found = await connection
+            .ReadIdentityAsync(cancellationToken)
+            .ConfigureAwait(false);
+        OwnedProgram.Require(
+            found?.Version ?? await ServerVersionAsync(cancellationToken).ConfigureAwait(false));
+        if (found?.Generation is not ServerGeneration expected)
         {
-            return known;
+            return null;
         }
 
-        return Connection is { } connection
-            && await connection.ReadIdentityAsync(cancellationToken).ConfigureAwait(false) is { } identity
-                ? identity.Version
-                : await ServerVersionAsync(cancellationToken).ConfigureAwait(false);
+        // Discovery also makes the connection expect this daemon's version.
+        (ServerGeneration current, _) = await connection.DiscoverAsync(cancellationToken).ConfigureAwait(false);
+        return current == expected
+            ? current
+            : throw new StaleServerGenerationException(
+                "The daemon generation changed before the program was started.", expected, current);
     }
 
     [UnsupportedOSPlatform("windows")]

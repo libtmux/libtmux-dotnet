@@ -366,6 +366,21 @@ public sealed class OptionalFeatureGuardTests
         Assert.Equal(before, daemon.Requests.Count);
     }
 
+    [Fact]
+    public async Task A_program_is_refused_when_an_older_server_took_the_socket()
+    {
+        var daemon = new MinimumTmuxVersionTests.FakeDaemon("3.8");
+        Server connected = await daemon.Server.ConnectAsync(TestContext.Current.CancellationToken);
+        daemon.Version = "3.5a";
+
+        TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => connected.RunProgramAsync(
+                new ProgramOptions("true"), TestContext.Current.CancellationToken));
+
+        Assert.Equal(TmuxVersion.Parse("3.5a"), refusal.ActualVersion);
+        Assert.DoesNotContain(daemon.Commands, static command => command[0] == "new-session");
+    }
+
     [Theory]
     [InlineData("3.6")]
     [InlineData("3.6b")]

@@ -188,7 +188,9 @@ within 65536 UTF-8 bytes (`MaxOutputLines`, `MaxOutputBytes`).
 
 A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
 `WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
-`program-owned` before a session is created.
+`program-owned` before a session is created. The server's version is read for
+each program, so a handle that outlived its server does not let an older one
+through.
 
 A hook the user set on a command that the library sends here, such as
 `after-new-session`, `after-set-option` or `after-display-message`, can print,
