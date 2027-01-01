@@ -424,6 +424,10 @@ public sealed partial class Server
     /// <para>versionadded: 0.6.0</para>
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
+    /// <exception cref="TmuxPaneException">
+    /// The pane tmux named does not hold what this start put there. No program
+    /// was started and nothing was removed.
+    /// </exception>
     /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
     /// <exception cref="StaleServerGenerationException">Another tmux server took the socket during the start.</exception>
     [UnsupportedOSPlatform("windows")]
@@ -465,8 +469,14 @@ public sealed partial class Server
         // hook of the user's can still fail or print next to it.
         if (TmuxCreationReceipt.Find(result, created) is not { } receipt)
         {
-            TmuxCommandFailure.ThrowIfFailed(result, "new-session");
-            throw new TmuxCommandException("tmux did not report the session it created.", result);
+            if (!result.StandardOutputLines.Any(line => line.StartsWith(created, StringComparison.Ordinal)))
+            {
+                TmuxCommandFailure.ThrowIfFailed(result, "new-session");
+            }
+
+            throw new TmuxCommandException(
+                "tmux did not say which session it created, so no program was started. " + OwnedProgram.MayBeLeft,
+                result);
         }
 
         var program = new OwnedProgram(

@@ -177,8 +177,13 @@ that shows nothing but the program's window, through `link-window` or
 same. What they cannot remove is a session that tmux created without naming
 it: when a busy server
 [cuts its reply short](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140),
-or takes longer than five seconds to answer a start that was cancelled. Such
-a session runs `sleep 2147483647` in place of the program.
+or takes longer than five seconds to answer a start that was cancelled. The
+same is true when a user's hook prints the library's own line for a second
+pane. Such a session runs `sleep 2147483647` in place of the program.
+
+The program replaces that `sleep`, and only that: in the same request, tmux
+first compares the pane's whole command. A pane that holds something else is
+left as it is, and the start fails with `TmuxPaneException`.
 
 A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and

@@ -33,6 +33,17 @@ public sealed class OwnedProgram : IAsyncDisposable
     private const string StartOption = "@lt_program_start";
     private const string StartFormat = "#{pane_tty} #{pane_start_command}";
 
+    // Says which start put its program in the pane, for as long as that start
+    // does not know the process.
+    internal const string MarkOption = "@lt_program_mark";
+
+    // The command tmux is told to run where the pane does not hold what the
+    // start put there. There is none of that name, so the request ends there.
+    private const string NotPlaced = "lt_pane_without_placeholder";
+
+    internal const string MayBeLeft =
+        "A session whose pane runs 'sleep 2147483647' in its place may be left.";
+
     // Set on the pane by tmux 3.8 when somebody respawns it. That comes from
     // a hook, which another hook can hold up, so it only adds to the record.
     private const string RespawnedOption = "@lt_respawned";
@@ -425,8 +436,17 @@ public sealed class OwnedProgram : IAsyncDisposable
     // long as nothing was dropped. The cursor moves last and says that tmux
     // has read all of it. More than one word is executed directly, whatever
     // the server's default shell is.
-    internal static IReadOnlyList<string> Placeholder(string mark) =>
-        ["/bin/sh", "-c", $"printf '\\033[{mark} \\033[0m\\033[2J\\033[H '; exec sleep 2147483647"];
+    internal static IReadOnlyList<string> Placeholder(string mark) => ["/bin/sh", "-c", PlaceholderScript(mark)];
+
+    private static string PlaceholderScript(string mark) =>
+        $"printf '\\033[{mark} \\033[0m\\033[2J\\033[H '; exec sleep 2147483647";
+
+    // tmux shows a word that has spaces in double quotes, with a backslash
+    // before each backslash. The whole command is compared, since a command of
+    // the user's can quote a part of it.
+    internal static string HoldsPlaceholder(PaneId pane, string mark) =>
+        "#{&&:#{==:#{pane_id}," + pane + "},#{==:#{pane_start_command},/bin/sh -c \""
+        + PlaceholderScript(mark).Replace("\\", "\\\\", StringComparison.Ordinal) + "\"}}";
 
     // One request, whose last command reports the pane: tmux drops the rest of
     // a request when one of its commands fails, so the report says that
@@ -442,8 +462,17 @@ public sealed class OwnedProgram : IAsyncDisposable
         // value is the process that created the session, as that process
         // numbers itself.
         string creator = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+
+        // tmux checks that the pane holds the placeholder before it changes
+        // anything, and again before it replaces that: a hook can hold up the
+        // commands in between.
+        List<string> placed =
+            ["if-shell", "-F", HoldsPlaceholder(_paneId, _mark), string.Empty, NotPlaced];
         List<string>[] commands =
         [
+            placed,
+            ["set-option", "-p", MarkOption, _mark],
+
             // Retention is set before the program replaces the placeholder, so
             // a program that exits at once still leaves its status behind. The
             // empty format keeps tmux's own "Pane is dead" line out of the
@@ -466,6 +495,7 @@ public sealed class OwnedProgram : IAsyncDisposable
             // compared with what was read here. The hook set here comes after
             // the respawn and never runs for that one; -q lets the releases
             // without it pass it over.
+            placed,
             BuildRespawnArguments(_options),
             ["display-message", "-p", ProcessPrefix + "#{pane_pid} " + StartFormat],
             ["set-option", "-pF", StartOption, StartFormat],
@@ -473,12 +503,23 @@ public sealed class OwnedProgram : IAsyncDisposable
             ["set-option", "-pq", "pane-created", $"set-option -p -t {_paneId} {RespawnedOption} 1"],
             ["display-message", "-p", StateFormat],
         ];
-        TmuxCommandResult result = await _process
-            .ExecuteGroupAsync(
-                [.. commands.Select(command =>
-                    TargetedCommandArguments.Target(command, _paneId.ToString(), RespawnValueFlags))],
-                cancellationToken)
-            .ConfigureAwait(false);
+        TmuxCommandResult result = await SendAsync(commands, cancellationToken).ConfigureAwait(false);
+        for (int attempt = 1; result.StandardErrorLines.Any(static line => line.EndsWith(NotPlaced, StringComparison.Ordinal)); attempt++)
+        {
+            // Nothing was started. A tmux that had no time for the comparison
+            // is asked again.
+            if (attempt == Readings)
+            {
+                throw new TmuxPaneException(
+                    $"Pane {_paneId} does not hold what this start put there, so no program was started "
+                    + "and nothing was removed. " + MayBeLeft,
+                    _paneId);
+            }
+
+            await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
+            result = await SendAsync(commands, cancellationToken).ConfigureAwait(false);
+        }
+
         if (LineAfter(ProcessPrefix, result)?.Split(' ', 2) is [{ Length: > 0 } processId, string start])
         {
             Volatile.Write(ref _processId, processId);
@@ -497,6 +538,13 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         await InterpretAsync(result, "program start", cancellationToken).ConfigureAwait(false);
     }
+
+    [UnsupportedOSPlatform("windows")]
+    private Task<TmuxCommandResult> SendAsync(IEnumerable<List<string>> commands, CancellationToken cancellationToken) =>
+        _process.ExecuteGroupAsync(
+            [.. commands.Select(command =>
+                TargetedCommandArguments.Target(command, _paneId.ToString(), RespawnValueFlags))],
+            cancellationToken);
 
     // A placeholder that wrote nothing in time has the output reported as one
     // that may lack rows. A pane that is gone answers with no cursor.
@@ -582,14 +630,16 @@ public sealed class OwnedProgram : IAsyncDisposable
         return $"/bin/sh -c 'exec >/dev/null 2>&1; : #{{?{own},; {kill},}}; exit 0'";
     }
 
-    // Whether the target is this pane and still the program's. A start that
-    // failed may not have learned the process.
-    internal static string IsOwn(PaneId pane, string? processId) =>
+    // Whether the target is this pane and still the program's.
+    internal static string IsOwn(PaneId pane, string processId) =>
         "#{&&:#{==:#{pane_id}," + pane + "},"
-        + (processId is null
-            ? "#{==:#{" + RespawnedOption + "},}"
-            : "#{&&:" + SameStart + ",#{?#{pane_pid},#{==:#{pane_pid}," + processId + "},1}}")
-        + "}";
+        + "#{&&:" + SameStart + ",#{?#{pane_pid},#{==:#{pane_pid}," + processId + "},1}}}";
+
+    // The same while the process is not known: the pane holds the placeholder,
+    // or the program this start put in its place.
+    internal static string IsPlaced(PaneId pane, string mark) =>
+        "#{||:" + HoldsPlaceholder(pane, mark) + ",#{&&:#{==:#{pane_id}," + pane + "},"
+        + "#{&&:#{==:#{" + MarkOption + "}," + mark + "}," + SameStart + "}}}";
 
     // POSIX fixes the numbers of these signals, so a number tmux prints where
     // the platform has no table of signal names still names one of them.
@@ -642,12 +692,13 @@ public sealed class OwnedProgram : IAsyncDisposable
     private async Task RemoveAsync(CancellationToken cancellationToken)
     {
         string pane = _paneId.ToString();
+        string own = _processId is { } processId ? IsOwn(_paneId, processId) : IsPlaced(_paneId, _mark);
         for (int reading = 1; ; reading++)
         {
             TmuxCommandResult result = await _process
                 .ExecuteAsync(
                     [
-                        "if-shell", "-F", "-t", pane, IsOwn(_paneId, _processId),
+                        "if-shell", "-F", "-t", pane, own,
                         $"set-option -u -t {pane} {OwnerOption} ; kill-pane -t {pane} ; display-message -p '{RemovedPrefix}'",
                         $"display-message -p -t {pane} '{StateFormat}'",
                     ],

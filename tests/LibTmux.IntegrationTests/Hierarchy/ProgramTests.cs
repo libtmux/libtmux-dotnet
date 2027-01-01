@@ -1121,6 +1121,101 @@ public sealed class ProgramTests
         }
     }
 
+    // A user's hook prints the format of the new session, mark included, for a
+    // pane of the user's. tmux had no time for the library's own line in the
+    // first two cases, so it is cut or empty.
+    [Theory(
+        Skip = "Requires a Unix process environment.",
+        SkipType = typeof(UnixTestEnvironment),
+        SkipUnless = nameof(UnixTestEnvironment.IsUnix))]
+    [InlineData("cut")]
+    [InlineData("empty")]
+    [InlineData("whole")]
+    public async Task A_start_with_a_second_pane_in_its_answer_touches_neither(string own)
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string other = (await PanesAsync(raw, token))[0];
+            string before = await FormatAsync(raw, other, UntouchedFormat, token);
+            Server server = await ConnectThroughAsync(
+                raw, directory, PrintSecondPane(raw, other, own, "exit"), token);
+
+            LibTmuxException refused = await Assert.ThrowsAnyAsync<LibTmuxException>(
+                () => server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), token));
+
+            Assert.Contains("no program was started", refused.Message, StringComparison.Ordinal);
+            Assert.Contains("sleep 2147483647", refused.Message, StringComparison.Ordinal);
+            Assert.Equal(before, await FormatAsync(raw, other, UntouchedFormat, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [UnixFact]
+    public async Task A_start_cancelled_before_its_program_leaves_a_pane_a_hook_printed_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string other = (await PanesAsync(raw, token))[0];
+            string before = await FormatAsync(raw, other, UntouchedFormat, token);
+            string created = Path.Combine(directory.FullName, "created");
+            Server server = await ConnectThroughAsync(
+                raw, directory, PrintSecondPane(raw, other, "empty", $"touch '{created}'; sleep 0.5; exit"), token);
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+
+            Task<OwnedProgram> start = server.RunProgramAsync(new ProgramOptions("sleep", ["600"]), cancel.Token);
+            await TmuxWait.UntilAsync(
+                _ => Task.FromResult(File.Exists(created)),
+                TestBudget.Settle,
+                TimeSpan.FromMilliseconds(10),
+                cancellationToken: token);
+            await cancel.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => start);
+
+            Assert.Equal(before, await FormatAsync(raw, other, UntouchedFormat, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // tmux compares the whole command, so a pane that only quotes the
+    // placeholder does not pass for it.
+    [UnixFact]
+    public async Task Only_a_pane_that_runs_the_placeholder_holds_it()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        string mark = OwnedProgram.CreateMark();
+        IReadOnlyList<string> placeholder = OwnedProgram.Placeholder(mark);
+
+        Assert.Equal("1", await HoldsAsync(placeholder, mark));
+        Assert.Equal("0", await HoldsAsync(placeholder, mark + "m"));
+        Assert.Equal("0", await HoldsAsync([.. placeholder, "more"], mark));
+        Assert.Equal("0", await HoldsAsync(["/bin/sh", "-c", $": \"{placeholder[^1]}\"; exec sleep 600"], mark));
+
+        async Task<string> HoldsAsync(IReadOnlyList<string> command, string expected)
+        {
+            RawTmuxResult made = await raw.ExecuteAsync(
+                ["new-window", "-d", "-P", "-F", "#{pane_id}", "--", .. command], token);
+            string pane = Assert.Single(made.StandardOutputLines);
+            Assert.True(PaneId.TryParse(pane, out PaneId id));
+            return await ExpandAsync(raw, pane, OwnedProgram.HoldsPlaceholder(id, expected), token);
+        }
+    }
+
     // The user's hook respawns the pane as soon as the program has started, and
     // holds up the rest of the start until the new process has ended.
     [UnixFact]
@@ -1206,9 +1301,10 @@ public sealed class ProgramTests
         string pane = id.ToString();
         string processId = await FormatAsync(raw, pane, "#{pane_pid}", token);
         string start = await FormatAsync(raw, pane, "#{@lt_program_start}", token);
+        string mark = await FormatAsync(raw, pane, "#{@lt_program_mark}", token);
 
         Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
-        Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, null), token));
+        Assert.Equal("1", await ExpandAsync(raw, pane, OwnedProgram.IsPlaced(id, mark), token));
         Assert.Contains(
             "kill",
             await ExpandAsync(raw, pane, OwnedProgram.TerminationCommand(id, processId), token),
@@ -1225,14 +1321,16 @@ public sealed class ProgramTests
         string neighbor = await FormatAsync(raw, other, "#{pane_pid}", token);
         Assert.Equal("1", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(other.Pane.Id, neighbor), token));
         Assert.Equal("0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(id, neighbor), token));
-        Assert.Equal("0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsOwn(id, null), token));
+        Assert.Equal("0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsPlaced(id, mark), token));
+        Assert.Equal(
+            "0", await ExpandAsync(raw, other.Pane.Id.ToString(), OwnedProgram.IsPlaced(other.Pane.Id, mark), token));
 
         await ChangeAsync(raw, program, "set-option -p -t {0} @lt_program_start other", token);
         Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
         Assert.Equal(0, (await raw.ExecuteAsync(["set-option", "-p", "-t", pane, "@lt_program_start", start], token)).ExitCode);
         await ChangeAsync(raw, program, "set-option -p -t {0} @lt_respawned 1", token);
         Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, processId), token));
-        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsOwn(id, null), token));
+        Assert.Equal("0", await ExpandAsync(raw, pane, OwnedProgram.IsPlaced(id, mark), token));
         await ChangeAsync(raw, program, "set-option -pu -t {0} @lt_respawned", token);
 
         // Once the exit is known, the process id may be another program's.
@@ -1911,6 +2009,29 @@ public sealed class ProgramTests
     }
 
     // Connects through a script that changes what it is given and then runs tmux.
+    private const string UntouchedFormat =
+        "#{pane_pid}|#{pane_start_command}|#{pane_pipe}|#{remain-on-exit}|#{@lt_program_mark}";
+
+    // Answers a request for a program's session with what is left of its own
+    // line, and then with the same format for a pane of the user's.
+    private static string PrintSecondPane(RawTmuxTestContext raw, string other, string own, string end) =>
+        $$"""
+        case " $* " in
+        *'@lt_created|'*)
+            for word in "$@"; do case "$word" in '@lt_created|'*) format=$word ;; esac; done
+            answer=$('{{raw.TmuxBinaryPath}}' "$@")
+            tab=$(printf '\t')
+            case {{own}} in
+            cut) edit="s/^\(@lt_created|.*\)$tab.*/\1/" ;;
+            empty) edit='s/^@lt_created|.*//' ;;
+            whole) edit= ;;
+            esac
+            printf '%s\n' "$answer" | sed "$edit"
+            '{{raw.TmuxBinaryPath}}' -S '{{raw.SocketPath}}' display-message -p -t '{{other}}' "$format"
+            {{end}} ;;
+        esac
+        """;
+
     private static async Task<Server> ConnectThroughAsync(
         RawTmuxTestContext raw,
         DirectoryInfo directory,
