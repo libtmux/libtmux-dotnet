@@ -296,7 +296,11 @@ set for every pane, and tmux records the respawn in the pane option
 queue, as one with a slow foreground `run-shell` does. Until then such a
 respawn is not seen: the end of the same command run again can be reported as
 the program's, and on 3.8 an emptied pane can be read and removed as the
-program's.
+program's. A respawn from a hook on an event, such as the user's `pane-died`,
+leaves no record at all, since tmux
+[runs no hook for what a hook does](https://github.com/tmux/tmux/blob/3.8/hooks.c#L208-L209).
+It is seen only while the new process runs, or by another command or terminal.
+Once an owner has found its pane respawned, it does not take it back.
 
 The session has the user option `@lt_owned_program`, set to the process ID of
 the caller that created it, until the program's pane is removed. A session

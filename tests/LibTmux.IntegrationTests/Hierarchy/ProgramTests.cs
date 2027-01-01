@@ -1039,6 +1039,36 @@ public sealed class ProgramTests
             await FormatAsync(raw, pane, "#{pane_pid}|#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}", token));
     }
 
+    // tmux 3.8 no longer names the process once it has ended, and keeps no
+    // record of a respawn that came from a user's own event hook. The system
+    // may give the terminal the same name, as the start record says here.
+    [UnixFact]
+    public async Task A_pane_found_respawned_is_not_taken_back_when_its_new_process_ends()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        OwnedProgram program = await server.RunProgramAsync(
+            new ProgramOptions("/bin/sh", ["-c", "read reply; exit 7"]), token);
+        string pane = program.Pane.Id.ToString();
+
+        await ChangeAsync(raw, program, "respawn-pane -k -t {0}", token);
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        Assert.Equal(
+            0,
+            (await raw.ExecuteAsync(
+                ["set-option", "-pF", "-t", pane, "@lt_program_start", "#{pane_tty} #{pane_start_command}"], token))
+                .ExitCode);
+        await ChangeAsync(raw, program, "set-option -pu -t {0} @lt_respawned", token);
+        await ChangeAsync(raw, program, "send-keys -t {0} Enter", token);
+        await WaitForStatusAsync(raw, pane, "7", token);
+
+        await Assert.ThrowsAsync<TmuxPaneException>(() => program.WaitAsync(TimeSpan.FromSeconds(15), token));
+        await Assert.ThrowsAsync<TmuxPaneException>(async () => await program.DisposeAsync());
+        Assert.Contains(pane, await PanesAsync(raw, token));
+    }
+
     // tmux 3.8 reports no process for a dead pane, so there only its record of
     // the respawn tells the two apart.
     [UnixFact]

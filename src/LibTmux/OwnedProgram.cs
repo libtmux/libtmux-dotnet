@@ -81,6 +81,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private readonly ProgramOptions _options;
     private Pane? _pane;
     private string? _processId;
+    private bool _respawned;
     private readonly Lock _size = new();
     private int _tallest;
     private bool _lowered;
@@ -686,8 +687,11 @@ public sealed class OwnedProgram : IAsyncDisposable
                 $"tmux no longer has pane '{_paneId}'.", _paneId.ToString());
         }
 
-        if (sameStart != "1" || (processId.Length > 0 && processId != Volatile.Read(ref _processId)))
+        // tmux can stop showing that the pane was respawned once the new
+        // process has ended, so it is remembered.
+        if (_respawned || sameStart != "1" || (processId.Length > 0 && processId != Volatile.Read(ref _processId)))
         {
+            _respawned = true;
             throw new TmuxPaneException(
                 $"Pane {_paneId} is running a different process than the program this owner started: "
                 + "the pane was respawned.",
