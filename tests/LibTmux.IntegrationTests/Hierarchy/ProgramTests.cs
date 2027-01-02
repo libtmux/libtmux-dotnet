@@ -1413,6 +1413,106 @@ public sealed class ProgramTests
             && line.EndsWith("|42", StringComparison.Ordinal));
     }
 
+    // When @lt_recorded| stays cut across every retry during a start-time
+    // respawn, StartAsync must fail closed and leave the replacement pane alone
+    // rather than returning the replacement's exit as the program's.
+    [UnixFact]
+    public async Task A_start_whose_record_is_always_cut_fails_closed_and_leaves_the_pane_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *@lt_recorded\|*)
+                    '{{raw.TmuxBinaryPath}}' "$@" | sed -E 's/^(@lt_recorded\|[^ ]* ).*/\1/'
+                    exit ;;
+                esac
+                """,
+                token);
+            const string once = "if-shell -F '#{&&:#{m:*mine*,#{pane_start_command}},#{==:#{@done},}}' "
+                + "'set-option -g @done 1 ; respawn-pane -k \"echo theirs; exit 42\" ; run-shell \"sleep 0.5\"'";
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", once], token)).ExitCode);
+
+            await Assert.ThrowsAsync<TmuxPaneException>(
+                () => server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "echo mine; read reply"]), token));
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-gu", "after-display-message"], token)).ExitCode);
+
+            RawTmuxResult left = await raw.ExecuteAsync(
+                ["list-panes", "-a", "-F", "#{pane_start_command}|#{pane_dead_status}"], token);
+            Assert.Contains(
+                left.StandardOutputLines,
+                static line => line.Contains("exit 42", StringComparison.Ordinal)
+                    && line.EndsWith("|42", StringComparison.Ordinal));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // A truncated spoofed receipt bypasses TmuxCreationReceipt.Find; its
+    // stdout line must still be stripped from the thrown TmuxCommandException.
+    [UnixFact]
+    public async Task A_refused_start_with_a_truncated_spoofed_receipt_omits_the_foreign_pane_id()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string failFlag = Path.Combine(directory.FullName, "fail");
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                if [ -e '{{failFlag}}' ]; then
+                    case " $* " in
+                    *new-session*)
+                        left=$#
+                        while [ "$left" -gt 0 ]; do
+                            word=$(printf '%s' "$1" | sed 's/^80$/100000/'); shift
+                            set -- "$@" "$word"; left=$((left - 1))
+                        done ;;
+                    esac
+                fi
+                """,
+                token);
+            string target = (await raw.ExecuteAsync(
+                ["display-message", "-p", "-t", raw.SessionName + ":", "#{pane_id}"], token))
+                .StandardOutputText.Trim();
+            string before = await FormatAsync(raw, target, UntouchedFormat, token);
+            Assert.Equal(
+                0,
+                (await raw.ExecuteAsync(
+                    ["set-hook", "-g", "command-error", $"display-message -p -t {target} '#{{=65:#{{E:hook_flag_F}}}}'"],
+                    token)).ExitCode);
+            await File.WriteAllTextAsync(failFlag, string.Empty, token);
+
+            TmuxCommandException refused = await Assert.ThrowsAsync<TmuxCommandException>(
+                () => server.RunProgramAsync(new ProgramOptions("sleep", ["600"]) { Width = 80 }, token));
+
+            Assert.DoesNotContain(target, refused.Message, StringComparison.Ordinal);
+            Assert.All(refused.Result.StandardOutputLines, line => Assert.DoesNotContain(target, line, StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                target,
+                System.Text.Encoding.UTF8.GetString(refused.Result.StandardOutput.Span),
+                StringComparison.Ordinal);
+            Assert.Equal(before, await FormatAsync(raw, target, UntouchedFormat, token));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // The job that sends the signal is held up here once it has seen that the
     // program runs. Its client is ended then, and the pane and the program go
     // before the job tries to signal. Through tmux 3.7c a job that prints or

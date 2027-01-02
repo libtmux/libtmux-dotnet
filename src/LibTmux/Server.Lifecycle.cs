@@ -479,7 +479,7 @@ public sealed partial class Server
 
             throw new TmuxCommandException(
                 "tmux did not say which session it created, so no program was started. " + OwnedProgram.MayBeLeft,
-                result);
+                SanitizeCreationOutput(result, created));
         }
 
         TmuxCommandDispatcher process = Connection!.CreateProcessDispatcher(receipt.Generation);
@@ -490,21 +490,10 @@ public sealed partial class Server
             // receipt with exit status 0, so do not name, keep in stdout, or
             // dispose a pane whose command does not carry this start's mark.
             cancellationToken.ThrowIfCancellationRequested();
-            string[] cleanedOutput = [.. result.StandardOutputLines
-                .Where(line => !line.StartsWith(created, StringComparison.Ordinal))];
-            TmuxCommandResult sanitized = new(
-                result.Arguments,
-                result.ExitCode,
-                cleanedOutput.Length == 0
-                    ? ReadOnlyMemory<byte>.Empty
-                    : Encoding.UTF8.GetBytes(string.Join('\n', cleanedOutput) + '\n'),
-                result.StandardError,
-                cleanedOutput,
-                result.StandardErrorLines);
             throw new TmuxCommandException(
                 "tmux did not confirm that the created pane runs this start's placeholder, "
                 + "so no program was started and nothing was removed. " + OwnedProgram.MayBeLeft,
-                sanitized);
+                SanitizeCreationOutput(result, created));
         }
 
         var program = new OwnedProgram(process, mark, receipt.PaneId, options);
@@ -622,6 +611,23 @@ public sealed partial class Server
             // The caller needs the failure that ended the work, not this one.
             failure.Data["LibTmux.CleanupFailure"] = cleanupFailure;
         }
+    }
+
+    private static TmuxCommandResult SanitizeCreationOutput(TmuxCommandResult result, string created)
+    {
+        string[] cleanedOutput = [.. result.StandardOutputLines
+            .Where(line => !line.StartsWith(created, StringComparison.Ordinal))];
+        return cleanedOutput.Length == result.StandardOutputLines.Count
+            ? result
+            : new TmuxCommandResult(
+                result.Arguments,
+                result.ExitCode,
+                cleanedOutput.Length == 0
+                    ? ReadOnlyMemory<byte>.Empty
+                    : Encoding.UTF8.GetBytes(string.Join('\n', cleanedOutput) + '\n'),
+                result.StandardError,
+                cleanedOutput,
+                result.StandardErrorLines);
     }
 
     /// <summary>Attaches a client to a session on this server.</summary>

@@ -640,6 +640,17 @@ public sealed class OwnedProgram : IAsyncDisposable
             CompareRecord();
         }
 
+        if (HasCommand(start) && !HasCommand(LineAfter(RecordedPrefix, result)))
+        {
+            // Without a complete record we cannot tell whether the pane was
+            // respawned during start, so fail closed and leave the pane alone.
+            Volatile.Write(ref _respawned, 1);
+            throw new TmuxPaneException(
+                $"Pane {_paneId} did not report a complete start record, so ownership could not be confirmed "
+                + "and the pane was left alone.",
+                _paneId);
+        }
+
         await InterpretAsync(result, "program start", cancellationToken).ConfigureAwait(false);
 
         void CompareRecord()
