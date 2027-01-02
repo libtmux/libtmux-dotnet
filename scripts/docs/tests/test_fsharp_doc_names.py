@@ -114,6 +114,10 @@ ALLOWED_CORE_CALLS: dict[tuple[str, str], tuple[int, str]] = {
         1,
         "core interop guide splits directly before Pane.resizeTo",
     ),
+    ("examples/LibTmux.FSharp.Examples/Snippets/GuideSnippets.fs", "TerminateAsync"): (
+        1,
+        "OwnedProgram.terminate is tracked separately in issue 347",
+    ),
     ("examples/LibTmux.FSharp.Examples/Snippets/GuideSnippets.fs", "UnlinkAsync"): (
         1,
         "core window unlinking has no F# wrapper",
@@ -125,6 +129,10 @@ ALLOWED_CORE_CALLS: dict[tuple[str, str], tuple[int, str]] = {
     ("examples/LibTmux.FSharp.Examples/Snippets/GuideSnippets.fs", "UseAsync"): (
         1,
         "local PaneGate.UseAsync helper defined in ServicePaneGate snippet",
+    ),
+    ("examples/LibTmux.FSharp.Examples/Snippets/GuideSnippets.fs", "WaitForTextAsync"): (
+        1,
+        "waits for owned program output before terminating it",
     ),
 }
 
