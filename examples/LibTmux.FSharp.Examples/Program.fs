@@ -522,7 +522,8 @@ let private runAsync () =
             | Some 3 -> ()
             | unexpected -> failwithf "The README example did not run its program to exit status 3: %A" unexpected
 
-            let! signaled = GuideSnippets.programOptionsAndTerminateAsync readmeToken readmeServer.Value
+            let! signaled =
+                GuideSnippets.programOptionsAndTerminateAsync readmeToken readmeServer.Value
 
             match signaled with
             | "TERM", [ "hi" ] -> ()

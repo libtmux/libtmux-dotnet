@@ -317,12 +317,22 @@ let programOptionsAndTerminateAsync (cancellationToken: CancellationToken) (serv
         env["GREETING"] <- "hi"
 
         let options =
-            ProgramOptions("sh", [ "-c"; "printf '%s\\n' \"$GREETING\"; sleep 60" ], Environment = env, MaxOutputLines = 2)
+            ProgramOptions(
+                "sh",
+                [ "-c"; "printf '%s\\n' \"$GREETING\"; sleep 60" ],
+                Environment = env,
+                MaxOutputLines = 2
+            )
 
         use! program = server |> OwnedProgram.spawn cancellationToken options
-        let! _ = program.Pane.WaitForTextAsync("hi", TimeSpan.FromSeconds 10., cancellationToken)
+
+        let! _ =
+            program.Pane.WaitForTextAsync("hi", TimeSpan.FromSeconds 10., cancellationToken)
+
         do! program.TerminateAsync cancellationToken
-        let! result = program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 10.)
+
+        let! result =
+            program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 10.)
 
         match result with
         | ProgramRun.Signaled signal -> return signal, List.ofSeq result.Output
