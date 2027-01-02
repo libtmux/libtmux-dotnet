@@ -261,6 +261,64 @@ It prints nothing and throws if the status or the line is wrong.
   when its work returns or throws. Panes and windows somebody else opened in
   its session stay.
 
+Scoped run with directory, environment, terminal size, and output bounds:
+
+<!-- snippet: WithProgramWithOptions -->
+```csharp
+DirectoryInfo work = Directory.CreateTempSubdirectory("lt-example-");
+try
+{
+    ProgramOptions options = new(
+        "/bin/sh",
+        ["-c", "printf '%s\\n' \"$GREETING\" \"$(pwd -P)\"; echo old-line; echo last-line; read reply; exit 0"])
+    {
+        StartDirectory = work.FullName,
+        Environment = new Dictionary<string, string> { ["GREETING"] = "hello world" },
+        Width = 100,
+        Height = 20,
+        MaxOutputLines = 2,
+        MaxOutputBytes = 64,
+    };
+
+    ProgramResult result = await server.WithProgramAsync(
+        options,
+        async (program, token) =>
+        {
+            await program.Pane.WaitForTextAsync("last-line", TimeSpan.FromSeconds(10), token);
+            await program.Pane.SendEnterAsync(token);
+            return await program.WaitAsync(TimeSpan.FromSeconds(10), token);
+        },
+        ct);
+
+    if (!result.Succeeded || !result.OutputTruncated || result.Output[^1] != "last-line")
+    {
+        throw new InvalidOperationException("Unexpected program result.");
+    }
+}
+finally
+{
+    work.Delete(recursive: true);
+}
+```
+<!-- endsnippet -->
+
+Terminate a running program and check its signal:
+
+<!-- snippet: TerminateRunningProgram -->
+```csharp
+await using OwnedProgram program = await server.RunProgramAsync(
+    new ProgramOptions("sleep", ["60"]), ct);
+
+await program.TerminateAsync(ct);
+ProgramResult result = await program.WaitAsync(TimeSpan.FromSeconds(10), ct);
+
+if (result.ExitStatus is not null || result.Signal != "TERM")
+{
+    throw new InvalidOperationException($"Expected TERM signal, got exit={result.ExitStatus}, signal={result.Signal}.");
+}
+```
+<!-- endsnippet -->
+
 ### [`Pane.SendTextAndWaitAsync`][api-pane-sendtextandwaitasync]: type and wait for output
 
 Type a line, press Enter once, and wait for output printed after the send:
