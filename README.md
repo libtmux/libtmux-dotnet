@@ -92,8 +92,9 @@ environment, script a workspace, harness a TUI in tests, or give an assistant
 hands on a terminal.
 
 **Look elsewhere if you want** a terminal emulator (this drives tmux and draws
-nothing), full Windows support, or a process launcher: `Process.Start` is right
-there. Native Windows has a bounded query-only
+nothing), full Windows support, or a plain process launcher with no terminal
+(`Process.Start` is right there; use [`Server.RunProgramAsync`][api-server-runprogramasync]
+when the program needs a tmux pane). Native Windows has a bounded query-only
 [`LibTmux.Psmux` preview](docs/psmux.md).
 
 **What you get over a shell wrapper:** typed entities with real IDs, one

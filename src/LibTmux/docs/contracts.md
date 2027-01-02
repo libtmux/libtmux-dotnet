@@ -168,6 +168,33 @@ key; it does not remove newlines already present in the text.
 
 [`Server.RunProgramAsync`][api-server-runprogramasync] gives the program a
 session of its own, and disposing the owner removes the program's pane alone.
+It requires tmux 3.6 or newer, Linux (macOS and BSD are untested; Windows is
+excluded with `[UnsupportedOSPlatform("windows")]` and has no ConPTY support),
+`/bin/sh`, and `/usr/bin/env` when no arguments are given or a tmux-set
+variable such as `PATH` or `SHELL` is overridden.
+
+| Setting / bound | Default / limit | Notes |
+| --- | --- | --- |
+| `ProgramOptions.Width` / `Height` | 80 x 24 (1 to 10000) | Initial pane size in cells |
+| `ProgramOptions.MaxOutputLines` | 1000 (1 to 1000) | Newest rendered lines kept |
+| `ProgramOptions.MaxOutputBytes` | 65536 (1 to 1048576) | UTF-8 bytes including 1-byte line separators |
+| Command payload | ~16 KiB | Executable, arguments and environment travel in one tmux command |
+| Poll interval | 50 ms | One tmux client process per poll |
+| Close grace after known exit | 500 ms | Bounded by remaining wait timeout |
+| Pipe drain grace (`pane_pipe = 1`, `pane_dead = 0`) | 30 s | Stops early when remaining time shrinks below the last read |
+| Cleanup / unanswered wait grace | 5 s | Added on wait timeout; two 5 s attempts on disposal |
+
+| Exception | When thrown |
+| --- | --- |
+| `TmuxVersionTooLowException` | Server is older than tmux 3.6 (`CapabilityId` is `program-owned`) |
+| `TmuxWaitTimeoutException` | Program still ran at timeout, or tmux did not answer 5 s after timeout |
+| `TmuxObjectNotFoundException` | The program's pane is gone |
+| `TmuxPaneException` | The pane was respawned or replaced after confirmation |
+| `TmuxCommandException` | Start receipt was unconfirmed (no foreign pane ID is named), or tmux failed / stopped |
+| `StaleServerGenerationException` | Another tmux server took the socket |
+| `ObjectDisposedException` | A call ran after `DisposeAsync` |
+| `ArgumentOutOfRangeException` | Option value or wait timeout is out of range |
+
 The session ends with its last pane, and a server with no other session then
 exits unless its `exit-empty` option is off. A window or pane that somebody
 else, or a hook, opened in the session or moved there stays, and keeps the
@@ -181,9 +208,14 @@ or takes longer than five seconds to answer a start that was cancelled. The
 same is true when a user's hook prints the library's own line for a second
 pane. Such a session runs `sleep 2147483647` in place of the program.
 
-The program replaces that `sleep`, and only that: in the same request, tmux
-first compares the pane's whole command. A pane that holds something else is
-left as it is, and the start fails with `TmuxPaneException`.
+Before anything reads, changes, names or removes the pane tmux returned, the
+library confirms in `if-shell -F` that `#{pane_start_command}` holds this
+start's random mark. If a refused start's `command-error` hook prints another
+pane's receipt (even with exit status 0), that pane is untouched and
+`RunProgramAsync` throws `TmuxCommandException` without naming it. Once
+confirmed, the program replaces that `sleep`, and only that: in the same
+request, tmux first compares the pane's whole command. A pane replaced after
+confirmation is left as it is, and the start fails with `TmuxPaneException`.
 
 A program that cannot be executed is reported as an exit, not as a
 failed start: exit status 1 with no output when it was given arguments, and
@@ -195,16 +227,12 @@ tmux
 [puts its own over it](https://github.com/tmux/tmux/blob/3.8/spawn.c#L407-L434).
 Nothing else writes to the program's terminal before it. A name without a
 slash is looked up on the `PATH` in `ProgramOptions.Environment`, or else on
-that of the process that calls the library.
+that of the process that calls the library. On the process transport,
+environment values travel in the tmux client's argv (`-e NAME=VALUE`, or
+through `/usr/bin/env` for tmux-set variables).
 
-Unless `ProgramOptions` says otherwise, the program's terminal has 80 columns
-and 24 rows (`Width`, `Height`), and its output is the newest 1000 lines
-within 65536 UTF-8 bytes (`MaxOutputLines`, `MaxOutputBytes`).
-
-A program needs tmux 3.6 or newer. On an older server `RunProgramAsync` and
-`WithProgramAsync` throw `TmuxVersionTooLowException` with the `CapabilityId`
-`program-owned` before a session is created. The server's version is read for
-each program, so a handle that outlived its server does not let an older one
+`RunProgramAsync` and `WithProgramAsync` check the server's version on each
+start, so a handle that outlived its server does not let an older one
 through.
 
 A hook the user set on a command that the library sends here, such as
@@ -220,9 +248,29 @@ finish, and so is the one that creates the session. A hook can still stop the
 server when the caller is killed together with its tmux processes, or when a
 start is cancelled while it reads the server's version.
 
-`ProgramResult.Output` is the pane's rendered text within the line and byte
-limits of `ProgramOptions`, newest last. `OutputTruncated` is false only while
-nothing says that lines are missing. It is true when:
+### Output encoding and byte bounds
+
+`ProgramResult.Output` and `CaptureAsync` read `capture-pane -p -J`:
+
+- Wrapped lines are joined, ANSI CSI and OSC escape sequences are stripped, and
+  blank lines below the last output are removed.
+- Wide characters (CJK, emoji) and combining marks are preserved as UTF-8 text.
+- Invalid or incomplete UTF-8 byte sequences written to the terminal are
+  replaced with U+FFFD by tmux
+  ([`input_stop_utf8`](https://github.com/tmux/tmux/blob/3.8/input.c#L783-L793),
+  [`input_top_bit_set`](https://github.com/tmux/tmux/blob/3.8/input.c#L2868-L2879)).
+- Strings in `ProgramOptions` (`Executable`, `Arguments`, `Environment`) are
+  encoded as UTF-8; unpaired UTF-16 surrogates become U+FFFD and do not arrive
+  verbatim.
+- `MaxOutputLines` keeps the newest lines first. `MaxOutputBytes` then walks
+  backwards, counting each newline separator between retained lines as 1 byte.
+  When the oldest kept line exceeds the remaining byte budget, its **tail** is
+  kept on a UTF-8 scalar boundary (never splitting a valid UTF-16 surrogate
+  pair, but able to split a multi-scalar grapheme cluster such as a base letter
+  and combining mark).
+
+`OutputTruncated` is false only while nothing says that lines are missing. It
+is true when:
 
 - an output limit left lines out;
 - tmux dropped the oldest rows, because the history reached its
