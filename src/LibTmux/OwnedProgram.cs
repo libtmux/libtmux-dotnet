@@ -194,6 +194,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ThrowIfRespawned();
         if (timeout <= TimeSpan.Zero || timeout > MaximumWait)
         {
             throw new ArgumentOutOfRangeException(
@@ -419,6 +420,8 @@ public sealed class OwnedProgram : IAsyncDisposable
     [UnsupportedOSPlatform("windows")]
     private async Task StopAndRemoveAsync()
     {
+        ThrowIfRespawned();
+
         // A start that failed may not have learned of a process to ask.
         if (_processId is not null)
         {
@@ -794,6 +797,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     [UnsupportedOSPlatform("windows")]
     private async Task RequestStopAsync(CancellationToken cancellationToken)
     {
+        ThrowIfRespawned();
         if ((await ReadExitAsync(cancellationToken).ConfigureAwait(false)).Exited)
         {
             return;
@@ -813,6 +817,17 @@ public sealed class OwnedProgram : IAsyncDisposable
         await InterpretAsync(result, "run-shell", cancellationToken).ConfigureAwait(false);
     }
 
+    private void ThrowIfRespawned()
+    {
+        if (Volatile.Read(ref _respawned) != 0)
+        {
+            throw new TmuxPaneException(
+                $"Pane {_paneId} is running a different process than the program this owner started: "
+                + "the pane was respawned.",
+                _paneId);
+        }
+    }
+
     // The comparison and the removal are one request, so nobody can respawn
     // the pane in between. Only the program's pane is named: the session can
     // hold what others put there, and then it is no longer marked as made for
@@ -820,6 +835,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     [UnsupportedOSPlatform("windows")]
     private async Task RemoveAsync(CancellationToken cancellationToken)
     {
+        ThrowIfRespawned();
         string pane = _paneId.ToString();
         string own = _processId is { } processId ? IsOwn(_paneId, processId) : IsPlaced(_paneId, _mark);
         for (int reading = 1; ; reading++)
@@ -1038,6 +1054,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private async Task<(IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes, bool Incomplete)>
         CaptureBoundedAsync(CancellationToken cancellationToken)
     {
+        ThrowIfRespawned();
         string pane = _paneId.ToString();
         TmuxCommandResult result = await _process
             .ExecuteGroupAsync(

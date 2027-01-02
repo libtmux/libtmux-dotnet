@@ -1457,6 +1457,62 @@ public sealed class ProgramTests
         }
     }
 
+    // After StartAsync latches _respawned on a cut record, a transient failure
+    // during DisposeAfterFailureAsync's ReadExitAsync must not fall through to
+    // RemoveAsync and delete the dead replacement pane.
+    [UnixFact]
+    public async Task A_cut_start_record_with_a_failing_cleanup_read_leaves_the_replacement_pane_alone()
+    {
+        TmuxFeatureSupport.RequireProgram();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("lt-");
+        try
+        {
+            string killed = Path.Combine(directory.FullName, "killed");
+            string failState = Path.Combine(directory.FullName, "fail-state");
+            Server server = await ConnectThroughAsync(
+                raw,
+                directory,
+                $$"""
+                case " $* " in
+                *kill-pane*)
+                    echo "$*" >> '{{killed}}' ;;
+                *@lt_recorded\|*)
+                    touch '{{failState}}'
+                    '{{raw.TmuxBinaryPath}}' "$@" | sed -E 's/^(@lt_recorded\|[^ ]* ).*/\1/'
+                    exit ;;
+                *@lt_program\|*)
+                    if [ -e '{{failState}}' ]; then
+                        echo "forced cleanup read failure" >&2
+                        exit 1
+                    fi ;;
+                esac
+                """,
+                token);
+            const string once = "if-shell -F '#{&&:#{m:*mine*,#{pane_start_command}},#{==:#{@done},}}' "
+                + "'set-option -g @done 1 ; respawn-pane -k \"echo theirs; exit 42\" ; run-shell \"sleep 0.5\"'";
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-g", "after-display-message", once], token)).ExitCode);
+
+            TmuxPaneException failure = await Assert.ThrowsAsync<TmuxPaneException>(
+                () => server.RunProgramAsync(new ProgramOptions("/bin/sh", ["-c", "echo mine; read reply"]), token));
+            Assert.Equal(0, (await raw.ExecuteAsync(["set-hook", "-gu", "after-display-message"], token)).ExitCode);
+
+            Assert.IsType<TmuxPaneException>(failure.Data["LibTmux.CleanupFailure"]);
+            Assert.False(File.Exists(killed));
+            RawTmuxResult left = await raw.ExecuteAsync(
+                ["list-panes", "-a", "-F", "#{pane_start_command}|#{pane_dead_status}"], token);
+            Assert.Contains(
+                left.StandardOutputLines,
+                static line => line.Contains("exit 42", StringComparison.Ordinal)
+                    && line.EndsWith("|42", StringComparison.Ordinal));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // A truncated spoofed receipt bypasses TmuxCreationReceipt.Find; its
     // stdout line must still be stripped from the thrown TmuxCommandException.
     [UnixFact]
