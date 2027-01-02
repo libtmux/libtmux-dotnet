@@ -156,6 +156,21 @@ module PaneRun =
             )
 
 [<RequireQualifiedAccess>]
+module ProgramRun =
+    let (|Exited|Signaled|) (result: ProgramResult) =
+        match Option.ofNullable result.ExitStatus, Option.ofObj result.Signal with
+        | Some status, _ -> Exited status
+        | None, Some signal -> Signaled signal
+        | None, None ->
+            raise (
+                ArgumentOutOfRangeException(
+                    nameof result,
+                    box result,
+                    "The program has neither an exit status nor a signal; this facade knows no such ending."
+                )
+            )
+
+[<RequireQualifiedAccess>]
 module PaneWait =
     let (|Found|Printed|Stopped|TimedOut|Ended|) (result: PaneWaitResult) =
         match result.Outcome with

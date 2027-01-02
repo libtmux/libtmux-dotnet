@@ -88,6 +88,7 @@
     "T:LibTmux.OwnedSessionScope": "owned",
     "T:LibTmux.OwnedWindowScope": "owned",
     "T:LibTmux.Pane": "borrowed",
+    "T:LibTmux.OwnedProgram": "owned",
     "T:LibTmux.Server": "borrowed",
     "T:LibTmux.Session": "borrowed",
     "T:LibTmux.Testing.TemporaryHierarchyScope": "owned",
@@ -1347,6 +1348,35 @@
     {
       "id": "M:LibTmux.Workspace.WorkspaceBuilder.BuildAsync(LibTmux.Workspace.WorkspaceFile,System.Threading.CancellationToken)",
       "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.Server.WithProgramAsync``1(LibTmux.ProgramOptions,System.Func{LibTmux.OwnedProgram,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.OwnedProgram.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.OwnedProgram.CaptureAsync(System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.OwnedProgram.TerminateAsync(System.Threading.CancellationToken)",
+      "performsIO": true,
+      "processBacked": true
+    },
+    {
+      "id": "M:LibTmux.OwnedProgram.DisposeAsync",
       "processBacked": true
     }
   ],

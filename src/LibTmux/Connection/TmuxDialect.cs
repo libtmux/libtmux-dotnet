@@ -22,6 +22,8 @@ namespace LibTmux.Internal;
 /// </remarks>
 internal sealed class TmuxDialect : MultiplexerDialect
 {
+    private const int GuardAttempts = 5;
+    private static readonly TimeSpan GuardRetryDelay = TimeSpan.FromMilliseconds(50);
     private readonly TmuxGenerationGuard _generationGuard;
     private readonly bool _processBacked;
     private readonly string _binaryPath;
@@ -162,6 +164,60 @@ internal sealed class TmuxDialect : MultiplexerDialect
             (fence, token) => _generationGuard.ExecuteAsync(expected, commands, fence, token),
             cancellationToken);
 
+    /// <summary>Runs commands in a tmux process of their own, never over the shared control client.</summary>
+    /// <remarks>
+    /// Nothing but the commands is asked, so their output starts the answer. A
+    /// busy tmux can cut the test for the right server short, and then it has
+    /// run none of them. So they are sent again before the failure is reported.
+    /// A cancellation ends the wait and not the tmux process, as
+    /// <see cref="WaitAsync" /> explains.
+    /// </remarks>
+    internal async Task<TmuxCommandResult> ExecuteGuardedOnProcessAsync(
+        ServerGeneration expected,
+        IReadOnlyList<IReadOnlyList<string>> commands,
+        CancellationToken cancellationToken)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await RunGuardedAsync(
+                        commands,
+                        (fence, token) => WaitAsync(
+                            () => _generationGuard.ExecuteAsync(expected, commands, fence, CancellationToken.None, reportGeneration: false, mayStopServer: true),
+                            token),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception error) when (attempt < GuardAttempts
+                && error is StaleServerGenerationException
+                    or TmuxTransportException { Dispatch: TmuxDispatchState.NotDispatched })
+            {
+                await Task.Delay(GuardRetryDelay, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Waits for a request until it is cancelled, and then leaves its tmux process to finish.</summary>
+    /// <remarks>
+    /// tmux keeps the process until the user's hooks on the command are done.
+    /// Through 3.7c a hook that prints after the process was ended stops the
+    /// server, with every session.
+    /// </remarks>
+    internal static async Task<TmuxCommandResult> WaitAsync(
+        Func<Task<TmuxCommandResult>> send,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Task<TmuxCommandResult> sending = send();
+        _ = sending.ContinueWith(
+            static ended => _ = ended.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return await sending.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     internal Task<TmuxCommandResult> ExecuteGuardedStopAsync(
         ServerGeneration expected,
         TmuxVersion? observedVersion,
@@ -298,7 +354,7 @@ internal sealed class TmuxDialect : MultiplexerDialect
         CancellationToken cancellationToken)
     {
         Supported supported = await CheckVersionAsync(cancellationToken).ConfigureAwait(false);
-        TmuxFeatureGuard.Check(supported.Version, commands);
+        TmuxFeatureGuard.CheckGroup(supported.Version, commands);
         if (_probe is null)
         {
             return await send(null, cancellationToken).ConfigureAwait(false);

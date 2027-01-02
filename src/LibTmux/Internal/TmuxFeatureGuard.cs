@@ -38,6 +38,21 @@ internal static class TmuxFeatureGuard
         }
     }
 
+    /// <summary>Throws when a command of a group sent word for word is unsafe on the checked release.</summary>
+    /// <param name="version">The daemon's version.</param>
+    /// <param name="commands">The commands about to be sent, one list each.</param>
+    /// <remarks>
+    /// Such a group reaches tmux with every word escaped, so a word that ends
+    /// in <c>;</c> is an argument and the list alone says where a command ends.
+    /// </remarks>
+    internal static void CheckGroup(TmuxVersion version, IReadOnlyList<IReadOnlyList<string>> commands)
+    {
+        foreach (IReadOnlyList<string> command in commands)
+        {
+            CheckOne(version, command);
+        }
+    }
+
     private static void CheckOne(TmuxVersion version, IReadOnlyList<string> command)
     {
         switch (TmuxCommandNames.Resolve(version, command[0]))

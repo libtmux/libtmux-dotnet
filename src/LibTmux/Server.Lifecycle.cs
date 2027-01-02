@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
+using System.Text;
 using LibTmux.Internal;
 
 namespace LibTmux;
@@ -394,6 +395,239 @@ public sealed partial class Server
             .MutateAsync(() => CreateSessionAsync(request, cancellationToken))
             .ConfigureAwait(false);
         return sequence.Observe(() => new OwnedSessionScope(created));
+    }
+
+    /// <summary>Starts a program in a session created for it and takes ownership of both.</summary>
+    /// <param name="options">The program, its terminal and its output limits.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the start. tmux is then given up to five seconds to name what it
+    /// created, which is removed. A session that it creates and names later
+    /// than that stays, with a <c>sleep</c> in place of the program.
+    /// </param>
+    /// <returns>An owner that removes the program and its pane when disposed.</returns>
+    /// <remarks>
+    /// <para>
+    /// The executable and its arguments are passed to tmux as separate words
+    /// and no shell reads them. The program gets a detached session of its
+    /// own, so nothing the caller already had on the server is touched. The
+    /// session ends when the owner is disposed, unless somebody opened another
+    /// pane or window in it: disposing the owner removes the program's pane.
+    /// </para>
+    /// <para>
+    /// The start returns once tmux has accepted the program, not once the
+    /// program has done anything. <see cref="OwnedProgram.WaitAsync" /> reports its
+    /// exit, including one that came before the wait began.
+    /// </para>
+    /// <para>
+    /// A program needs tmux 3.6. The version of a running server is read from
+    /// it first, and an older one is refused before a session is created.
+    /// </para>
+    /// <para>versionadded: 0.6.0</para>
+    /// </remarks>
+    /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
+    /// <exception cref="TmuxPaneException">
+    /// The pane was confirmed as this start's and then replaced before the
+    /// program started.
+    /// </exception>
+    /// <exception cref="LibTmuxException">tmux could not create the session, confirm the placeholder, or start the program.</exception>
+    /// <exception cref="StaleServerGenerationException">Another tmux server took the socket during the start.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<OwnedProgram> RunProgramAsync(
+        ProgramOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ServerGeneration? running = await ProgramDaemonAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // A hook can print the receipt of another pane when tmux refuses this
+        // one, so the receipt starts with what only this call knows.
+        string mark = OwnedProgram.CreateMark();
+        string created = $"@lt_created|{mark}|";
+
+        // What a cancelled start created can be removed only once tmux has
+        // named it, so a request that creates something is not dropped at once.
+        using CancellationTokenSource answer = new();
+        using CancellationTokenRegistration cancelled = cancellationToken.Register(
+            () => answer.CancelAfter(OwnedProgram.CleanupTimeout));
+        TmuxCommandResult result = await TmuxDialect.WaitAsync(
+                () => Dispatch(
+                    [
+                        .. BuildNewSessionArguments(
+                            new NewSessionRequest
+                            {
+                                Width = options.Width.ToString(CultureInfo.InvariantCulture),
+                                Height = options.Height.ToString(CultureInfo.InvariantCulture),
+                            },
+                            created + TmuxCreationReceipt.Format),
+                        "--",
+                        .. OwnedProgram.Placeholder(mark),
+                    ],
+                    CancellationToken.None,
+                    running),
+                answer.Token)
+            .ConfigureAwait(false);
+
+        // The receipt says that tmux made the session. An after-new-session
+        // hook of the user's can still fail or print next to it.
+        if (TmuxCreationReceipt.Find(result, created) is not { } receipt)
+        {
+            if (!result.StandardOutputLines.Any(line => line.StartsWith(created, StringComparison.Ordinal)))
+            {
+                TmuxCommandFailure.ThrowIfFailed(result, "new-session");
+            }
+
+            throw new TmuxCommandException(
+                "tmux did not say which session it created, so no program was started. " + OwnedProgram.MayBeLeft,
+                SanitizeCreationOutput(result, created));
+        }
+
+        TmuxCommandDispatcher process = Connection!.CreateProcessDispatcher(receipt.Generation);
+        if (!await OwnedProgram.ConfirmPlaceholderAsync(process, receipt.PaneId, mark, answer.Token)
+            .ConfigureAwait(false))
+        {
+            // A refused start's command-error hook can print another pane's
+            // receipt with exit status 0, so do not name, keep in stdout, or
+            // dispose a pane whose command does not carry this start's mark.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TmuxCommandException(
+                "tmux did not confirm that the created pane runs this start's placeholder, "
+                + "so no program was started and nothing was removed. " + OwnedProgram.MayBeLeft,
+                SanitizeCreationOutput(result, created));
+        }
+
+        var program = new OwnedProgram(process, mark, receipt.PaneId, options);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Server daemon = await RediscoverCurrentGenerationAsync(cancellationToken, receipt.Generation)
+                .ConfigureAwait(false);
+            await program.StartAsync(daemon, answer.Token).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            return program;
+        }
+        catch (Exception failure)
+        {
+            // No owner reaches the caller to remove what this call created.
+            await DisposeAfterFailureAsync(program, failure).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>Runs work against a program and removes the program before returning.</summary>
+    /// <typeparam name="TResult">What the work returns.</typeparam>
+    /// <param name="options">The program, its terminal and its output limits.</param>
+    /// <param name="work">What to do while the program is owned.</param>
+    /// <param name="cancellationToken">Cancels the start and is passed to the work.</param>
+    /// <returns>What the work returned, once the program's pane is gone.</returns>
+    /// <remarks>
+    /// <para>
+    /// The program's pane is removed whether the work returns, fails or is
+    /// cancelled. A failure of the work is the one raised; a failure to
+    /// remove the pane afterwards is kept in its
+    /// <see cref="Exception.Data" /> under <c>LibTmux.CleanupFailure</c>.
+    /// </para>
+    /// <para>
+    /// When the work returned and its pane then could not be removed, the
+    /// exception has what the work returned in its
+    /// <see cref="Exception.Data" /> under <c>LibTmux.WorkResult</c>.
+    /// </para>
+    /// <para>versionadded: 0.6.0</para>
+    /// </remarks>
+    /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6; the work is not run.</exception>
+    /// <exception cref="LibTmuxException">tmux could not start the program, or could not remove its pane after the work.</exception>
+    /// <exception cref="StaleServerGenerationException">Another tmux server has taken the socket.</exception>
+    /// <exception cref="OperationCanceledException">The start or the work was cancelled, or tmux did not answer the removal.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public async Task<TResult> WithProgramAsync<TResult>(
+        ProgramOptions options,
+        Func<OwnedProgram, CancellationToken, Task<TResult>> work,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        OwnedProgram program = await RunProgramAsync(options, cancellationToken).ConfigureAwait(false);
+        TResult result;
+        try
+        {
+            result = await work(program, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure)
+        {
+            await DisposeAfterFailureAsync(program, failure).ConfigureAwait(false);
+            throw;
+        }
+
+        try
+        {
+            await program.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception failure)
+        {
+            // The work is done, and only this exception reaches the caller.
+            failure.Data["LibTmux.WorkResult"] = result;
+            throw;
+        }
+
+        return result;
+    }
+
+    // Read for each program: a handle keeps the version it was checked on, and
+    // another daemon can have taken its socket since. The generation binds the
+    // start to the daemon that was read. It is null when none runs; the version
+    // is then the executable's, which is the server the session would start.
+    [UnsupportedOSPlatform("windows")]
+    private async Task<ServerGeneration?> ProgramDaemonAsync(CancellationToken cancellationToken)
+    {
+        TmuxConnection connection = Connection
+            ?? throw new InvalidOperationException("The server handle has no connection.");
+        (ServerGeneration? Generation, TmuxVersion Version)? found = await connection
+            .ReadIdentityAsync(cancellationToken)
+            .ConfigureAwait(false);
+        OwnedProgram.Require(
+            found?.Version ?? await ServerVersionAsync(cancellationToken).ConfigureAwait(false));
+        if (found?.Generation is not ServerGeneration expected)
+        {
+            return null;
+        }
+
+        // Discovery also makes the connection expect this daemon's version.
+        (ServerGeneration current, _) = await connection.DiscoverAsync(cancellationToken).ConfigureAwait(false);
+        return current == expected
+            ? current
+            : throw new StaleServerGenerationException(
+                "The daemon generation changed before the program was started.", expected, current);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static async Task DisposeAfterFailureAsync(OwnedProgram owner, Exception failure)
+    {
+        try
+        {
+            await owner.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception cleanupFailure) when (
+            cleanupFailure is LibTmuxException or OperationCanceledException or StaleServerGenerationException)
+        {
+            // The caller needs the failure that ended the work, not this one.
+            failure.Data["LibTmux.CleanupFailure"] = cleanupFailure;
+        }
+    }
+
+    private static TmuxCommandResult SanitizeCreationOutput(TmuxCommandResult result, string created)
+    {
+        string[] cleanedOutput = [.. result.StandardOutputLines
+            .Where(line => !line.StartsWith(created, StringComparison.Ordinal))];
+        return cleanedOutput.Length == result.StandardOutputLines.Count
+            ? result
+            : new TmuxCommandResult(
+                result.Arguments,
+                result.ExitCode,
+                cleanedOutput.Length == 0
+                    ? ReadOnlyMemory<byte>.Empty
+                    : Encoding.UTF8.GetBytes(string.Join('\n', cleanedOutput) + '\n'),
+                result.StandardError,
+                cleanedOutput,
+                result.StandardErrorLines);
     }
 
     /// <summary>Attaches a client to a session on this server.</summary>

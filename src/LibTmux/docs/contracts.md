@@ -164,6 +164,245 @@ similarly preserves the original error and names the owned buffer in
 is rejected before dispatch. Setting `enter: false` omits the extra Enter
 key; it does not remove newlines already present in the text.
 
+## Running a program
+
+[`Server.RunProgramAsync`][api-server-runprogramasync] gives the program a
+session of its own, and disposing the owner removes the program's pane alone.
+It requires tmux 3.6 or newer, Linux (macOS and BSD are untested; Windows is
+excluded with `[UnsupportedOSPlatform("windows")]` and has no ConPTY support),
+`/bin/sh`, and `/usr/bin/env` when no arguments are given or a tmux-set
+variable such as `PATH` or `SHELL` is overridden.
+
+| Setting / bound | Default / limit | Notes |
+| --- | --- | --- |
+| `ProgramOptions.Width` / `Height` | 80 x 24 (1 to 10000) | Initial pane size in cells |
+| `ProgramOptions.MaxOutputLines` | 1000 (1 to 1000) | Newest rendered lines kept |
+| `ProgramOptions.MaxOutputBytes` | 65536 (1 to 1048576) | UTF-8 bytes including 1-byte line separators |
+| Command payload | ~16 KiB | Executable, arguments and environment travel in one tmux command ([`MAX_IMSGSIZE`](https://github.com/tmux/tmux/blob/3.8/compat/imsg.h#L30) is 16384 bytes) |
+| Poll interval | 50 ms | One tmux client process per poll |
+| Close grace after known exit | 500 ms | Bounded by remaining wait timeout; stops early when remaining time shrinks below the last read |
+| Pipe drain grace (`pane_pipe = 1`, `pane_dead = 0`) | 30 s | Stops early when remaining time shrinks below the last read |
+| Cleanup / unanswered wait grace | 5 s | Added on wait timeout; two 5 s attempts on disposal |
+
+| Exception | When thrown |
+| --- | --- |
+| `TmuxVersionTooLowException` | Server is older than tmux 3.6 (`CapabilityId` is `program-owned`) |
+| `TmuxWaitTimeoutException` | Program still ran at timeout, or tmux did not answer 5 s after timeout |
+| `TmuxObjectNotFoundException` | The program's pane is gone |
+| `TmuxPaneException` | The pane was respawned or replaced after confirmation |
+| `TmuxCommandException` | Start receipt was unconfirmed (no foreign pane ID is named), or tmux failed / stopped |
+| `StaleServerGenerationException` | Another tmux server took the socket |
+| `ObjectDisposedException` | A call ran after `DisposeAsync` |
+| `ArgumentOutOfRangeException` | Option value or wait timeout is out of range |
+
+The session ends with its last pane, and a server with no other session then
+exits unless its `exit-empty` option is off. A window or pane that somebody
+else, or a hook, opened in the session or moved there stays, and keeps the
+session. The program's pane is removed wherever it was moved to; a session
+that shows nothing but the program's window, through `link-window` or
+`new-session -t`, ends with it. A failed start and a cancelled run remove the
+same. What they cannot remove is a session that tmux created without naming
+it: when a busy server
+[cuts its reply short](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140),
+or takes longer than five seconds to answer a start that was cancelled. The
+same is true when a user's hook prints the library's own line for a second
+pane. Such a session runs `sleep 2147483647` in place of the program.
+
+Before anything reads, changes, names or removes the pane tmux returned, the
+library confirms in `if-shell -F` that `#{pane_start_command}` holds this
+start's random mark. If a refused start's `command-error` hook prints another
+pane's receipt (even with exit status 0), that pane is untouched and
+`RunProgramAsync` throws `TmuxCommandException` without naming it. Once
+confirmed, the program replaces that `sleep`, and only that: in the same
+request, tmux first compares the pane's whole command. A pane replaced after
+confirmation is left as it is, and the start fails with `TmuxPaneException`.
+
+A program that cannot be executed is reported as an exit, not as a
+failed start: exit status 1 with no output when it was given arguments, and
+exit status 127 or 126 with a message from `env` when `/usr/bin/env` starts
+it. That is the case for a program without arguments, since tmux hands a
+single word to a shell. It is also the case when `ProgramOptions.Environment`
+has a variable that tmux sets for every pane, such as `PATH` or `SHELL`, since
+tmux
+[puts its own over it](https://github.com/tmux/tmux/blob/3.8/spawn.c#L407-L434).
+Nothing else writes to the program's terminal before it. A name without a
+slash is looked up on the `PATH` in `ProgramOptions.Environment`, or else on
+that of the process that calls the library. On the process transport,
+environment values travel in the tmux client's argv (`-e NAME=VALUE`, or
+through `/usr/bin/env` for tmux-set variables).
+
+`RunProgramAsync` and `WithProgramAsync` check the server's version on each
+start, so a handle that outlived its server does not let an older one
+through.
+
+A hook the user set on a command that the library sends here, such as
+`after-new-session`, `after-set-option` or `after-display-message`, can print,
+fail, or add a window or pane without changing how the program is reported.
+The exception is `after-capture-pane`: what it prints, or tmux's message that
+it failed, ends up at the end of the program's output.
+
+Through 3.7c tmux stops, with every session, when a hook's `run-shell` prints
+after the tmux process that set the hook off was ended. So when a call of
+`OwnedProgram` is cancelled or runs out of time, its tmux process is left to
+finish, and so is the one that creates the session. A hook can still stop the
+server when the caller is killed together with its tmux processes, or when a
+start is cancelled while it reads the server's version.
+
+### Output encoding and byte bounds
+
+`ProgramResult.Output` and `CaptureAsync` read `capture-pane -p -J`:
+
+- Wrapped lines are joined, ANSI CSI and OSC escape sequences are stripped, and
+  blank lines below the last output are removed.
+- Wide characters (CJK, emoji) and combining marks are preserved as UTF-8 text.
+- Invalid or incomplete UTF-8 byte sequences written to the terminal are
+  replaced with U+FFFD by tmux
+  ([`input_stop_utf8`](https://github.com/tmux/tmux/blob/3.8/input.c#L783-L793),
+  [`input_top_bit_set`](https://github.com/tmux/tmux/blob/3.8/input.c#L2868-L2879)).
+- Strings in `ProgramOptions` (`Executable`, `Arguments`, `Environment`) are
+  encoded as UTF-8; unpaired UTF-16 surrogates become U+FFFD and do not arrive
+  verbatim.
+- `MaxOutputLines` keeps the newest lines first. `MaxOutputBytes` then walks
+  backwards, counting each newline separator between retained lines as 1 byte.
+  When the oldest kept line exceeds the remaining byte budget, its **tail** is
+  kept on a UTF-8 scalar boundary (never splitting a valid UTF-16 surrogate
+  pair, but able to split a multi-scalar grapheme cluster such as a base letter
+  and combining mark).
+
+`OutputTruncated` is false only while nothing says that lines are missing. It
+is true when:
+
+- an output limit left lines out;
+- tmux dropped the oldest rows, because the history reached its
+  `history-limit`, or the history was cleared;
+- the history cannot show that, with a `history-limit` of 0 or
+  `scroll-on-clear` off;
+- the program ended on the alternate screen, which then stands in the place
+  of the last lines before it;
+- a child the program left behind still had its terminal open when the output
+  was read;
+- a wait or a capture found the pane lower than before, since tmux then
+  [deletes the rows below the cursor](https://github.com/tmux/tmux/blob/3.8/screen.c#L433-L444).
+  A pane that got lower and higher again between two looks is not noticed.
+
+The omitted counts are lower bounds: they count only lines that were read.
+
+tmux before 3.8 does not count the rows it drops, so the library puts one
+blank row at the start of the pane's history before the program starts. While
+that row is the oldest, tmux has dropped none. It is not in `Output`, but a
+capture of the whole history through `OwnedProgram.Pane` begins with it.
+
+The end of what a program writes can be missing from `Output` when the program
+exits right after writing, on every tmux release measured (3.8 included) and
+more often before 3.7. `OutputTruncated` does not cover that. Output that was
+on the screen before the exit is kept, and the exit status and signal are
+exact. A caller that needs the last lines has the program stay until they are
+on the screen, as the README example does by reading a line.
+
+`WaitAsync` throws `TmuxWaitTimeoutException` when the program is still running
+after the timeout, or when tmux has not answered five seconds after it. When
+the exit was read and then tmux does not answer, or the pane or the server is
+gone before the output was read, the exception's `Data["LibTmux.ProgramResult"]`
+holds a `ProgramResult` with the exit and no output.
+
+A program has exited once tmux has its status. tmux can keep the pane open
+after that for as long as a child the program left behind has the terminal
+and there is output to read. `WaitAsync` gives the terminal up to half a
+second of its timeout to close, and then reports the exit with the output the
+pane has. A child that goes on writing can make that a second longer.
+
+tmux also keeps the pane open
+[until a pipe on it has taken all of the output](https://github.com/tmux/tmux/blob/3.8/window.c#L499-L500).
+A user's `pipe-pane` with a slow command can need seconds for that, so
+`WaitAsync` gives it up to 30 seconds of its timeout. Removing the pane earlier,
+by disposing without a wait, cuts what the pipe has not taken yet.
+
+tmux
+[closes a pane's terminal](https://github.com/tmux/tmux/blob/3.6/server-fn.c#L320-L329)
+once it
+[collects the program](https://github.com/tmux/tmux/blob/3.6/server.c#L486-L507).
+Through 3.6b it
+[waits for unread output](https://github.com/tmux/tmux/blob/3.6b/window.c#L370-L384)
+only on a pane with a pipe open, and
+[3.7 waits on every pane](https://github.com/tmux/tmux/blob/3.7/window.c#L372-L384)
+([`CHANGES`](https://github.com/tmux/tmux/blob/3.7/CHANGES?plain=1#L50)). The
+library opens a pipe on the program's pane that discards what it is given.
+That makes the loss rarer before 3.7; neither it nor 3.7 ends the loss.
+
+`TerminateAsync` sends `SIGTERM` to the process tmux started and to no other.
+Disposal sends the same signal to a program that is still running and then
+removes the pane, which closes the program's terminal and hangs up what
+still has it open. A program that closed its terminal and kept running is
+signalled like any other. Neither signal is forced: a program that ignores
+both outlives its owner, and so does a process it started that ignores the
+hangup or has left the terminal. From 3.7 a tmux that needs more than
+[a tenth of a second](https://github.com/tmux/tmux/blob/3.8/format.c#L139-L140)
+to compare the process sends nothing and does not say so; a caller that waits
+for the exit afterwards notices, and can ask again.
+
+The owner acts only on the process it started. It reads that process's ID in
+the invocation that starts the program and compares it on every read and
+inside the request that signals it. Once another client respawns the pane,
+`WaitAsync`, `CaptureAsync`, `TerminateAsync` and disposal throw
+`TmuxPaneException`, and the new process and its pane are left alone.
+
+From tmux 3.8 a pane
+[reports no process ID](https://github.com/tmux/tmux/blob/3.8/format.c#L2580-L2585)
+once its terminal is closed. The library also compares the pane's command and
+the name of its terminal with those recorded at the start. Before it sends a
+signal, it checks that the process is still a child of the tmux server, since
+the ID of a process that has ended can pass to another one.
+
+A respawn that names the same command, or none, can keep both, and on tmux 3.8
+itself `respawn-pane -E` always does; from 3.8a that
+[clears the terminal's name](https://github.com/tmux/tmux/blob/3.8a/spawn.c#L460-L462).
+From tmux 3.8 the library therefore also sets the
+[`pane-created`](https://github.com/tmux/tmux/blob/3.8/options-table.c#L2006-L2007)
+hook on the program's pane, where it takes the place of a `pane-created` hook
+set for every pane, and tmux records the respawn in the pane option
+`@lt_respawned`. That record comes late while another hook holds up tmux's
+queue, as one with a slow foreground `run-shell` does. Until then such a
+respawn is not seen: the end of the same command run again can be reported as
+the program's, and on 3.8 an emptied pane can be read and removed as the
+program's. A respawn from a hook on an event, such as the user's `pane-died`,
+leaves no record at all, since tmux
+[runs no hook for what a hook does](https://github.com/tmux/tmux/blob/3.8/hooks.c#L208-L209).
+It is seen only while the new process runs, or by another command or terminal.
+Once an owner has found its pane respawned, it does not take it back.
+
+The session has the user option `@lt_owned_program`, set to the process ID of
+the caller that created it, until the program's pane is removed. A session
+whose owner ended without disposing it is listed by
+`tmux list-sessions -f '#{@lt_owned_program}' -F '#{session_id} #{@lt_owned_program}'`.
+
+When the server has stopped, `WaitAsync`, `CaptureAsync` and `TerminateAsync`
+throw `TmuxCommandException` with tmux's message, and disposal completes. A
+call the server was answering as it stopped can throw
+`TmuxObjectNotFoundException` instead. The program run is tested on Linux.
+
+Once the program's pane is gone, `WaitAsync`, `CaptureAsync` and
+`TerminateAsync` throw `TmuxObjectNotFoundException`. tmux accepts a target
+that is gone for
+[`display-message`](https://github.com/tmux/tmux/blob/3.6/cmd-display-message.c#L46)
+and
+[`run-shell`](https://github.com/tmux/tmux/blob/3.6/cmd-run-shell.c#L51):
+the first answers with empty fields, and the second
+[reads the active pane of an attached client](https://github.com/tmux/tmux/blob/3.6/format.c#L5791-L5796).
+The library compares `#{pane_id}` in both, so it reads no status from another
+pane and sends it no signal.
+
+Only the first `DisposeAsync` removes the pane and reports a failure to do so;
+a later call waits for it. Besides `TmuxPaneException` and other
+`LibTmuxException`s it can throw `StaleServerGenerationException` when another
+tmux server has taken the socket, and `OperationCanceledException` when tmux
+does not answer within five seconds, nor within five more when it is asked
+again. A hook that holds up the answer is no failure once the pane is gone.
+
+If removing the pane fails after the start or the work already failed, the
+first failure is the one thrown, and its `Data["LibTmux.CleanupFailure"]`
+holds the second. If it fails after the work returned, the exception's
+`Data["LibTmux.WorkResult"]` holds what the work returned.
+
 ## Filtering
 
 `Auto` evaluates an exact leading predicate in tmux and the remainder locally.
@@ -271,6 +510,7 @@ them.
 [api-server-getsessionasync]: https://libtmux.org/csharp/reference/libtmux-server-getsessionasync/
 [api-server-isaliveasync]: https://libtmux.org/csharp/reference/libtmux-server-isaliveasync/
 [api-server-open]: https://libtmux.org/csharp/reference/libtmux-server-open/
+[api-server-runprogramasync]: https://libtmux.org/csharp/reference/libtmux-server-runprogramasync/
 [api-session]: https://libtmux.org/csharp/reference/libtmux-session/
 [api-session-activepane]: https://libtmux.org/csharp/reference/libtmux-session-activepane/
 [api-session-activewindow]: https://libtmux.org/csharp/reference/libtmux-session-activewindow/

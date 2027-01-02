@@ -53,6 +53,29 @@ internal static class RelationReader
             .FetchOneAsync(listCommand, idWireName, identifier, inSession, cancellationToken);
     }
 
+    /// <summary>Reads a pane, whatever a user's hook adds to the answer.</summary>
+    /// <param name="owner">The server that owns the pane.</param>
+    /// <param name="dispatcher">Sends the command, in place of the owner's own dispatcher.</param>
+    /// <param name="pane">The pane's identifier.</param>
+    /// <param name="cancellationToken">Cancels the tmux command.</param>
+    /// <returns>The pane's handle.</returns>
+    /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the pane.</exception>
+    [UnsupportedOSPlatform("windows")]
+    internal static async Task<Pane> ReadPaneAsync(
+        Server owner,
+        TmuxCommandDispatcher dispatcher,
+        PaneId pane,
+        CancellationToken cancellationToken)
+    {
+        var context = new MaterializationContext(owner, ParseVersion(owner));
+        IReadOnlyDictionary<string, string?> row = await new MaterializationQuery(context)
+            .FetchAmongHooksAsync(dispatcher, "list-panes", pane.ToString(), cancellationToken)
+            .ConfigureAwait(false);
+        return row.TryGetValue("pane_id", out string? id) && id == pane.ToString()
+            ? ToPane(owner, row)
+            : throw new TmuxObjectNotFoundException($"Pane {pane} was not found.", pane.ToString());
+    }
+
     [UnsupportedOSPlatform("windows")]
     internal static Task<IReadOnlyDictionary<string, string?>?> FindSessionByExactNameAsync(
         Server owner,

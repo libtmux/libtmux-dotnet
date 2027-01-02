@@ -123,7 +123,7 @@ public sealed partial class Pane
         };
     }
 
-    private static (IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes) BoundOutput(
+    internal static (IReadOnlyList<string> Lines, int OmittedLines, int OmittedBytes) BoundOutput(
         IReadOnlyList<string> lines,
         int maxLines,
         int maxBytes)

@@ -811,6 +811,74 @@ module Pane =
     /// <summary>Clears the pane's scrollback history; what the screen shows stays.</summary>
     val clearHistory: cancellationToken: CancellationToken -> pane: LibTmux.Pane -> Task
 
+/// <summary>Runs programs in panes the library creates and owns.</summary>
+/// <remarks>
+/// <para>
+/// A program is described by the core <c>ProgramOptions</c>, such as
+/// <c>ProgramOptions("printf", [ "%s\n"; "two words" ])</c>: the executable and
+/// its arguments reach the program as written, with no shell in between. It
+/// runs in a session of its own, and its owner removes the program's pane and
+/// nothing else.
+/// </para>
+/// <para>
+/// <c>run</c> and <c>withProgram</c> remove that pane before they return,
+/// whether the work finished, failed or was cancelled. <c>spawn</c> hands the
+/// owner to the caller, who disposes it, as with <c>use</c> in a task. The
+/// rest of an owner is on the core <c>LibTmux.OwnedProgram</c>: its <c>Pane</c>
+/// for input, <c>CaptureAsync</c> and <c>TerminateAsync</c>.
+/// </para>
+/// <para>versionadded: 0.6.0</para>
+/// </remarks>
+[<RequireQualifiedAccess>]
+module OwnedProgram =
+    /// <summary>Starts a program and gives the caller its owner.</summary>
+    /// <remarks>The core's <c>Server.RunProgramAsync</c>. Dispose the owner to remove the program and its pane.</remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
+    val spawn:
+        cancellationToken: CancellationToken ->
+        options: ProgramOptions ->
+        server: LibTmux.Server ->
+            Task<LibTmux.OwnedProgram>
+
+    /// <summary>Waits for a program to exit and reports how it ended; match <c>ProgramRun</c> on the result.</summary>
+    /// <remarks>
+    /// The core's <c>OwnedProgram.WaitAsync</c>. The wait only observes: running out of time or being
+    /// cancelled leaves the program running and its owner usable.
+    /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
+    /// <exception cref="T:LibTmux.TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
+    /// <exception cref="T:LibTmux.TmuxPaneException">The pane was respawned and runs a process the owner did not start.</exception>
+    val wait:
+        cancellationToken: CancellationToken ->
+        timeout: TimeSpan ->
+        program: LibTmux.OwnedProgram ->
+            Task<ProgramResult>
+
+    /// <summary>Runs work against a program and removes the program before returning.</summary>
+    /// <remarks>
+    /// The core's <c>Server.WithProgramAsync</c>. The work receives the same cancellation token. Its
+    /// failure is the one raised; a failure to remove the pane afterwards is kept in that
+    /// exception's <c>Data</c> under <c>LibTmux.CleanupFailure</c>.
+    /// </remarks>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
+    val withProgram:
+        cancellationToken: CancellationToken ->
+        options: ProgramOptions ->
+        work: (CancellationToken -> LibTmux.OwnedProgram -> Task<'T>) ->
+        server: LibTmux.Server ->
+            Task<'T>
+
+    /// <summary>Runs a program to its exit and removes it; match <c>ProgramRun</c> on the result.</summary>
+    /// <remarks>A program still running when the time runs out is sent <c>SIGTERM</c> and its pane is removed.</remarks>
+    /// <exception cref="T:LibTmux.TmuxWaitTimeoutException">The program was still running when the time ran out.</exception>
+    /// <exception cref="T:LibTmux.TmuxVersionTooLowException">The server is older than tmux 3.6.</exception>
+    val run:
+        cancellationToken: CancellationToken ->
+        timeout: TimeSpan ->
+        options: ProgramOptions ->
+        server: LibTmux.Server ->
+            Task<ProgramResult>
+
 /// <summary>Reads and writes options through keys that know their value's type.</summary>
 /// <remarks>
 /// Pass the options of the scope the option belongs to, such as

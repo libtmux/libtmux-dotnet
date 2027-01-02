@@ -329,7 +329,7 @@ internal static class PaneReader
     }
 
     // tmux's client says so when the server hangs up on it without an exit.
-    private static bool SaysServerExited(Exception error)
+    internal static bool SaysServerExited(Exception error)
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
         {

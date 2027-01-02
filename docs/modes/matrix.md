@@ -196,6 +196,7 @@ is not a release refusal; it stays `ArgumentException` or `TmuxWindowException`.
 | `split-window -p` | any release but 3.4 | Refused on 3.4 with `TmuxVersionTooLowException`; typed splits send `-l N%` |
 | `select-layout` with an unchecked layout | tmux 3.4 | Refused unless it is a checksummed layout or a unique preset name, with `TmuxUnsupportedOnReleaseException` for a raw command below 3.4 and `TmuxWindowException` for a malformed layout through the typed calls ([below](#refusal-types-for-layouts-and-the-clipboard-query)) |
 | `refresh-client -l`, the clipboard query | tmux 3.6a | Refused below 3.6a with `TmuxVersionTooLowException` ([below](#refusal-types-for-layouts-and-the-clipboard-query)) |
+| A program from its arguments: `Server.RunProgramAsync` and `Server.WithProgramAsync` | tmux 3.6 | Refused before a session is created, with `TmuxVersionTooLowException` |
 
 ### Refusal types for layouts and the clipboard query
 

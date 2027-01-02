@@ -232,7 +232,29 @@ internal sealed class TmuxConnection
                 generation,
                 [arguments],
                 cancellationToken),
-            CommandContext);
+            CommandContext,
+            (commands, cancellationToken) => ExecuteGuardedGroupAsync(
+                generation,
+                commands,
+                cancellationToken));
+    }
+
+    /// <summary>Creates a dispatcher whose commands may end the session the shared control client is in.</summary>
+    /// <remarks>They run in a tmux process of their own, and the control client is given time to notice.</remarks>
+    [UnsupportedOSPlatform("windows")]
+    internal TmuxCommandDispatcher CreateProcessDispatcher(ServerGeneration generation)
+    {
+        ValidateLiveGeneration(generation);
+        Task<TmuxCommandResult> ExecuteAsync(
+            IReadOnlyList<IReadOnlyList<string>> commands,
+            CancellationToken token) =>
+            _dialect is TmuxDialect tmux
+                ? tmux.ExecuteGuardedOnProcessAsync(generation, commands, token)
+                : _dialect.ExecuteGuardedAsync(generation, commands, token);
+        return new TmuxCommandDispatcher(
+            (arguments, token) => ExecuteAsync([arguments], token),
+            CommandContext,
+            ExecuteAsync);
     }
 
     [UnsupportedOSPlatform("windows")]

@@ -81,6 +81,61 @@ module internal GuideSnippets =
         }
     // endfsharp-snippet
 
+    // fsharp-snippet: RunProgramToExit
+    open System
+    open System.Threading
+    open LibTmux
+    open LibTmux.FSharp
+
+    let programExitAsync (cancellationToken: CancellationToken) (server: Server) =
+        task {
+            // Run a program from its arguments; no shell reads them.
+            let options = ProgramOptions("sh", [ "-c"; "exit 3" ])
+            let timeout = TimeSpan.FromSeconds 10.
+            let! result = server |> OwnedProgram.run cancellationToken timeout options
+
+            match result with
+            | ProgramRun.Exited status -> return Some status
+            | ProgramRun.Signaled _ -> return None
+        }
+    // endfsharp-snippet
+
+    // fsharp-snippet: RunProgramWithOptionsAndTerminate
+    open System
+    open System.Collections.Generic
+    open System.Threading
+    open LibTmux
+    open LibTmux.FSharp
+
+    let programOptionsAndTerminateAsync (cancellationToken: CancellationToken) (server: Server) =
+        task {
+            let env = Dictionary<string, string>()
+            env["GREETING"] <- "hi"
+
+            let options =
+                ProgramOptions(
+                    "sh",
+                    [ "-c"; "printf '%s\\n' \"$GREETING\"; sleep 60" ],
+                    Environment = env,
+                    MaxOutputLines = 2
+                )
+
+            use! program = server |> OwnedProgram.spawn cancellationToken options
+
+            let! _ =
+                program.Pane.WaitForTextAsync("hi", TimeSpan.FromSeconds 10., cancellationToken)
+
+            do! program.TerminateAsync cancellationToken
+
+            let! result =
+                program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 10.)
+
+            match result with
+            | ProgramRun.Signaled signal -> return signal, List.ofSeq result.Output
+            | ProgramRun.Exited status -> return $"exit:{status}", List.ofSeq result.Output
+        }
+    // endfsharp-snippet
+
     // fsharp-snippet: ListShellPanes
     open System.Threading
     open LibTmux

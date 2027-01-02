@@ -541,6 +541,12 @@ LibTmux.OptionScope.Pane = 3 -> LibTmux.OptionScope
 LibTmux.OptionScope.Server = 0 -> LibTmux.OptionScope
 LibTmux.OptionScope.Session = 1 -> LibTmux.OptionScope
 LibTmux.OptionScope.Window = 2 -> LibTmux.OptionScope
+LibTmux.OwnedProgram
+LibTmux.OwnedProgram.CaptureAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+LibTmux.OwnedProgram.DisposeAsync() -> System.Threading.Tasks.ValueTask
+LibTmux.OwnedProgram.Pane.get -> LibTmux.Pane!
+LibTmux.OwnedProgram.TerminateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.OwnedProgram.WaitAsync(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.ProgramResult!>!
 LibTmux.OwnedServerScope
 LibTmux.OwnedServerScope.DisposeAsync() -> System.Threading.Tasks.ValueTask
 LibTmux.OwnedServerScope.Value.get -> LibTmux.Server!
@@ -785,6 +791,42 @@ LibTmux.PipePaneRequest.Toggle.init -> void
 LibTmux.PopupCloseMode
 LibTmux.PopupCloseMode.AnyExit = 0 -> LibTmux.PopupCloseMode
 LibTmux.PopupCloseMode.SuccessfulExit = 1 -> LibTmux.PopupCloseMode
+LibTmux.ProgramOptions
+LibTmux.ProgramOptions.<Clone>$() -> LibTmux.ProgramOptions!
+LibTmux.ProgramOptions.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+LibTmux.ProgramOptions.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+LibTmux.ProgramOptions.Environment.init -> void
+LibTmux.ProgramOptions.Equals(LibTmux.ProgramOptions? other) -> bool
+LibTmux.ProgramOptions.Executable.get -> string!
+LibTmux.ProgramOptions.Height.get -> int
+LibTmux.ProgramOptions.Height.init -> void
+LibTmux.ProgramOptions.MaxOutputBytes.get -> int
+LibTmux.ProgramOptions.MaxOutputBytes.init -> void
+LibTmux.ProgramOptions.MaxOutputLines.get -> int
+LibTmux.ProgramOptions.MaxOutputLines.init -> void
+LibTmux.ProgramOptions.ProgramOptions(string! executable, System.Collections.Generic.IEnumerable<string!>? arguments = null) -> void
+LibTmux.ProgramOptions.StartDirectory.get -> string?
+LibTmux.ProgramOptions.StartDirectory.init -> void
+LibTmux.ProgramOptions.Width.get -> int
+LibTmux.ProgramOptions.Width.init -> void
+LibTmux.ProgramResult
+LibTmux.ProgramResult.<Clone>$() -> LibTmux.ProgramResult!
+LibTmux.ProgramResult.Deconstruct(out int? ExitStatus, out string? Signal, out System.Collections.Generic.IReadOnlyList<string!>! Output) -> void
+LibTmux.ProgramResult.Equals(LibTmux.ProgramResult? other) -> bool
+LibTmux.ProgramResult.ExitStatus.get -> int?
+LibTmux.ProgramResult.ExitStatus.init -> void
+LibTmux.ProgramResult.OmittedOutputBytes.get -> int
+LibTmux.ProgramResult.OmittedOutputBytes.init -> void
+LibTmux.ProgramResult.OmittedOutputLines.get -> int
+LibTmux.ProgramResult.OmittedOutputLines.init -> void
+LibTmux.ProgramResult.Output.get -> System.Collections.Generic.IReadOnlyList<string!>!
+LibTmux.ProgramResult.Output.init -> void
+LibTmux.ProgramResult.OutputTruncated.get -> bool
+LibTmux.ProgramResult.OutputTruncated.init -> void
+LibTmux.ProgramResult.ProgramResult(int? ExitStatus, string? Signal, System.Collections.Generic.IReadOnlyList<string!>! Output) -> void
+LibTmux.ProgramResult.Signal.get -> string?
+LibTmux.ProgramResult.Signal.init -> void
+LibTmux.ProgramResult.Succeeded.get -> bool
 LibTmux.PromptType
 LibTmux.PromptType.Command = 0 -> LibTmux.PromptType
 LibTmux.PromptType.Search = 1 -> LibTmux.PromptType
@@ -1035,6 +1077,7 @@ LibTmux.Server.QuerySessionsAsync(System.Linq.Expressions.Expression<System.Func
 LibTmux.Server.QueryWindowsAsync(LibTmux.Query.QueryDocument! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Window!>!>!
 LibTmux.Server.QueryWindowsAsync(System.Linq.Expressions.Expression<System.Func<LibTmux.Window!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Window!>!>!
 LibTmux.Server.RefreshClientAsync(string? targetClient = null, bool requestClipboard = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+LibTmux.Server.RunProgramAsync(LibTmux.ProgramOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<LibTmux.OwnedProgram!>!
 LibTmux.Server.RunShellAsync(LibTmux.RunShellRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
 LibTmux.Server.SearchClientsAsync(LibTmux.UnsafeTmuxFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Client!>!>!
 LibTmux.Server.SearchPanesAsync(LibTmux.UnsafeTmuxFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<LibTmux.Pane!>!>!
@@ -1054,6 +1097,7 @@ LibTmux.Server.Version.get -> LibTmux.TmuxVersion?
 LibTmux.Server.WaitForAsync(LibTmux.WaitForRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 LibTmux.Server.Windows.get -> LibTmux.CapturedRelation<LibTmux.Window!>!
 LibTmux.Server.Within(System.TimeSpan timeout) -> LibTmux.Server!
+LibTmux.Server.WithProgramAsync<TResult>(LibTmux.ProgramOptions! options, System.Func<LibTmux.OwnedProgram!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! work, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 LibTmux.ServerAccessRequest
 LibTmux.ServerAccessRequest.<Clone>$() -> LibTmux.ServerAccessRequest!
 LibTmux.ServerAccessRequest.AllowUser.get -> string?
@@ -1958,6 +2002,12 @@ override LibTmux.PasteBufferRequest.ToString() -> string!
 override LibTmux.PipePaneRequest.Equals(object? obj) -> bool
 override LibTmux.PipePaneRequest.GetHashCode() -> int
 override LibTmux.PipePaneRequest.ToString() -> string!
+override LibTmux.ProgramOptions.Equals(object? obj) -> bool
+override LibTmux.ProgramOptions.GetHashCode() -> int
+override LibTmux.ProgramOptions.ToString() -> string!
+override LibTmux.ProgramResult.Equals(object? obj) -> bool
+override LibTmux.ProgramResult.GetHashCode() -> int
+override LibTmux.ProgramResult.ToString() -> string!
 override LibTmux.Query.QueryDocument.Equals(object? obj) -> bool
 override LibTmux.Query.QueryDocument.GetHashCode() -> int
 override LibTmux.Query.QueryDocument.ToString() -> string!
@@ -2271,6 +2321,10 @@ static LibTmux.PasteBufferRequest.operator !=(LibTmux.PasteBufferRequest? left, 
 static LibTmux.PasteBufferRequest.operator ==(LibTmux.PasteBufferRequest? left, LibTmux.PasteBufferRequest? right) -> bool
 static LibTmux.PipePaneRequest.operator !=(LibTmux.PipePaneRequest? left, LibTmux.PipePaneRequest? right) -> bool
 static LibTmux.PipePaneRequest.operator ==(LibTmux.PipePaneRequest? left, LibTmux.PipePaneRequest? right) -> bool
+static LibTmux.ProgramOptions.operator !=(LibTmux.ProgramOptions? left, LibTmux.ProgramOptions? right) -> bool
+static LibTmux.ProgramOptions.operator ==(LibTmux.ProgramOptions? left, LibTmux.ProgramOptions? right) -> bool
+static LibTmux.ProgramResult.operator !=(LibTmux.ProgramResult? left, LibTmux.ProgramResult? right) -> bool
+static LibTmux.ProgramResult.operator ==(LibTmux.ProgramResult? left, LibTmux.ProgramResult? right) -> bool
 static LibTmux.Query.QueryDocument.operator !=(LibTmux.Query.QueryDocument? left, LibTmux.Query.QueryDocument? right) -> bool
 static LibTmux.Query.QueryDocument.operator ==(LibTmux.Query.QueryDocument? left, LibTmux.Query.QueryDocument? right) -> bool
 static LibTmux.Query.QueryEdgeParser.ParseNameContains(LibTmux.Query.QueryTarget target, string! value) -> LibTmux.Query.QueryDocument!

@@ -17,7 +17,30 @@ changes under each shipped in the release after.
 
 ### Added
 
+- `Server.RunProgramAsync` starts a program from a `ProgramOptions`
+  executable and literal arguments, with no shell reading them, in a session
+  of its own, and returns the `OwnedProgram` that owns it.
+  `OwnedProgram.WaitAsync` returns a `ProgramResult` with the exit status or
+  signal and bounded rendered output, whose `OutputTruncated` says whether
+  lines are or may be missing from it. `OwnedProgram.TerminateAsync` sends
+  `SIGTERM`, and disposal sends it to a program that is still running and
+  removes only the program's pane. A refused start whose `command-error` hook
+  prints another pane's receipt (even with exit status 0) fails with
+  `TmuxCommandException` without naming or touching that pane. A pane another
+  client respawned after confirmation is reported with `TmuxPaneException` and
+  left alone. `Server.WithProgramAsync` removes the program when a delegate
+  returns or throws. The output can lack the end of what a program wrote just
+  before it exited; the status and signal are exact. A program needs tmux 3.6
+  or newer: on an older server both calls throw `TmuxVersionTooLowException`
+  with the `CapabilityId` `program-owned` before a session is created. (#174)
+
 ### Fixed
+
+- `Pane.ExecuteCommandAsync` and the other commands sent through a
+  `Session`, `Window` or `Pane` handle no longer read an argument ending in
+  `;` as the end of a command when checking the running tmux release, so
+  text such as `done;` followed by a word naming a tmux command is not
+  refused. (#174)
 
 ### Changed
 

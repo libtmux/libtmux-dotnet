@@ -204,6 +204,51 @@ public sealed class OptionalTmuxFeatureTests
         Assert.Equal("alone", broken.Name);
     }
 
+    // A pane's command reaches tmux with every word escaped, so the word
+    // after one that ends in ';' is an argument and not a run-shell.
+    [UnixFact]
+    public async Task A_word_after_one_ending_in_a_semicolon_reaches_a_pane_as_an_argument()
+    {
+        Assert.SkipWhen(Version >= TmuxVersion.Parse("3.5"), "A foreground run-shell is sent here.");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        Pane pane = (await server.GetPanesAsync(token))[0];
+
+        TmuxCommandResult sent = await pane.ExecuteCommandAsync(
+            ["send-keys", "-l", "ends;", "run-shell"], cancellationToken: token);
+
+        Assert.Equal(0, sent.ExitCode);
+    }
+
+    [UnixFact]
+    public async Task A_program_is_refused_below_3_6_and_nothing_is_created()
+    {
+        Assert.SkipWhen(Version >= TmuxVersion.Parse("3.6"), "An owned program is promised here.");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using RawTmuxTestContext raw = await RawTmuxTestContext.StartAsync(token);
+        Server server = await ConnectAsync(raw, token);
+        var options = new ProgramOptions("/bin/sh", ["-c", "exit 7"]);
+        string[] listing = ["list-panes", "-a", "-F", "#{session_name} #{window_id} #{pane_id}"];
+        IReadOnlyList<string> before = (await raw.ExecuteAsync(listing, token)).StandardOutputLines;
+
+        TmuxVersionTooLowException refusal = await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => server.RunProgramAsync(options, token));
+        await Assert.ThrowsAsync<TmuxVersionTooLowException>(
+            () => server.WithProgramAsync(options, static (_, _) => Task.FromResult(0), token));
+
+        Assert.Equal("program-owned", refusal.CapabilityId);
+        Assert.Equal(TmuxVersion.Parse("3.6"), refusal.RequiredVersion);
+        Assert.Equal(Version, refusal.ActualVersion);
+        Assert.Equal(TmuxDispatchState.NotDispatched, refusal.Dispatch);
+
+        // No session or pane was added, and the one that was there is intact.
+        Assert.Equal(before, (await raw.ExecuteAsync(listing, token)).StandardOutputLines);
+        Assert.Equal(
+            [raw.SessionName],
+            (await raw.ExecuteAsync(["list-sessions", "-F", "#{session_name}"], token)).StandardOutputLines);
+    }
+
     private static Task<Server> ConnectAsync(RawTmuxTestContext raw, CancellationToken token) =>
         Server.ConnectAsync(
             new ServerConnectionOptions
