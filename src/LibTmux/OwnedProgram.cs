@@ -644,7 +644,10 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         void CompareRecord()
         {
-            if (HasCommand(start) && LineAfter(RecordedPrefix, result) is { } recorded && recorded != start)
+            if (HasCommand(start)
+                && LineAfter(RecordedPrefix, result) is { } recorded
+                && HasCommand(recorded)
+                && recorded != start)
             {
                 Volatile.Write(ref _respawned, 1);
             }
