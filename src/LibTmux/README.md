@@ -249,6 +249,11 @@ It prints nothing and throws if the status or the line is wrong.
 
 - Below tmux 3.6 the start throws `TmuxVersionTooLowException` with the
   `CapabilityId` `program-owned`, before a session is created.
+- Tested on Linux only (macOS and BSD are untested; Windows is excluded with
+  no ConPTY support). Requires `/bin/sh`, and `/usr/bin/env` when no arguments
+  are given or a tmux-set variable such as `PATH` or `SHELL` is overridden.
+- On the process transport, `ProgramOptions.Environment` values travel in the
+  tmux client's argv (`-e NAME=VALUE`, or via `/usr/bin/env`).
 - [`ProgramResult.Signal`][api-programresult-signal] names the signal that
   ended a program, and `ExitStatus` is null then.
 - `Output` can lack the end of what a program wrote just before it exited, on

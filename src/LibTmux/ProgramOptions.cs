@@ -101,7 +101,9 @@ public sealed record ProgramOptions
     /// <remarks>
     /// tmux sets some variables for every pane, such as <c>PATH</c> and
     /// <c>SHELL</c>. An entry given here for one of them replaces tmux's, and
-    /// <c>env</c> then starts the program.
+    /// <c>env</c> then starts the program. On the process transport, values
+    /// travel in the tmux client's argv (<c>-e NAME=VALUE</c>, or through
+    /// <c>/usr/bin/env</c> for tmux-set variables).
     /// </remarks>
     /// <exception cref="ArgumentException">
     /// A name is empty or contains <c>=</c>, a name or value contains NUL, or

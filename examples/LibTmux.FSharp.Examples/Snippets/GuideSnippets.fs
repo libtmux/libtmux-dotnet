@@ -100,6 +100,32 @@ module internal GuideSnippets =
         }
     // endfsharp-snippet
 
+    // fsharp-snippet: RunProgramWithOptionsAndTerminate
+    open System
+    open System.Collections.Generic
+    open System.Threading
+    open LibTmux
+    open LibTmux.FSharp
+
+    let programOptionsAndTerminateAsync (cancellationToken: CancellationToken) (server: Server) =
+        task {
+            let env = Dictionary<string, string>()
+            env["GREETING"] <- "hi"
+
+            let options =
+                ProgramOptions("sh", [ "-c"; "printf '%s\\n' \"$GREETING\"; sleep 60" ], Environment = env, MaxOutputLines = 2)
+
+            use! program = server |> OwnedProgram.spawn cancellationToken options
+            let! _ = program.Pane.WaitForTextAsync("hi", TimeSpan.FromSeconds 10., cancellationToken)
+            do! program.TerminateAsync cancellationToken
+            let! result = program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 10.)
+
+            match result with
+            | ProgramRun.Signaled signal -> return signal, List.ofSeq result.Output
+            | ProgramRun.Exited status -> return $"exit:{status}", List.ofSeq result.Output
+        }
+    // endfsharp-snippet
+
     // fsharp-snippet: ListShellPanes
     open System.Threading
     open LibTmux

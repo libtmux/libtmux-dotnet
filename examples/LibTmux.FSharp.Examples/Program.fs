@@ -521,6 +521,12 @@ let private runAsync () =
             match program with
             | Some 3 -> ()
             | unexpected -> failwithf "The README example did not run its program to exit status 3: %A" unexpected
+
+            let! signaled = GuideSnippets.programOptionsAndTerminateAsync readmeToken readmeServer.Value
+
+            match signaled with
+            | "TERM", [ "hi" ] -> ()
+            | unexpected -> failwithf "The F# options/terminate example returned unexpected result: %A" unexpected
         else
             printfn "SKIP README program example: running a program from its arguments needs tmux 3.6"
 

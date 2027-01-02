@@ -178,9 +178,9 @@ variable such as `PATH` or `SHELL` is overridden.
 | `ProgramOptions.Width` / `Height` | 80 x 24 (1 to 10000) | Initial pane size in cells |
 | `ProgramOptions.MaxOutputLines` | 1000 (1 to 1000) | Newest rendered lines kept |
 | `ProgramOptions.MaxOutputBytes` | 65536 (1 to 1048576) | UTF-8 bytes including 1-byte line separators |
-| Command payload | ~16 KiB | Executable, arguments and environment travel in one tmux command |
+| Command payload | ~16 KiB | Executable, arguments and environment travel in one tmux command ([`MAX_IMSGSIZE`](https://github.com/tmux/tmux/blob/3.8/compat/imsg.h#L30) is 16384 bytes) |
 | Poll interval | 50 ms | One tmux client process per poll |
-| Close grace after known exit | 500 ms | Bounded by remaining wait timeout |
+| Close grace after known exit | 500 ms | Bounded by remaining wait timeout; stops early when remaining time shrinks below the last read |
 | Pipe drain grace (`pane_pipe = 1`, `pane_dead = 0`) | 30 s | Stops early when remaining time shrinks below the last read |
 | Cleanup / unanswered wait grace | 5 s | Added on wait timeout; two 5 s attempts on disposal |
 

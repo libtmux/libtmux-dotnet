@@ -295,6 +295,42 @@ exited, on every tmux release measured (3.8 included) and more often before
 `OwnedProgram.wait` awaits its exit. `OwnedProgram.withProgram` removes the
 program when its work returns or raises.
 
+- Tested on Linux only (macOS and BSD are untested; Windows is excluded with
+  no ConPTY support). Requires `/bin/sh`, and `/usr/bin/env` when no arguments
+  are given or a tmux-set variable such as `PATH` or `SHELL` is overridden.
+- On the process transport, `ProgramOptions.Environment` values travel in the
+  tmux client's argv (`-e NAME=VALUE`, or via `/usr/bin/env`).
+
+Options, output bounds, and termination:
+
+<!-- fsharp-snippet: RunProgramWithOptionsAndTerminate -->
+```fsharp
+open System
+open System.Collections.Generic
+open System.Threading
+open LibTmux
+open LibTmux.FSharp
+
+let programOptionsAndTerminateAsync (cancellationToken: CancellationToken) (server: Server) =
+    task {
+        let env = Dictionary<string, string>()
+        env["GREETING"] <- "hi"
+
+        let options =
+            ProgramOptions("sh", [ "-c"; "printf '%s\\n' \"$GREETING\"; sleep 60" ], Environment = env, MaxOutputLines = 2)
+
+        use! program = server |> OwnedProgram.spawn cancellationToken options
+        let! _ = program.Pane.WaitForTextAsync("hi", TimeSpan.FromSeconds 10., cancellationToken)
+        do! program.TerminateAsync cancellationToken
+        let! result = program |> OwnedProgram.wait cancellationToken (TimeSpan.FromSeconds 10.)
+
+        match result with
+        | ProgramRun.Signaled signal -> return signal, List.ofSeq result.Output
+        | ProgramRun.Exited status -> return $"exit:{status}", List.ofSeq result.Output
+    }
+```
+<!-- endfsharp-snippet -->
+
 ## Choose a call
 
 ### Connect
