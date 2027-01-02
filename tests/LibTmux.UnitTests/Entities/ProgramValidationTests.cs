@@ -129,4 +129,31 @@ public sealed class ProgramValidationTests
     [InlineData("USR1", "USR1")]
     public void A_signal_is_named_whether_tmux_prints_its_number_or_its_name(string reported, string expected) =>
         Assert.Equal(expected, OwnedProgram.SignalName(reported));
+
+    [Fact]
+    public void Output_byte_bounds_count_separators_and_keep_a_utf8_scalar_tail()
+    {
+        // "ab\n" (3 bytes) + "cd" (2 bytes) = 5 bytes; a 4-byte budget keeps "b" + "\n" + "cd".
+        (IReadOnlyList<string> lines, int omittedLines, int omittedBytes) =
+            Pane.BoundOutput(["ab", "cd"], maxLines: 10, maxBytes: 4);
+        Assert.Equal(["b", "cd"], lines);
+        Assert.Equal((0, 1), (omittedLines, omittedBytes));
+
+        // U+00E9 (2 UTF-8 bytes) stays whole when the remaining budget is 3 bytes.
+        (IReadOnlyList<string> accented, int accentedLines, int accentedBytes) =
+            Pane.BoundOutput(["x\u00e9"], maxLines: 10, maxBytes: 2);
+        Assert.Equal(["\u00e9"], accented);
+        Assert.Equal((0, 1), (accentedLines, accentedBytes));
+
+        // A combining mark (U+0301, 2 UTF-8 bytes) can be separated from its base letter.
+        (IReadOnlyList<string> split, _, _) =
+            Pane.BoundOutput(["e\u0301"], maxLines: 10, maxBytes: 2);
+        Assert.Equal(["\u0301"], split);
+
+        // An astral scalar (U+1F600, 4 UTF-8 bytes) is never split into an unpaired surrogate.
+        (IReadOnlyList<string> emoji, int emojiLines, int emojiBytes) =
+            Pane.BoundOutput(["\U0001f600"], maxLines: 10, maxBytes: 3);
+        Assert.Empty(emoji);
+        Assert.Equal((1, 4), (emojiLines, emojiBytes));
+    }
 }
