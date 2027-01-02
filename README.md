@@ -91,11 +91,10 @@ The `csharp run` blocks below continue from this program: `server`, `session`,
 environment, script a workspace, harness a TUI in tests, or give an assistant
 hands on a terminal.
 
-**Look elsewhere if you want** a terminal emulator (this drives tmux and draws
-nothing), full Windows support, or a plain process launcher with no terminal
-(`Process.Start` is right there; use [`Server.RunProgramAsync`][api-server-runprogramasync]
-when the program needs a tmux pane). Native Windows has a bounded query-only
-[`LibTmux.Psmux` preview](docs/psmux.md).
+**Look elsewhere if you want** a terminal emulator, full Windows support, or a
+launcher without a terminal (`Process.Start` fits; use
+[`Server.RunProgramAsync`][api-server-runprogramasync] for a tmux pane). Windows
+has the query-only [`LibTmux.Psmux` preview](docs/psmux.md).
 
 **What you get over a shell wrapper:** typed entities with real IDs, one
 dispatch model per workload, and a version model that names the flag a tmux
