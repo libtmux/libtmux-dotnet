@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
+using System.Text;
 using LibTmux.Internal;
 
 namespace LibTmux;
@@ -486,13 +487,24 @@ public sealed partial class Server
             .ConfigureAwait(false))
         {
             // A refused start's command-error hook can print another pane's
-            // receipt with exit status 0, so do not name or dispose a pane
-            // whose command does not carry this start's random mark.
+            // receipt with exit status 0, so do not name, keep in stdout, or
+            // dispose a pane whose command does not carry this start's mark.
             cancellationToken.ThrowIfCancellationRequested();
+            string[] cleanedOutput = [.. result.StandardOutputLines
+                .Where(line => !line.StartsWith(created, StringComparison.Ordinal))];
+            TmuxCommandResult sanitized = new(
+                result.Arguments,
+                result.ExitCode,
+                cleanedOutput.Length == 0
+                    ? ReadOnlyMemory<byte>.Empty
+                    : Encoding.UTF8.GetBytes(string.Join('\n', cleanedOutput) + '\n'),
+                result.StandardError,
+                cleanedOutput,
+                result.StandardErrorLines);
             throw new TmuxCommandException(
                 "tmux did not confirm that the created pane runs this start's placeholder, "
                 + "so no program was started and nothing was removed. " + OwnedProgram.MayBeLeft,
-                result);
+                sanitized);
         }
 
         var program = new OwnedProgram(process, mark, receipt.PaneId, options);

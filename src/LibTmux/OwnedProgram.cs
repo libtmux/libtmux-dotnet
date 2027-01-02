@@ -100,7 +100,7 @@ public sealed class OwnedProgram : IAsyncDisposable
     private readonly ProgramOptions _options;
     private Pane? _pane;
     private string? _processId;
-    private bool _respawned;
+    private int _respawned;
     private readonly Lock _size = new();
     private int _tallest;
     private bool _lowered;
@@ -223,7 +223,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         catch (TmuxWaitTimeoutException error)
         {
             throw new TmuxWaitTimeoutException(
-                $"The program in pane {Pane.Id} was still running after {timeout}.",
+                $"The program in pane {_paneId} was still running after {timeout}.",
                 timeout,
                 error);
         }
@@ -258,7 +258,7 @@ public sealed class OwnedProgram : IAsyncDisposable
         }
 
         TmuxWaitTimeoutException Unanswered(Exception error) =>
-            new($"tmux did not answer a wait of {timeout} for the program in pane {Pane.Id}.", timeout, error);
+            new($"tmux did not answer a wait of {timeout} for the program in pane {_paneId}.", timeout, error);
 
         Exception WithExit(Exception error)
         {
@@ -642,8 +642,13 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         await InterpretAsync(result, "program start", cancellationToken).ConfigureAwait(false);
 
-        void CompareRecord() =>
-            _respawned = HasCommand(start) && LineAfter(RecordedPrefix, result) is { } recorded && recorded != start;
+        void CompareRecord()
+        {
+            if (HasCommand(start) && LineAfter(RecordedPrefix, result) is { } recorded && recorded != start)
+            {
+                Volatile.Write(ref _respawned, 1);
+            }
+        }
     }
 
     // A start that tmux cut short lacks the command, which comes last.
@@ -873,7 +878,7 @@ public sealed class OwnedProgram : IAsyncDisposable
                 }
                 catch (TmuxCommandException error)
                 {
-                    throw await PaneReader.ExplainFailureAsync(Pane, error, cancellationToken).ConfigureAwait(false);
+                    throw await ExplainFailureAsync(error, cancellationToken).ConfigureAwait(false);
                 }
             }
 
@@ -884,6 +889,45 @@ public sealed class OwnedProgram : IAsyncDisposable
 
             result = await ReadStateAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // Checks whether the pane still exists through the non-killing process
+    // dispatcher so a wait timeout during a printing hook cannot crash tmux
+    // before 3.8, and uses _paneId so a failure before _pane is set keeps its
+    // original exception.
+    [UnsupportedOSPlatform("windows")]
+    private async Task<Exception> ExplainFailureAsync(
+        TmuxCommandException error,
+        CancellationToken cancellationToken)
+    {
+        const string existsPrefix = "@lt_exists|";
+        try
+        {
+            TmuxCommandResult check = await _process
+                .ExecuteAsync(
+                    ["display-message", "-p", "-t", _paneId.ToString(), existsPrefix + "#{pane_id}"],
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (LineAfter(existsPrefix, check) is string seen && seen != _paneId.ToString())
+            {
+                return new TmuxObjectNotFoundException(
+                    $"tmux no longer has pane '{_paneId}'.",
+                    _paneId.ToString(),
+                    error);
+            }
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            if (PaneReader.SaysServerExited(error))
+            {
+                return new TmuxObjectNotFoundException(
+                    $"tmux no longer has pane '{_paneId}'.",
+                    _paneId.ToString(),
+                    error);
+            }
+        }
+
+        return error;
     }
 
     private static string? LineAfter(string prefix, TmuxCommandResult result) =>
@@ -911,9 +955,11 @@ public sealed class OwnedProgram : IAsyncDisposable
 
         // tmux can stop showing that the pane was respawned once the new
         // process has ended, so it is remembered.
-        if (_respawned || sameStart != "1" || (processId.Length > 0 && processId != Volatile.Read(ref _processId)))
+        if (Volatile.Read(ref _respawned) != 0
+            || sameStart != "1"
+            || (processId.Length > 0 && processId != Volatile.Read(ref _processId)))
         {
-            _respawned = true;
+            Volatile.Write(ref _respawned, 1);
             throw new TmuxPaneException(
                 $"Pane {_paneId} is running a different process than the program this owner started: "
                 + "the pane was respawned.",
@@ -1030,6 +1076,11 @@ public sealed class OwnedProgram : IAsyncDisposable
 /// before 3.7. <see cref="OutputTruncated" /> does not cover that. Output
 /// that was on the screen before the program exited is kept, and the exit
 /// status and signal are exact.
+/// </para>
+/// <para>
+/// Record equality compares <see cref="Output" /> by reference identity, not
+/// element-by-element; compare <see cref="Output" /> with
+/// <c>SequenceEqual</c> when checking lines.
 /// </para>
 /// <para>versionadded: 0.6.0</para>
 /// </remarks>
