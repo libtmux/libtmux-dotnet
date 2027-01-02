@@ -425,10 +425,10 @@ public sealed partial class Server
     /// </remarks>
     /// <exception cref="TmuxVersionTooLowException">tmux is older than 3.6.</exception>
     /// <exception cref="TmuxPaneException">
-    /// The pane tmux named does not hold what this start put there. No program
-    /// was started and nothing was removed.
+    /// The pane was confirmed as this start's and then replaced before the
+    /// program started.
     /// </exception>
-    /// <exception cref="LibTmuxException">tmux could not create the session or start the program.</exception>
+    /// <exception cref="LibTmuxException">tmux could not create the session, confirm the placeholder, or start the program.</exception>
     /// <exception cref="StaleServerGenerationException">Another tmux server took the socket during the start.</exception>
     [UnsupportedOSPlatform("windows")]
     public async Task<OwnedProgram> RunProgramAsync(
@@ -481,8 +481,21 @@ public sealed partial class Server
                 result);
         }
 
-        var program = new OwnedProgram(
-            Connection!.CreateProcessDispatcher(receipt.Generation), mark, receipt.PaneId, options);
+        TmuxCommandDispatcher process = Connection!.CreateProcessDispatcher(receipt.Generation);
+        if (!await OwnedProgram.ConfirmPlaceholderAsync(process, receipt.PaneId, mark, answer.Token)
+            .ConfigureAwait(false))
+        {
+            // A refused start's command-error hook can print another pane's
+            // receipt with exit status 0, so do not name or dispose a pane
+            // whose command does not carry this start's random mark.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TmuxCommandException(
+                "tmux did not confirm that the created pane runs this start's placeholder, "
+                + "so no program was started and nothing was removed. " + OwnedProgram.MayBeLeft,
+                result);
+        }
+
+        var program = new OwnedProgram(process, mark, receipt.PaneId, options);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();

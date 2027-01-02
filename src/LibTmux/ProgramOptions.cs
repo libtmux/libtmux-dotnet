@@ -8,8 +8,9 @@ namespace LibTmux;
 /// Every value is checked when it is set, so options that exist can be sent.
 /// The executable and its arguments reach the program as they are written:
 /// no shell reads them, so spaces, <c>$</c>, quotes and a trailing <c>;</c>
-/// need no escaping. They and the environment go to tmux in one command, which
-/// can hold about 16 KiB.
+/// need no escaping. Strings are sent as UTF-8, so an unpaired UTF-16
+/// surrogate becomes U+FFFD. They and the environment go to tmux in one
+/// command, which can hold about 16 KiB.
 /// </para>
 /// <para>versionadded: 0.6.0</para>
 /// </remarks>

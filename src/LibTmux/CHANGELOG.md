@@ -24,13 +24,15 @@ changes under each shipped in the release after.
   signal and bounded rendered output, whose `OutputTruncated` says whether
   lines are or may be missing from it. `OwnedProgram.TerminateAsync` sends
   `SIGTERM`, and disposal sends it to a program that is still running and
-  removes only the program's pane. A pane another client respawned is reported
-  with `TmuxPaneException` and left alone. `Server.WithProgramAsync` removes
-  the program when a delegate returns or throws. The output can lack the end of
-  what a program wrote just before it exited; the status and signal are
-  exact. A program needs tmux 3.6 or newer: on an older server both calls throw
-  `TmuxVersionTooLowException` with the `CapabilityId` `program-owned`
-  before a session is created. (#174)
+  removes only the program's pane. A refused start whose `command-error` hook
+  prints another pane's receipt (even with exit status 0) fails with
+  `TmuxCommandException` without naming or touching that pane. A pane another
+  client respawned after confirmation is reported with `TmuxPaneException` and
+  left alone. `Server.WithProgramAsync` removes the program when a delegate
+  returns or throws. The output can lack the end of what a program wrote just
+  before it exited; the status and signal are exact. A program needs tmux 3.6
+  or newer: on an older server both calls throw `TmuxVersionTooLowException`
+  with the `CapabilityId` `program-owned` before a session is created. (#174)
 
 ### Fixed
 

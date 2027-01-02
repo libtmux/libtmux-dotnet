@@ -271,16 +271,25 @@ public sealed class OwnedProgram : IAsyncDisposable
     }
 
     // A pipe that is not finished and a child that goes on writing both keep
-    // the terminal open. Only the child's output still arrives then.
+    // the terminal open. Only the child's output still arrives then. Stop
+    // polling before a slow read can push past the caller's deadline.
     [UnsupportedOSPlatform("windows")]
     private async Task AwaitCloseAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
         long started = Stopwatch.GetTimestamp();
         string? activity = null;
+        TimeSpan lastLook = TimeSpan.Zero;
         await TmuxWait.UntilAsync(
                 async probe =>
                 {
+                    if (lastLook > TimeSpan.Zero && Stopwatch.GetElapsedTime(started) + lastLook >= timeout)
+                    {
+                        return true;
+                    }
+
+                    long lookStarted = Stopwatch.GetTimestamp();
                     PaneState state = await ReadExitAsync(probe).ConfigureAwait(false);
+                    lastLook = Stopwatch.GetElapsedTime(lookStarted);
                     if (state.Closed || Stopwatch.GetElapsedTime(started) < CloseTimeout)
                     {
                         return state.Closed;
@@ -305,8 +314,12 @@ public sealed class OwnedProgram : IAsyncDisposable
     /// </returns>
     /// <remarks>
     /// The lines are what the terminal shows, not the bytes the program
-    /// wrote: a line the pane wrapped is one line, and blank lines below the
-    /// last output are left out.
+    /// wrote: a line the pane wrapped is one line, ANSI escape sequences are
+    /// stripped, invalid UTF-8 bytes become U+FFFD in tmux, and blank lines
+    /// below the last output are left out. When
+    /// <see cref="ProgramOptions.MaxOutputBytes" /> cuts a line, it keeps the
+    /// tail on a UTF-8 scalar boundary, which can split a multi-scalar
+    /// grapheme cluster.
     /// </remarks>
     /// <exception cref="TmuxObjectNotFoundException">tmux no longer has the program's pane.</exception>
     /// <exception cref="TmuxPaneException">The pane was respawned and runs a process this owner did not start.</exception>
@@ -482,6 +495,49 @@ public sealed class OwnedProgram : IAsyncDisposable
     internal static string HoldsPlaceholder(PaneId pane, string mark) =>
         "#{&&:#{==:#{pane_id}," + pane + "},#{==:#{pane_start_command},/bin/sh -c \""
         + PlaceholderScript(mark).Replace("\\", "\\\\", StringComparison.Ordinal) + "\"}}";
+
+    // Confirms that tmux's receipt names a pane holding this start's random
+    // placeholder before anything reads, alters, names or disposes that pane.
+    // The false branch runs an empty command so a user's command-error hook
+    // cannot fake a match or turn the check into an exit-0 success.
+    [UnsupportedOSPlatform("windows")]
+    internal static async Task<bool> ConfirmPlaceholderAsync(
+        TmuxCommandDispatcher process,
+        PaneId pane,
+        string mark,
+        CancellationToken cancellationToken)
+    {
+        string confirmed = $"@lt_placed|{mark}";
+        for (int attempt = 1; attempt <= Readings; attempt++)
+        {
+            TmuxCommandResult result = await process
+                .ExecuteAsync(
+                    [
+                        "if-shell", "-F", "-t", pane.ToString(),
+                        HoldsPlaceholder(pane, mark),
+                        $"display-message -p '{confirmed}'",
+                        string.Empty,
+                    ],
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (result.StandardOutputLines.Contains(confirmed, StringComparer.Ordinal))
+            {
+                return true;
+            }
+
+            if (TmuxCommandFailure.NamesMissingServer(result))
+            {
+                TmuxCommandFailure.ThrowIfFailed(result, "if-shell");
+            }
+
+            if (attempt < Readings)
+            {
+                await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return false;
+    }
 
     // One request, whose last command reports the pane: tmux drops the rest of
     // a request when one of its commands fails, so the report says that
